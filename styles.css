@@ -306,3 +306,9 @@ html[data-theme="dark"] .tadd{background:#16232e;color:#cfe3f2}
 .tkids{border-right-width:0}
 .chip.miss{background:#fdecec;color:#b3261e}
 html[data-theme="dark"] .chip.miss{background:#3a1d1d;color:#ffb4a8}
+.banner.warn{background:#fff4e6;border-color:#f3d3a3}
+html[data-theme="dark"] .banner.warn{background:#2c2110;border-color:#4a3a1a;color:#f0e2b8}
+.statscheck{margin:-2px 0 12px;font-size:13px;padding:8px 10px;border-radius:12px;background:#f4f7fa;color:var(--muted)}
+.statscheck.ok{background:#eefaf1;color:#1f7a32}
+.statscheck.bad{background:#fff4e6;color:#9a5b00}
+html[data-theme="dark"] .statscheck{background:#16232e;color:#cfe3f2}
