@@ -41,8 +41,8 @@ function newSeed(){
     lat:26.8550, lng:31.3600 });
   var v = mk({ type:'village', parentId:c.id, name:'قرية المثال (مثال)', demo:true,
     church:'كنيسة السيدة العذراء',
-    stats:{families:45,individuals:190,men:52,women:60,children:55,youth:18,deacons:4},
-    statsPrev:{families:42,individuals:181,men:50,women:58,children:52,youth:16,deacons:4},
+    stats:{families:45,individuals:190,men:52,women:60,children:55,youth:19,deacons:4},
+    statsPrev:{families:42,individuals:181,men:50,women:58,children:52,youth:17,deacons:4},
     services:{liturgies:'الأحد ٨ ص', sunday:'كل أحد بعد القداس', meetings:'', visitation:'افتقاد الأسر كل أسبوعين', social:''},
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', nodes:[r,c,v], lastBackup:null,
@@ -183,6 +183,14 @@ function openNeeds(){
 }
 
 /* ===== أدوات ===== */
+function catSum(st){
+  st = st || {};
+  return (Number(st.men)||0) + (Number(st.women)||0) + (Number(st.children)||0) + (Number(st.youth)||0) + (Number(st.deacons)||0);
+}
+function statsDiff(st){
+  st = st || {};
+  return (Number(st.individuals)||0) - catSum(st);
+}
 function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
 function pct(cur, prev){
   cur = Number(cur)||0; prev = Number(prev)||0;
