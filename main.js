@@ -146,6 +146,44 @@ function nodeForm(n, type, parentId){
     '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
     '</form>';
   openSheet(html);
+  bindStatsCheck();
+}
+
+function bindStatsCheck(){
+  var f = document.getElementById('nodeForm');
+  if(!f) return;
+  var box = document.createElement('div');
+  box.className = 'statscheck';
+  var ind = f.querySelector('[name=st_individuals]');
+  if(!ind) return;
+  ind.parentNode.parentNode.parentNode.insertBefore(box, ind.parentNode.parentNode.nextSibling);
+  function update(){
+    var st = { individuals: Number(ind.value)||0 };
+    ['men','women','children','youth','deacons'].forEach(function(k){
+      var el = f.querySelector('[name=st_'+k+']');
+      st[k] = el ? Number(el.value)||0 : 0;
+    });
+    var sum = catSum(st), d = (st.individuals||0) - sum;
+    box.className = 'statscheck' + (d === 0 ? ' ok' : ' bad');
+    box.innerHTML = d === 0
+      ? 'مجموع الفئات = '+fmt(sum)+' = الأفراد ✓'
+      : 'مجموع الفئات = '+fmt(sum)+' • الأفراد = '+fmt(st.individuals)+' • الفرق '+fmt(Math.abs(d))+' <button type="button" class="mini" data-act="form-fix">اضبط الأفراد على '+fmt(sum)+'</button>';
+  }
+  ['men','women','children','youth','deacons','individuals'].forEach(function(k){
+    var el = f.querySelector('[name=st_'+k+']');
+    if(el) el.addEventListener('input', update);
+  });
+  update();
+  f.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-act=form-fix]');
+    if(!b) return;
+    var sum = 0;
+    ['men','women','children','youth','deacons'].forEach(function(k){
+      var el = f.querySelector('[name=st_'+k+']');
+      sum += el ? Number(el.value)||0 : 0;
+    });
+    ind.value = sum; update();
+  });
 }
 
 function quickAddSheet(type, parentId){
@@ -244,11 +282,11 @@ function tableRows(){
     var rt = totals(r.id);
     rows.push([r.name,'','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
     kids(r.id).forEach(function(c){
-      var ct = totals(c.id);
-      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, ct.families, ct.individuals, ct.men, ct.women, ct.children, ct.youth, ct.deacons, ct.prevIndividuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
+      var cs = c.stats;
+      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, c.statsPrev.individuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
       kids(c.id).forEach(function(v){
-        var vt = totals(v.id);
-        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, vt.families, vt.individuals, vt.men, vt.women, vt.children, vt.youth, vt.deacons, vt.prevIndividuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+        var vs = v.stats;
+        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
       });
     });
   });
@@ -404,6 +442,13 @@ document.addEventListener('click', function(ev){
       S.nodes = S.nodes.filter(function(x){ return x.id !== id && doomed.indexOf(x.id) === -1; });
       saveData(); go('#/'); render();
     }
+    return;
+  }
+  if(act === 'fix-stats'){
+    var fs2 = byId(id);
+    if(fs2){ fs2.stats.individuals = catSum(fs2.stats); fs2.updatedAt = Date.now();
+      logAdd(fs2.id,'تصحيح','ظبط الأفراد على مجموع الفئات ('+fs2.stats.individuals+')');
+      saveData(); render(); }
     return;
   }
   if(act === 'approve'){
