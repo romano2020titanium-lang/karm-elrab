@@ -148,6 +148,16 @@ function nodeForm(n, type, parentId){
   openSheet(html);
 }
 
+function quickAddSheet(type, parentId){
+  var t = TYPES[type];
+  var parent = parentId ? byId(parentId) : null;
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.plural+' بالاسم</h3><button data-act="close-sheet">✕</button></div>' +
+    (parent ? '<div class="muted" style="margin-bottom:8px">هيتضافوا تحت: '+esc(parent.name)+'</div>' : '') +
+    '<div class="muted" style="margin-bottom:8px">اسم في كل سطر، أو الصق قايمة كاملة مرة واحدة. الأرقام والبيانات تدخلها بعدين براحتك.</div>' +
+    '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="8" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
+    '<button class="btn primary block" data-act="do-quick-add" data-type="'+type+'" data-parent="'+(parentId||'')+'">أضفهم</button>');
+}
+
 function moveSheet(n){
   var opts = n.type === 'center'
     ? S.nodes.filter(function(x){ return x.type==='region' && x.id !== n.id; })
@@ -227,8 +237,7 @@ function exportData(){
   S.lastBackup = Date.now(); saveData(); render();
   alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
 }
-function csvCell(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }
-function exportExcel(){
+function tableRows(){
   var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
   var rows = [head];
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
@@ -243,9 +252,36 @@ function exportExcel(){
       });
     });
   });
-  var csv = '\uFEFF' + rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
-  download('karm-elrab-' + stamp() + '.csv', csv, 'text/csv;charset=utf-8');
-  alert('ملف الإكسل نزل على جهازك. بيفتح في Excel أو Google Sheets.');
+  return rows;
+}
+function csvText(rows){
+  return '\uFEFF' + rows.map(function(r){
+    return r.map(function(v){
+      var t = String(v==null?'':v);
+      return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t;
+    }).join(',');
+  }).join('\r\n');
+}
+function tsvText(rows){
+  return rows.map(function(r){ return r.map(function(v){ return String(v==null?'':v).replace(/[\t\n]/g,' '); }).join('\t'); }).join('\n');
+}
+function exportExcel(){
+  download('karm-elrab-' + stamp() + '.csv', csvText(tableRows()), 'text/csv;charset=utf-8');
+  alert('ملف الإكسل نزل على جهازك. بيفتح في Excel أو Google Sheets زي ما هو.');
+}
+function copyTable(){
+  var t = tsvText(tableRows());
+  function ok(){ alert('الجدول اتنسخ كله. افتح شيت فاضي واضغط لصق.'); }
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); ok(); }catch(e){ alert('مش قادر أنسخ. استخدم زرار Excel.'); }
+    ta.remove();
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(ok, fallback);
+  } else fallback();
 }
 function importData(file){
   var rd = new FileReader();
@@ -331,6 +367,22 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'add'){ nodeForm(null, el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
+  if(act === 'quick-add'){ quickAddSheet(el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
+  if(act === 'do-quick-add'){
+    var qType = el.getAttribute('data-type'), qPid = el.getAttribute('data-parent') || null;
+    var raw = (document.getElementById('qnames').value || '');
+    var names = raw.split(/[\n\r،,;]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if(!names.length){ alert('اكتب اسم واحد على الأقل.'); return; }
+    names.forEach(function(nm){
+      S.nodes.push({ id:uid(), type:qType, parentId:qPid, name:nm, church:'', priest:'', phone:'',
+        stats:blankStats(), statsPrev:blankStats(), services:blankServices(), needsList:[], note:'',
+        lat:null, lng:null, approvedAt:null, updatedAt:Date.now(), demo:false });
+    });
+    logAdd(qPid||'', 'إضافة سريعة', 'أضاف '+names.length+' '+TYPES[qType].label+' بالاسم');
+    saveData(); closeSheet(); render();
+    alert('اتضافوا: ' + names.length);
+    return;
+  }
   if(act === 'edit'){ var n = byId(id); if(n) nodeForm(n); return; }
   if(act === 'move'){ var m = byId(id); if(m) moveSheet(m); return; }
   if(act === 'do-move'){
@@ -416,6 +468,7 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'export'){ exportData(); return; }
   if(act === 'excel'){ exportExcel(); return; }
+  if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
   if(act === 'restore'){
     var idx = Number(el.getAttribute('data-idx'));
