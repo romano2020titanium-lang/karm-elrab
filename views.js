@@ -1,0 +1,527 @@
+/* ===== أيقونات ===== */
+var ICONS = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  chart:'<path d="M5 20v-6M12 20V5M19 20v-9"/>',
+  doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
+  move:'<path d="M4 12h16"/><path d="M14 6l6 6-6 6"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+  phone:'<path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  chat:'<path d="M21 12a9 9 0 0 1-13 8L3 21l1-5a9 9 0 1 1 17-4z"/>',
+  download:'<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>',
+  upload:'<path d="M12 21V9M7 13l5-5 5 5M4 3h16"/>',
+  print:'<path d="M6 9V3h12v6"/><path d="M6 18H4v-6h16v6h-2"/><path d="M8 14h8v7H8z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M8 3v6h8V3"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.1.9-1.1 1.7"/><path d="M12 17h.01"/>',
+  tree:'<circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V12M5 19v-2.5h14V19"/><path d="M12 12v4.5"/>',
+  back:'<path d="M15 6l-6 6 6 6"/>',
+  pin:'<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+  check:'<path d="M4 12l5 5L20 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bell:'<path d="M6 16V10a6 6 0 1 1 12 0v6l2 2H4z"/><path d="M10 20h4"/>',
+  xls:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 11l6 6M15 11l-6 6"/>'
+};
+function ico(name, size){
+  return '<svg class="ico" viewBox="0 0 24 24" width="'+(size||20)+'" height="'+(size||20)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||'')+'</svg>';
+}
+
+/* ===== قطع مشتركة ===== */
+function pills(t){
+  return '<div class="pills">' +
+    '<div class="pill"><b>'+fmt(t.families)+'</b><span>أسرة</span></div>' +
+    '<div class="pill"><b>'+fmt(t.individuals)+'</b><span>فرد</span></div>' +
+    '<div class="pill"><b>'+fmt(t.centers)+'</b><span>مركز</span></div>' +
+    '<div class="pill"><b>'+fmt(t.villages)+'</b><span>قرية</span></div>' +
+  '</div>';
+}
+function growthTag(cur, prev){
+  var g = pct(cur, prev);
+  if(g === null) return '';
+  var cls = g > 0 ? 'up' : (g < 0 ? 'down' : 'flat');
+  var sign = g > 0 ? '+' : '';
+  return '<span class="growth '+cls+'" dir="ltr">'+sign+g+'%</span>';
+}
+function statsGrid(st, prev){
+  return '<div class="stats">' + STAT_KEYS.map(function(k){
+    var p = prev ? prev[k[0]] : null;
+    return '<div class="st '+((k[0]==='families'||k[0]==='individuals')?'gold':'')+'">' +
+      '<b>'+fmt(st[k[0]])+'</b><span>'+k[1]+'</span>' +
+      (prev && p ? '<div class="grow">'+growthTag(st[k[0]], p)+'</div>' : '') +
+    '</div>';
+  }).join('') + '</div>';
+}
+function nodeCard(n){
+  var t = totals(n.id);
+  var sub = '';
+  if(n.type === 'center') sub = (t.villages ? t.villages + ' قرية' : 'بدون قرى');
+  else if(n.type === 'region') sub = (t.centers ? t.centers + ' مركز' : 'بدون مراكز');
+  if(n.priest) sub += (sub ? ' • ' : '') + n.priest;
+  var flags = '';
+  if(n.demo) flags += ' <span class="chip demo">مثال</span>';
+  if(n.approvedAt) flags += ' <span class="chip ok">معتمد</span>';
+  else if(n.type !== 'region') flags += ' <span class="chip wait">لسه ما اعتمدش</span>';
+  return '<a class="nodecard" href="#/n/'+n.id+'">' +
+    '<div class="nc-main">' +
+      '<div class="nc-name">'+esc(n.name)+flags+'</div>' +
+      '<div class="nc-sub">'+esc(sub || TYPES[n.type].label)+'</div>' +
+    '</div>' +
+    '<div class="nc-nums"><b>'+fmt(t.families)+'</b><span>أسرة</span></div>' +
+    '<div class="nc-nums"><b>'+fmt(t.individuals)+'</b><span>فرد</span></div>' +
+    '<span class="chev">‹</span></a>';
+}
+function needRow(node, x, editable){
+  var t = (NEED_TYPES.filter(function(a){ return a[0]===x.type; })[0]||['','حاجة'])[1];
+  var done = x.status === 'done';
+  return '<div class="need '+(done?'done':'')+'">' +
+    '<div class="nd-main"><span class="nd-text">'+esc(x.text)+'</span>' +
+      '<span class="chip '+(done?'ok':'wait')+'">'+t+' • '+(done?'تم':'مفتوح')+'</span></div>' +
+    (editable ? '<button class="mini" data-act="need-toggle" data-id="'+node.id+'" data-nid="'+x.id+'">'+(done?'رجّع':'تم')+'</button>' : '') +
+  '</div>';
+}
+
+/* ---------- الرئيسية (لوحة) ---------- */
+function vHome(){
+  var t = eparchyTotals();
+  var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
+  var stale = staleNodes(), unap = unapprovedNodes(), needs = openNeeds();
+  var html = '';
+  html += '<section class="hero">' +
+    '<h1>'+APP_NAME+'</h1>' +
+    '<div class="sub">'+APP_SUB+'</div>' +
+    '<div class="epname" data-act="rename-eparchy">'+esc(S.eparchy)+' '+ico('pencil',13)+'</div>' +
+    pills(t) +
+    '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
+    '</section>';
+
+  if(demoCount()){
+    html += '<div class="banner"><div class="b-txt">فيه بيانات <b>مثال</b> عشان تشوف الشكل. امسحها لما تبدأ.</div>' +
+      '<button data-act="clear-demo">امسح الأمثلة</button></div>';
+  }
+
+  html += '<div class="sec"><div class="sec-head"><h2>تنبيهات</h2></div><div class="alertrow">' +
+    '<a class="alert '+(stale.length?'hot':'')+'" href="#/alerts"><b>'+stale.length+'</b><span>بيانات قديمة</span></a>' +
+    '<a class="alert '+(unap.length?'warm':'')+'" href="#/alerts"><b>'+unap.length+'</b><span>محتاجة اعتماد</span></a>' +
+    '<a class="alert '+(needs.length?'warm':'')+'" href="#/needs"><b>'+needs.length+'</b><span>احتياجات مفتوحة</span></a>' +
+  '</div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>المناطق</h2><span class="count">'+regions.length+' منطقة</span></div>';
+  if(!regions.length) html += '<div class="card"><div class="empty">ابدأ بإضافة أول منطقة، وبعدها تضيف تحتها المراكز والقرى.</div></div>';
+  else regions.forEach(function(r){ html += nodeCard(r); });
+  html += '<button class="btn primary block" data-act="add" data-type="region" data-parent="">'+ico('plus',17)+' أضف منطقة</button></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>على السريع</h2></div>' +
+    '<div class="grid2 btns">' +
+    '<a class="btn" href="#/search">'+ico('search')+' بحث وفلاتر</a>' +
+    '<a class="btn" href="#/stats">'+ico('chart')+' إحصائيات</a>' +
+    '<a class="btn" href="#/map">'+ico('pin')+' خريطة</a>' +
+    '<a class="btn" href="#/report">'+ico('doc')+' تقرير رسمي</a>' +
+    '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
+    '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
+    '<a class="btn" href="#/backup">'+ico('save')+' النسخ والرجوع</a>' +
+    '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
+    '</div></div>';
+
+  html += '<div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- صفحة عقدة ---------- */
+function vNode(id){
+  var n = byId(id);
+  if(!n) return '<div class="empty">الصفحة دي مش موجودة.</div>';
+  var t = totals(id), ch = kids(id);
+  var html = '';
+
+  html += '<section class="hero"><h1>'+esc(n.name)+'</h1>' +
+    '<div class="sub">'+esc(TYPES[n.type].label)+(n.parentId ? ' • ' + esc(pathOf(n.parentId)) : '')+'</div>' +
+    pills(t) + '</section>';
+
+  if(n.type !== 'region'){
+    html += '<div class="approve '+(n.approvedAt?'ok':'')+'">' +
+      (n.approvedAt
+        ? ico('check',16)+' <b>معتمد</b> — '+arDate(n.approvedAt)
+        : ico('clock',16)+' <b>لسه ما اعتمدش</b>') +
+      '<button class="mini" data-act="approve" data-id="'+n.id+'">'+(n.approvedAt?'الغِ الاعتماد':'اعتماد')+'</button>' +
+    '</div>';
+  }
+
+  html += '<div class="row" style="margin-top:12px">' +
+    '<button class="btn navy sm" data-act="edit" data-id="'+n.id+'">'+ico('pencil',17)+' تعديل</button>' +
+    '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
+    '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
+
+  if(n.priest || n.phone){
+    html += '<div class="sec"><div class="card">' +
+      '<div class="kv"><span class="k">الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
+      (n.phone ? '<div class="kv"><span class="k">التليفون</span><span class="v" dir="ltr">'+esc(n.phone)+'</span></div>' +
+        '<div class="row" style="margin-top:10px">' +
+        '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
+        '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a></div>' : '') +
+      '</div></div>';
+  }
+
+  if(n.type !== 'region'){
+    html += '<div class="sec"><div class="sec-head"><h2>أرقام '+esc(TYPES[n.type].label)+' نفسه</h2><span class="count">مع المقارنة بالسنة اللي فاتت</span></div>' +
+      statsGrid(n.stats, n.statsPrev) + '</div>';
+  }
+  if(ch.length){
+    html += '<div class="sec"><div class="sec-head"><h2>الإجمالي مع كل اللي تحته</h2></div>' + statsGrid(t) + '</div>';
+  }
+
+  var hasSvc = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
+  html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">';
+  if(!hasSvc) html += '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>';
+  else SVC_KEYS.forEach(function(k){
+    var v = (n.services[k[0]]||'').trim(); if(!v) return;
+    html += '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>';
+  });
+  html += '</div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الاحتياجات والمشاريع</h2>' +
+    (n.needsList && n.needsList.length ? '<span class="count">'+n.needsList.filter(function(x){return x.status!=='done'}).length+' مفتوح</span>' : '') +
+    '</div><div class="card">';
+  if(!n.needsList || !n.needsList.length) html += '<div class="empty">مفيش احتياجات مسجلة.</div>';
+  else n.needsList.forEach(function(x){ html += needRow(n, x, true); });
+  html += '</div></div>';
+
+  html += '<div class="sec"><div class="card">' +
+    '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
+    '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
+    (n.lat !== null && n.lat !== undefined && n.lat !== ''
+      ? '<div class="kv"><span class="k">الموقع</span><span class="v"><a href="'+mapsLink(n)+'" target="_blank" rel="noopener">افتح على الخريطة</a></span></div>' : '') +
+    '</div></div>';
+
+  var lg = logFor(n.id);
+  if(lg.length){
+    html += '<div class="sec"><div class="sec-head"><h2>آخر التعديلات</h2></div><div class="card">' +
+      lg.map(function(e){
+        return '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span><span class="ld">'+esc(e.detail)+'</span></div>';
+      }).join('') + '</div></div>';
+  }
+
+  if(n.type !== 'village'){
+    var childType = n.type === 'region' ? 'center' : 'village';
+    html += '<div class="sec"><div class="sec-head"><h2>'+TYPES[childType].plural+'</h2><span class="count">'+ch.length+'</span></div>';
+    if(!ch.length) html += '<div class="card"><div class="empty">مفيش '+TYPES[childType].plural+' لسه.</div></div>';
+    ch.forEach(function(c){ html += nodeCard(c); });
+    html += '<button class="btn primary block" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+TYPES[childType].label+'</button></div>';
+  }
+  html += '<div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- البحث والفلاتر ---------- */
+function vSearch(){
+  var f = window.F;
+  var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
+  var res = allPlaces().filter(function(n){
+    if(f.type !== 'all' && n.type !== f.type) return false;
+    if(f.region && (regionOf(n)||{}).id !== f.region) return false;
+    var q = f.q.trim();
+    if(q){
+      var hay = [n.name, n.priest, n.phone, n.note].join(' ');
+      if(hay.indexOf(q) === -1) return false;
+    }
+    var fam = Number(n.stats.families)||0, ind = Number(n.stats.individuals)||0;
+    if(f.famMin !== '' && fam < Number(f.famMin)) return false;
+    if(f.famMax !== '' && fam > Number(f.famMax)) return false;
+    if(f.indMin !== '' && ind < Number(f.indMin)) return false;
+    if(f.indMax !== '' && ind > Number(f.indMax)) return false;
+    if(f.noPriest && (n.priest||'').trim()) return false;
+    if(f.stale && daysSince(n.updatedAt) < STALE_DAYS) return false;
+    if(f.unapproved && n.approvedAt) return false;
+    return true;
+  });
+
+  var html = '<div class="card">' +
+    '<div class="searchline">' +
+      '<label class="f"><span>بحث بالاسم أو الراعي أو التليفون</span>' +
+      '<input type="search" id="q" value="'+esc(f.q)+'" placeholder="اكتب كلمة... أو دوس الميكروفون"></label>' +
+      '<button type="button" id="micBtn" title="بحث بالصوت">'+ico('chat',22)+'</button>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<label class="f"><span>النوع</span><select id="fType">' +
+        '<option value="all"'+(f.type==='all'?' selected':'')+'>الكل</option>' +
+        '<option value="center"'+(f.type==='center'?' selected':'')+'>مراكز</option>' +
+        '<option value="village"'+(f.type==='village'?' selected':'')+'>قرى</option></select></label>' +
+      '<label class="f"><span>المنطقة</span><select id="fRegion"><option value="">كل المناطق</option>' +
+        regions.map(function(r){ return '<option value="'+r.id+'"'+(f.region===r.id?' selected':'')+'>'+esc(r.name)+'</option>'; }).join('') +
+      '</select></label>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<label class="f"><span>أسر من</span><input type="number" id="famMin" value="'+esc(f.famMin)+'" placeholder="—"></label>' +
+      '<label class="f"><span>أسر لحد</span><input type="number" id="famMax" value="'+esc(f.famMax)+'" placeholder="—"></label>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<label class="f"><span>أفراد من</span><input type="number" id="indMin" value="'+esc(f.indMin)+'" placeholder="—"></label>' +
+      '<label class="f"><span>أفراد لحد</span><input type="number" id="indMax" value="'+esc(f.indMax)+'" placeholder="—"></label>' +
+    '</div>' +
+    '<label class="f chk"><input type="checkbox" id="noPriest"'+(f.noPriest?' checked':'')+'><span>اللي من غير راعي بس</span></label>' +
+    '<label class="f chk"><input type="checkbox" id="stale"'+(f.stale?' checked':'')+'><span>بياناتهم قديمة (٦ شهور)</span></label>' +
+    '<label class="f chk"><input type="checkbox" id="unapproved"'+(f.unapproved?' checked':'')+'><span>اللي لسه ما اعتمدش</span></label>' +
+    '<div class="row"><button class="btn sm" data-act="reset-filters">مسح الفلاتر</button></div>' +
+  '</div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>النتيجة</h2><span class="count">'+res.length+'</span></div>';
+  if(!res.length) html += '<div class="card"><div class="empty">مفيش نتايج بالفلاتر دي.</div></div>';
+  res.forEach(function(n){ html += nodeCard(n); });
+  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- الإحصائيات ---------- */
+function vStats(){
+  var t = eparchyTotals();
+  var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
+  var maxInd = 1, maxFam = 1;
+  var rows = regions.map(function(r){ var rt = totals(r.id); maxInd = Math.max(maxInd, rt.individuals); maxFam = Math.max(maxFam, rt.families); return {n:r, t:rt}; });
+
+  var html = '<section class="hero"><h1>إحصائيات المطرانية</h1><div class="sub">'+arDate(Date.now())+'</div>'+pills(t)+
+    '<div class="hero-growth">نمو الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' • نمو الأسر '+growthTag(t.families, t.prevFamilies)+'</div></section>';
+  html += '<div class="sec"><div class="sec-head"><h2>كل الأرقام</h2></div>'+statsGrid(t)+'</div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الأفراد في كل منطقة</h2></div><div class="card">';
+  if(!rows.length) html += '<div class="empty">ضيف مناطق الأول.</div>';
+  rows.slice().sort(function(a,b){ return b.t.individuals - a.t.individuals; }).forEach(function(x){
+    html += '<div class="bar"><div class="bl">'+esc(x.n.name)+'</div><div class="bt"><div class="bf" style="width:'+Math.round(x.t.individuals/maxInd*100)+'%"></div></div><div class="bv">'+fmt(x.t.individuals)+'</div></div>';
+  });
+  html += '</div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الأسر في كل منطقة</h2></div><div class="card">';
+  rows.forEach(function(x){
+    html += '<div class="bar"><div class="bl">'+esc(x.n.name)+'</div><div class="bt"><div class="bf" style="width:'+Math.round(x.t.families/maxFam*100)+'%"></div></div><div class="bv">'+fmt(x.t.families)+'</div></div>';
+  });
+  html += '</div></div>';
+
+  var places = allPlaces().map(function(n){ return {n:n, t:totals(n.id)}; })
+    .sort(function(a,b){ return b.t.individuals - a.t.individuals; }).slice(0,10);
+  html += '<div class="sec"><div class="sec-head"><h2>أكبر ١٠ أماكن</h2></div><div class="card">';
+  if(!places.length) html += '<div class="empty">لسه مفيش مراكز ولا قرى.</div>';
+  places.forEach(function(x){
+    html += '<a class="kv" href="#/n/'+x.n.id+'"><span class="k">'+esc(x.n.name)+'</span><span class="v">'+fmt(x.t.individuals)+' فرد • '+fmt(x.t.families)+' أسرة '+growthTag(x.t.individuals,x.t.prevIndividuals)+'</span></a>';
+  });
+  html += '</div></div><div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- الخريطة ---------- */
+function vMap(){
+  var pts = allPlaces().filter(function(n){
+    return n.lat !== null && n.lat !== undefined && n.lat !== '' && n.lng !== null && n.lng !== undefined && n.lng !== '';
+  });
+  var missing = allPlaces().filter(function(n){ return pts.indexOf(n) === -1; });
+  var html = '';
+  if(!pts.length){
+    html += '<div class="card"><div class="empty">لسه مفيش أماكن عليها موقع.<br>افتح أي مركز أو قرية ← تعديل ← والصق رابط المكان من جوجل مابس، وهتلاقيه هنا على الخريطة.</div></div>';
+  } else {
+    var lats = pts.map(function(n){ return Number(n.lat); }), lngs = pts.map(function(n){ return Number(n.lng); });
+    var minLat = Math.min.apply(null,lats), maxLat = Math.max.apply(null,lats);
+    var minLng = Math.min.apply(null,lngs), maxLng = Math.max.apply(null,lngs);
+    if(maxLat - minLat < 0.01){ minLat -= 0.01; maxLat += 0.01; }
+    if(maxLng - minLng < 0.01){ minLng -= 0.01; maxLng += 0.01; }
+    var W = 340, H = 400, PAD = 34;
+    function px(lng){ return PAD + (Number(lng)-minLng)/(maxLng-minLng)*(W-2*PAD); }
+    function py(lat){ return PAD + (maxLat-Number(lat))/(maxLat-minLat)*(H-2*PAD); }
+    var svg = '<svg viewBox="0 0 '+W+' '+H+'" class="mapsvg">' +
+      '<defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf2f7"/><stop offset="1" stop-color="#dbe9f1"/></linearGradient></defs>' +
+      '<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="url(#mg)" rx="14"/>';
+    pts.forEach(function(n){
+      var parent = n.parentId ? byId(n.parentId) : null;
+      if(parent && parent.lat !== null && parent.lat !== undefined && parent.lat !== '' && parent.lng !== null && parent.lng !== undefined && parent.lng !== ''){
+        svg += '<line x1="'+px(n.lng)+'" y1="'+py(n.lat)+'" x2="'+px(parent.lng)+'" y2="'+py(parent.lat)+'" stroke="#b9cddb" stroke-width="1.4" stroke-dasharray="4 3"/>';
+      }
+    });
+    pts.forEach(function(n){
+      var c = n.type === 'center' ? '#0e7c86' : '#c98f10';
+      var r = n.type === 'center' ? 7 : 5.5;
+      var nm = n.name.length > 10 ? n.name.slice(0,9)+'…' : n.name;
+      var lx = Math.min(W-62, Math.max(62, px(n.lng)));
+      var ly = Math.max(16, py(n.lat)-r-6);
+      svg += '<a href="#/n/'+n.id+'"><circle cx="'+px(n.lng)+'" cy="'+py(n.lat)+'" r="'+r+'" fill="'+c+'" stroke="#fff" stroke-width="2"/>' +
+        '<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="11" fill="#15232f">'+esc(nm)+'</text></a>';
+    });
+    svg += '</svg>';
+    html += '<div class="card mapcard">'+svg+'<div class="mapleg"><span><i style="background:#0e7c86"></i>مركز</span><span><i style="background:#c98f10"></i>قرية</span></div>' +
+      '<div class="muted" style="text-align:center">دوس على أي علامة تفتح بيانات المكان.</div></div>';
+  }
+  if(missing.length){
+    html += '<div class="sec"><div class="sec-head"><h2>من غير موقع</h2><span class="count">'+missing.length+'</span></div><div class="card">';
+    missing.forEach(function(n){
+      html += '<div class="kv"><span class="k">'+esc(n.name)+'</span>' +
+        '<span class="v"><button class="mini" data-act="set-loc" data-id="'+n.id+'">حدد الموقع</button></span></div>';
+    });
+    html += '</div></div>';
+  }
+  html += '<div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- التنبيهات ---------- */
+function vAlerts(){
+  var stale = staleNodes(), unap = unapprovedNodes();
+  var html = '<div class="sec"><div class="sec-head"><h2>بيانات قديمة (أكتر من ٦ شهور)</h2><span class="count">'+stale.length+'</span></div>';
+  if(!stale.length) html += '<div class="card"><div class="empty">كل البيانات محدّثة. تمام.</div></div>';
+  else html += stale.map(function(n){ return nodeCard(n); }).join('');
+  html += '</div>';
+  html += '<div class="sec"><div class="sec-head"><h2>محتاجة اعتماد</h2><span class="count">'+unap.length+'</span></div>';
+  if(!unap.length) html += '<div class="card"><div class="empty">كله معتمد.</div></div>';
+  else html += unap.map(function(n){ return nodeCard(n); }).join('');
+  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- الاحتياجات ---------- */
+function vNeeds(){
+  var list = openNeeds();
+  var byType = {};
+  list.forEach(function(x){ (byType[x.item.type] = byType[x.item.type] || []).push(x); });
+  var html = '<div class="sec"><div class="sec-head"><h2>احتياجات مفتوحة</h2><span class="count">'+list.length+'</span></div>';
+  if(!list.length) html += '<div class="card"><div class="empty">مفيش احتياجات مفتوحة.</div></div>';
+  NEED_TYPES.forEach(function(tt){
+    var arr = byType[tt[0]] || [];
+    if(!arr.length) return;
+    html += '<div class="sec-head" style="margin-top:14px"><h2>'+tt[1]+'</h2><span class="count">'+arr.length+'</span></div>';
+    arr.forEach(function(x){
+      html += '<div class="card needcard"><div class="nd-main"><a href="#/n/'+x.node.id+'" class="nd-text">'+esc(x.item.text)+'</a>' +
+        '<span class="muted">'+esc(x.node.name)+'</span></div>' +
+        '<button class="mini" data-act="need-toggle" data-id="'+x.node.id+'" data-nid="'+x.item.id+'">تم</button></div>';
+    });
+  });
+  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- سجل التعديلات ---------- */
+function vLog(){
+  var html = '<div class="sec"><div class="sec-head"><h2>آخر التعديلات</h2><span class="count">'+S.log.length+'</span></div><div class="card">';
+  if(!S.log.length) html += '<div class="empty">مفيش تعديلات مسجلة لسه.</div>';
+  else S.log.slice(0,100).forEach(function(e){
+    var n = e.nodeId ? byId(e.nodeId) : null;
+    html += '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span>' +
+      '<span class="ld">'+esc(e.detail)+(n ? ' — <a href="#/n/'+n.id+'">'+esc(n.name)+'</a>' : '')+'</span></div>';
+  });
+  html += '</div></div><div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- التقرير الرسمي ---------- */
+function reportNo(){
+  var y = new Date().getFullYear();
+  return 'KR-' + y + '-' + String((S.reportNo||0)+1).padStart(4,'0');
+}
+function vReport(){
+  var t = eparchyTotals();
+  var html = '<div class="noprint card" style="margin-bottom:12px">' +
+    '<div class="muted">تقرير رسمي بترويسة المطرانية واسمك ورقمه وتاريخه. للطباعة: زرار الطباعة ← «حفظ كـ PDF». وللإكسل: زرار Excel.</div>' +
+    '<div class="row" style="margin-top:10px"><button class="btn primary sm" data-act="print">'+ico('print',18)+' طباعة / PDF</button>' +
+    '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button></div></div>';
+
+  html += '<div class="printsheet">';
+  html += '<div class="letterhead">' +
+      '<div class="lh-l"><div class="lh-name">'+esc(S.eparchy)+'</div><div class="lh-sub">إعداد الرعايا</div></div>' +
+      '<div class="lh-r"><div>رقم التقرير: <b id="repNo" dir="ltr" style="white-space:nowrap">'+reportNo()+'</b></div><div>التاريخ: '+arDate(Date.now())+'</div></div>' +
+    '</div>';
+  html += adminBlock();
+  html += '<h2>تقرير إعداد الرعايا</h2>';
+
+  html += '<table><tr><th>الإجمالي</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة</th></tr>' +
+    '<tr class="reg"><td class="name">المطرانية كلها</td><td>'+fmt(t.families)+'</td><td>'+fmt(t.individuals)+'</td><td>'+fmt(t.men)+'</td><td>'+fmt(t.women)+'</td><td>'+fmt(t.children)+'</td><td>'+fmt(t.youth)+'</td><td>'+fmt(t.deacons)+'</td></tr></table>';
+
+  var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
+  if(!regions.length) html += '<div class="empty">مفيش بيانات.</div>';
+  regions.forEach(function(r){
+    var rt = totals(r.id);
+    html += '<table><tr><th>'+esc(r.name)+'</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة</th><th>الاعتماد</th></tr>' +
+      '<tr class="reg"><td class="name">إجمالي المنطقة</td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
+    kids(r.id).forEach(function(c){
+      var ct = totals(c.id);
+      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+fmt(ct.families)+'</td><td>'+fmt(ct.individuals)+'</td><td>'+fmt(ct.men)+'</td><td>'+fmt(ct.women)+'</td><td>'+fmt(ct.children)+'</td><td>'+fmt(ct.youth)+'</td><td>'+fmt(ct.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
+      kids(c.id).forEach(function(v){
+        var vt = totals(v.id);
+        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+fmt(vt.families)+'</td><td>'+fmt(vt.individuals)+'</td><td>'+fmt(vt.men)+'</td><td>'+fmt(vt.women)+'</td><td>'+fmt(vt.children)+'</td><td>'+fmt(vt.youth)+'</td><td>'+fmt(vt.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
+      });
+    });
+    html += '</table>';
+  });
+  html += '<div class="signrow"><div class="sign">توقيع المسؤول</div><div class="sign">ختم المطرانية</div></div>';
+  html += '<div class="footer-credit">Fr.charbel</div></div>';
+  return html;
+}
+
+/* ---------- النسخ والرجوع ---------- */
+function vBackup(){
+  var html = '<div class="card">' +
+    '<div class="kv"><span class="k">آخر نسخة احتياطية</span><span class="v">'+(S.lastBackup? arDate(S.lastBackup) : 'لسه مفيش')+'</span></div>' +
+    '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
+    '<div class="muted" style="margin-top:10px">النسخة بتيجي ملف صغير على موبايلك. احتفظ بيه في الدرايف أو ابعته لنفسك على واتساب.</div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
+    '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
+    '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
+  '</div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>رجوع لنسخة قديمة</h2><span class="count">'+S.snapshots.length+'</span></div><div class="card">' +
+    '<div class="muted" style="margin-bottom:8px">التطبيق بيحفظ نسخة لوحده كل يوم. تقدر ترجع لأي واحدة منها.</div>';
+  if(!S.snapshots.length) html += '<div class="empty">مفيش نسخ محفوظة لسه.</div>';
+  S.snapshots.forEach(function(s,i){
+    html += '<div class="kv"><span class="k">'+arDateTime(s.ts)+' <span class="chip">'+esc(s.label)+'</span></span>' +
+      '<span class="v"><button class="mini" data-act="restore" data-idx="'+i+'">رجوع</button></span></div>';
+  });
+  html += '</div></div>';
+  html += '<div class="card"><b>ملاحظة</b><div class="muted" style="margin-top:6px">البيانات محفوظة على الجهاز اللي بتفتح منه بس. لو فتحت من موبايل تاني، هتلاقي نسخة فاضية لحد ما تسترجع الملف.</div></div>';
+  html += '<div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- بيانات المسؤول ---------- */
+function vAdmin(){
+  var a = S.admin || {};
+  return '<div class="card">' +
+    '<div class="muted" style="margin-bottom:10px">البيانات دي بتظهر في أول كل تقرير: مين مسؤول الإعداد ورقمه.</div>' +
+    '<div style="text-align:center;margin-bottom:12px">' +
+      (a.photo ? '<img src="'+a.photo+'" class="avatar" alt="صورة المسؤول">' : '<div class="avatar ph">'+ico('user',34)+'</div>') +
+      '<div><button class="btn sm" data-act="pick-photo">'+ico('upload',16)+' صورة من الجهاز</button>' +
+      (a.photo ? ' <button class="btn sm danger" data-act="clear-photo">امسح الصورة</button>' : '') + '</div>' +
+      '<input type="file" id="photoFile" accept="image/*" hidden>' +
+    '</div>' +
+    '<form id="adminForm">' +
+      '<label class="f"><span>الاسم</span><input type="text" name="name" value="'+esc(a.name)+'" placeholder="مثلاً: الأب شربل سمير"></label>' +
+      '<label class="f"><span>الصفة</span><input type="text" name="title" value="'+esc(a.title||'مسؤول إعداد الرعايا')+'"></label>' +
+      '<label class="f"><span>رقم التليفون</span><input type="tel" name="phone" dir="ltr" value="'+esc(a.phone)+'" placeholder="01xxxxxxxxx"></label>' +
+      '<button class="btn primary block" type="submit">حفظ</button>' +
+    '</form></div>' +
+    '<div class="card"><div class="kv"><span class="k">الوضع الليلي</span><span class="v"><button class="mini" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'شغّل النهاري':'شغّل الليلي')+'</button></span></div>' +
+    '<div class="kv"><span class="k">اسم المطرانية</span><span class="v"><button class="mini" data-act="rename-eparchy">تغيير</button></span></div></div>' +
+    '<div class="footer-credit">Fr.charbel</div>';
+}
+function adminBlock(){
+  var a = S.admin || {};
+  if(!a.name && !a.phone && !a.photo) return '';
+  return '<div class="adminblock">' +
+    (a.photo ? '<img src="'+a.photo+'" class="ava" alt="">' : '<div class="ava ph">'+ico('user',22)+'</div>') +
+    '<div class="ai"><b>'+esc(a.name || '—')+'</b>' +
+      '<div class="at">'+esc(a.title || '')+'</div>' +
+      (a.phone ? '<div class="ap" dir="ltr">'+esc(a.phone)+'</div>' : '') +
+    '</div></div>';
+}
+
+/* ---------- الدليل ---------- */
+function vGuide(){
+  return '<div class="card"><h2 style="margin:0 0 8px;font-size:18px">إيه هو التطبيق ده؟</h2>' +
+    '<p style="margin:0 0 10px">ده دفتر إعداد الرعايا بتاع المطرانية، شغال على موبايلك ومن غير نت.</p>' +
+    '<p style="margin:0">الشكل شجرة: <b>المطرانية</b> ← تحتها <b>مناطق</b> ← تحتها <b>مراكز</b> ← تحتها <b>قرى</b>. وكل واحدة ليها صفحة فيها كل حاجة عنها.</p></div>' +
+  '<div class="card"><b>١. تبدأ إزاي</b><div class="muted" style="margin-top:6px">لو لسه فيه بيانات «مثال»، اضغط «امسح الأمثلة» من الرئيسية. وبعدها اضغط «أضف منطقة» وسمّيها. جوه المنطقة هتلاقي «أضف مركز»، وجوه المركز «أضف قرية».</div></div>' +
+  '<div class="card"><b>٢. صفحة كل مكان</b><div class="muted" style="margin-top:6px">في كل مركز وقرية: الراعي ورقمه (مع اتصال وواتساب)، الأعداد، الخدمات، الاحتياجات والمشاريع، وملاحظة بتاريخ آخر تحديث. كل ده من زرار «تعديل».</div></div>' +
+  '<div class="card"><b>٣. الإجماليات</b><div class="muted" style="margin-top:6px">المركز بيجمع القرى اللي تحته، والمنطقة بتجمع كل مراكزها وقُراها، والمطرانية بتجمع الكل. ومكتوب جنب كل رقم نسبته عن السنة اللي فاتت.</div></div>' +
+  '<div class="card"><b>٤. الاعتماد</b><div class="muted" style="margin-top:6px">أي مركز أو قرية بيظهر «لسه ما اعتمدش» لحد ما تضغط «اعتماد» من صفحته. وانت تقدر تعدّل أي رقم في أي وقت من غير ما حد يبعتلك حاجة.</div></div>' +
+  '<div class="card"><b>٥. البحث والصوت</b><div class="muted" style="margin-top:6px">من تاب «بحث»: اكتب اسم، أو دوس الميكروفون وقل الاسم. وفيه فلاتر: أسر أقل من كذا، من غير راعي، بياناتهم قديمة، لسه ما اعتمدوش.</div></div>' +
+  '<div class="card"><b>٦. الخريطة</b><div class="muted" style="margin-top:6px">كل مكان عليه موقع بيظهر على الخريطة. عشان تحدد موقع: افتح المكان ← تعديل ← والصق رابط المكان من جوجل مابس في خانة «الموقع».</div></div>' +
+  '<div class="card"><b>٧. التقرير والإكسل</b><div class="muted" style="margin-top:6px">من تاب «تقارير»: تقرير رسمي بترويسة المطرانية واسمك ورقمه وتاريخه، وزرار «طباعة / PDF» وزرار «Excel». ملف الإكسل بيتفتح على الكمبيوتر والموبايل.</div></div>' +
+  '<div class="card"><b>٨. النسخ والرجوع</b><div class="muted" style="margin-top:6px">التطبيق بيحفظ نسخة لوحده كل يوم، وتقدر ترجع لأي نسخة قديمة. وكمان «نزّل نسخة» بملف تحتفظ بيه بره الموبايل.</div></div>' +
+  '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
+  '<div class="card"><b>١٠. تثبيت على الشاشة</b><div class="muted" style="margin-top:6px">من كروم: القائمة (⋮) ← «إضافة إلى الشاشة الرئيسية». هيفتح زي أي تطبيق، ويشتغل من غير نت.</div></div>' +
+  '<div class="footer-credit">Fr.charbel</div>';
+}
