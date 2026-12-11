@@ -230,7 +230,12 @@ function vNode(id){
   }
 
   if(n.type !== 'region'){
+    var diff = statsDiff(n.stats);
     html += '<div class="sec"><div class="sec-head"><h2>أرقام '+esc(TYPES[n.type].label)+' نفسه</h2><span class="count">مع المقارنة بالسنة اللي فاتت</span></div>' +
+      (diff !== 0
+        ? '<div class="banner warn"><div class="b-txt">مجموع الفئات (رجال + نساء + أطفال + شباب + شمامسة) = <b>'+fmt(catSum(n.stats))+'</b>، والأفراد <b>'+fmt(n.stats.individuals)+'</b>. الفرق <b>'+fmt(Math.abs(diff))+'</b>.</div>' +
+          '<button data-act="fix-stats" data-id="'+n.id+'">اضبط الأفراد</button></div>'
+        : '') +
       statsGrid(n.stats, n.statsPrev) + '</div>';
   }
   if(ch.length){
@@ -507,11 +512,11 @@ function vReport(){
     html += '<table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة</th><th>الاعتماد</th></tr>' +
       '<tr class="reg"><td class="name">إجمالي المنطقة</td><td></td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
     kids(r.id).forEach(function(c){
-      var ct = totals(c.id);
-      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+esc(c.church||'—')+'</td><td>'+fmt(ct.families)+'</td><td>'+fmt(ct.individuals)+'</td><td>'+fmt(ct.men)+'</td><td>'+fmt(ct.women)+'</td><td>'+fmt(ct.children)+'</td><td>'+fmt(ct.youth)+'</td><td>'+fmt(ct.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
+      var cs = c.stats;
+      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+esc(c.church||'—')+'</td><td>'+fmt(cs.families)+'</td><td>'+fmt(cs.individuals)+'</td><td>'+fmt(cs.men)+'</td><td>'+fmt(cs.women)+'</td><td>'+fmt(cs.children)+'</td><td>'+fmt(cs.youth)+'</td><td>'+fmt(cs.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
       kids(c.id).forEach(function(v){
-        var vt = totals(v.id);
-        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+fmt(vt.families)+'</td><td>'+fmt(vt.individuals)+'</td><td>'+fmt(vt.men)+'</td><td>'+fmt(vt.women)+'</td><td>'+fmt(vt.children)+'</td><td>'+fmt(vt.youth)+'</td><td>'+fmt(vt.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
+        var vs = v.stats;
+        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+fmt(vs.families)+'</td><td>'+fmt(vs.individuals)+'</td><td>'+fmt(vs.men)+'</td><td>'+fmt(vs.women)+'</td><td>'+fmt(vs.children)+'</td><td>'+fmt(vs.youth)+'</td><td>'+fmt(vs.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
       });
     });
     html += '</table>';
