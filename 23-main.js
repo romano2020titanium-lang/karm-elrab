@@ -1,0 +1,470 @@
+/* ===== كرم الرب — التوجيه والأحداث ===== */
+var APP_NAME = 'كرم الرب';
+var APP_SUB = 'إعداد الرعايا في مطرانية أسيوط';
+window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
+
+/* ---------- الوضع الليلي ---------- */
+function applyTheme(){
+  var t = localStorage.getItem('karm_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', t);
+}
+function toggleTheme(){
+  var t = (localStorage.getItem('karm_theme') || 'light') === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('karm_theme', t);
+  applyTheme();
+  render();
+}
+
+/* ---------- التوجيه ---------- */
+function route(){
+  var h = location.hash.replace(/^#\/?/, '');
+  var p = h.split('/');
+  if(p[0] === 'n' && p[1]) return { name:'node', id:p[1] };
+  if(p[0] === 'search') return { name:'search' };
+  if(p[0] === 'stats') return { name:'stats' };
+  if(p[0] === 'map') return { name:'map' };
+  if(p[0] === 'report') return { name:'report' };
+  if(p[0] === 'backup') return { name:'backup' };
+  if(p[0] === 'guide') return { name:'guide' };
+  if(p[0] === 'admin') return { name:'admin' };
+  if(p[0] === 'log') return { name:'log' };
+  if(p[0] === 'alerts') return { name:'alerts' };
+  if(p[0] === 'needs') return { name:'needs' };
+  return { name:'home' };
+}
+var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', map:'الخريطة', report:'تقرير رسمي',
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات' };
+
+function topbar(r){
+  var title = TITLES[r.name] || APP_NAME;
+  var html = '';
+  html += (r.name !== 'home')
+    ? '<button class="tb-btn" data-act="back">'+ico('back',20)+'</button>'
+    : '<button class="tb-btn" data-act="go" data-to="#/guide">'+ico('help',20)+'</button>';
+  html += '<div class="ttl">'+title+'</div>';
+  if(r.name === 'node') html += '<button class="tb-btn" data-act="edit" data-id="'+r.id+'">'+ico('pencil',18)+'</button>';
+  else html += '<button class="tb-btn" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'☀':'☾')+'</button>';
+  return html;
+}
+
+function render(){
+  var r = route();
+  var app = document.getElementById('app');
+  if(r.name === 'node') app.innerHTML = vNode(r.id);
+  else if(r.name === 'search') app.innerHTML = vSearch();
+  else if(r.name === 'stats') app.innerHTML = vStats();
+  else if(r.name === 'map') app.innerHTML = vMap();
+  else if(r.name === 'report') app.innerHTML = vReport();
+  else if(r.name === 'backup') app.innerHTML = vBackup();
+  else if(r.name === 'guide') app.innerHTML = vGuide();
+  else if(r.name === 'admin') app.innerHTML = vAdmin();
+  else if(r.name === 'log') app.innerHTML = vLog();
+  else if(r.name === 'alerts') app.innerHTML = vAlerts();
+  else if(r.name === 'needs') app.innerHTML = vNeeds();
+  else app.innerHTML = vHome();
+  document.getElementById('topbar').innerHTML = topbar(r);
+  var tabs = document.querySelectorAll('#tabbar a');
+  for(var i=0;i<tabs.length;i++){
+    var t = tabs[i].getAttribute('data-tab');
+    var on = (r.name === 'home' && t === 'home') || t === r.name || (r.name==='node' && t==='home');
+    tabs[i].className = on ? 'on' : '';
+  }
+  window.scrollTo(0,0);
+  document.title = APP_NAME + ' — ' + APP_SUB;
+  bindFilterInputs();
+  if(r.name === 'search') setupVoice();
+}
+function go(to){ location.hash = to; }
+
+/* ---------- الشيت ---------- */
+function openSheet(html){
+  document.getElementById('sheet').innerHTML = html;
+  document.getElementById('sheetWrap').hidden = false;
+  document.body.classList.add('lock');
+}
+function closeSheet(){
+  document.getElementById('sheetWrap').hidden = true;
+  document.getElementById('sheet').innerHTML = '';
+  document.body.classList.remove('lock');
+}
+
+function needRowEdit(x){
+  return '<div class="neededit" data-nid="'+x.id+'">' +
+    '<input type="text" class="ne-text" value="'+esc(x.text)+'" placeholder="مثلاً: ترميم مبنى الكنيسة">' +
+    '<div class="ne-row">' +
+      '<select class="ne-type">'+NEED_TYPES.map(function(t){ return '<option value="'+t[0]+'"'+(x.type===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>' +
+      '<select class="ne-status"><option value="open"'+(x.status!=='done'?' selected':'')+'>مفتوح</option><option value="done"'+(x.status==='done'?' selected':'')+'>تم</option></select>' +
+      '<button type="button" class="mini danger" data-act="ne-del">حذف</button>' +
+    '</div></div>';
+}
+function nodeForm(n, type, parentId){
+  var isNew = !n;
+  if(isNew) n = { id:'', name:'', priest:'', phone:'', stats:blankStats(), statsPrev:blankStats(),
+    services:blankServices(), needsList:[], note:'', lat:null, lng:null, approvedAt:null, updatedAt:Date.now() };
+  type = type || n.type;
+  var t = TYPES[type];
+  var parentSel = '';
+  if(type !== 'region'){
+    var opts = type === 'center'
+      ? S.nodes.filter(function(x){ return x.type==='region'; })
+      : S.nodes.filter(function(x){ return x.type==='center'; });
+    parentSel = '<label class="f"><span>'+(type==='center'?'تحت أي منطقة':'تحت أي مركز')+'</span><select name="parentId">' +
+      opts.map(function(o){ return '<option value="'+o.id+'"'+(parentId===o.id?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('') +
+      '</select></label>';
+  }
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>'+(isNew?'أضف '+t.label:'تعديل: '+esc(n.name))+'</h3>' +
+    '<button data-act="close-sheet">✕</button></div>' +
+    '<form id="nodeForm" data-id="'+n.id+'" data-type="'+type+'">' +
+    '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مثلاً: مركز صدفا"></label>' +
+    parentSel;
+  if(type !== 'region'){
+    html += '<div class="grid2">' +
+      '<label class="f"><span>الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
+      '<label class="f"><span>رقم التليفون</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
+    '</div>';
+    html += '<div class="hint">الأعداد الحالية</div><div class="grid3">' +
+      STAT_KEYS.map(function(k){
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
+      }).join('') + '</div>';
+    html += '<details class="fold"><summary>أرقام السنة اللي فاتت (للمقارنة)</summary><div class="grid3">' +
+      STAT_KEYS.map(function(k){
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||0)+'"></label>';
+      }).join('') + '</div></details>';
+    html += '<div class="hint">الخدمات</div>';
+    SVC_KEYS.forEach(function(k){
+      html += '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
+    });
+    html += '<div class="hint">الاحتياجات والمشاريع</div><div id="needsRows">' +
+      (n.needsList||[]).map(needRowEdit).join('') + '</div>' +
+      '<button type="button" class="btn sm" data-act="ne-add">'+ico('plus',15)+' ضيف حاجة</button>' +
+      '<label class="f" style="margin-top:10px"><span>الموقع (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
+      '<input type="text" name="loc" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'" placeholder="26.855, 31.360"></label>';
+  }
+  html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>' +
+    '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
+    '</form>';
+  openSheet(html);
+}
+
+function moveSheet(n){
+  var opts = n.type === 'center'
+    ? S.nodes.filter(function(x){ return x.type==='region' && x.id !== n.id; })
+    : S.nodes.filter(function(x){ return x.type==='center'; });
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>نقل: '+esc(n.name)+'</h3><button data-act="close-sheet">✕</button></div>' +
+    '<label class="f"><span>'+(n.type==='center'?'تحت أي منطقة':'تحت أي مركز')+'</span><select id="moveTo">' +
+    opts.map(function(o){ return '<option value="'+o.id+'"'+(n.parentId===o.id?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('') +
+    '</select></label>' +
+    (opts.length ? '<button class="btn primary block" data-act="do-move" data-id="'+n.id+'">انقل</button>'
+                 : '<div class="empty">مفيش مكان تنقله ليه لسه.</div>');
+  openSheet(html);
+}
+
+function saveNodeForm(form){
+  var id = form.getAttribute('data-id');
+  var type = form.getAttribute('data-type');
+  var fd = new FormData(form);
+  var isNew = !id;
+  var n = id ? byId(id) : null;
+  if(!n){
+    n = { id:uid(), type:type, parentId:null, name:'', priest:'', phone:'', stats:blankStats(),
+      statsPrev:blankStats(), services:blankServices(), needsList:[], note:'', lat:null, lng:null,
+      approvedAt:null, updatedAt:Date.now(), demo:false };
+    S.nodes.push(n);
+  }
+  var oldInd = n.stats.individuals;
+  n.name = (fd.get('name')||'').trim() || 'بدون اسم';
+  if(type !== 'region'){
+    n.priest = (fd.get('priest')||'').trim();
+    n.phone = (fd.get('phone')||'').trim();
+    STAT_KEYS.forEach(function(k){
+      n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
+      n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
+    });
+    SVC_KEYS.forEach(function(k){ n.services[k[0]] = (fd.get('sv_'+k[0])||'').trim(); });
+    var rows = document.querySelectorAll('#needsRows .neededit');
+    var list = [];
+    for(var i=0;i<rows.length;i++){
+      var txt = (rows[i].querySelector('.ne-text').value||'').trim();
+      if(!txt) continue;
+      list.push({ id: rows[i].getAttribute('data-nid') || uid(), text: txt,
+        type: rows[i].querySelector('.ne-type').value,
+        status: rows[i].querySelector('.ne-status').value });
+    }
+    n.needsList = list;
+    var locRaw = (fd.get('loc')||'').trim();
+    var ll = parseLatLng(locRaw);
+    if(locRaw && ll){ n.lat = ll.lat; n.lng = ll.lng; }
+    else if(!locRaw){ n.lat = null; n.lng = null; }
+    n.approvedAt = null;
+  }
+  n.note = (fd.get('note')||'').trim();
+  var pid = fd.get('parentId');
+  if(type !== 'region' && pid) n.parentId = pid;
+  if(type === 'region') n.parentId = null;
+  n.updatedAt = Date.now();
+  n.demo = false;
+  logAdd(n.id, isNew?'إضافة':'تعديل', isNew ? ('أضاف '+TYPES[type].label+': '+n.name) : ('عدّل '+n.name + (oldInd !== n.stats.individuals ? ' — الأفراد '+fmt(oldInd)+' ← '+fmt(n.stats.individuals) : '')));
+  saveData(); closeSheet(); render();
+}
+
+/* ---------- التصدير ---------- */
+function stamp(){
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function download(name, text, mime){
+  var blob = new Blob([text], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+function exportData(){
+  download('karm-elrab-' + stamp() + '.json', JSON.stringify(S, null, 2), 'application/json');
+  S.lastBackup = Date.now(); saveData(); render();
+  alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
+}
+function csvCell(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }
+function exportExcel(){
+  var head = ['المنطقة','المركز','القرية','الراعي','التليفون','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
+  var rows = [head];
+  S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
+    var rt = totals(r.id);
+    rows.push([r.name,'','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
+    kids(r.id).forEach(function(c){
+      var ct = totals(c.id);
+      rows.push([r.name, c.name, '', c.priest, c.phone, ct.families, ct.individuals, ct.men, ct.women, ct.children, ct.youth, ct.deacons, ct.prevIndividuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
+      kids(c.id).forEach(function(v){
+        var vt = totals(v.id);
+        rows.push([r.name, c.name, v.name, v.priest, v.phone, vt.families, vt.individuals, vt.men, vt.women, vt.children, vt.youth, vt.deacons, vt.prevIndividuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+      });
+    });
+  });
+  var csv = '\uFEFF' + rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+  download('karm-elrab-' + stamp() + '.csv', csv, 'text/csv;charset=utf-8');
+  alert('ملف الإكسل نزل على جهازك. بيفتح في Excel أو Google Sheets.');
+}
+function importData(file){
+  var rd = new FileReader();
+  rd.onload = function(){
+    try{
+      var d = JSON.parse(rd.result);
+      if(!d || !d.nodes || !d.nodes.length) throw new Error('الملف مش فيه بيانات');
+      if(!confirm('هيتم استبدال كل البيانات الحالية باللي في الملف. متأكد؟')) return;
+      snapshot('قبل الاسترجاع');
+      S = fix(d); saveData(); render();
+      alert('تم الاسترجاع: ' + S.nodes.length + ' سجل.');
+    }catch(e){ alert('مش قادر أقرأ الملف: ' + e.message); }
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- الفلاتر ---------- */
+function bindFilterInputs(){
+  if(route().name !== 'search') return;
+  var map = { q:'q', fType:'type', fRegion:'region', famMin:'famMin', famMax:'famMax', indMin:'indMin', indMax:'indMax' };
+  Object.keys(map).forEach(function(elId){
+    var el = document.getElementById(elId);
+    if(!el) return;
+    el.addEventListener('input', function(){
+      window.F[map[elId]] = el.value;
+      var scroll = window.scrollY;
+      render();
+      window.scrollTo(0, scroll);
+      var again = document.getElementById(elId);
+      if(again && again.focus) again.focus();
+    });
+  });
+  [['noPriest','noPriest'],['stale','stale'],['unapproved','unapproved']].forEach(function(pair){
+    var el = document.getElementById(pair[0]);
+    if(el) el.addEventListener('change', function(){ window.F[pair[1]] = el.checked; render(); });
+  });
+}
+
+/* ---------- البحث بالصوت ---------- */
+function setupVoice(){
+  var btn = document.getElementById('micBtn');
+  if(!btn) return;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ btn.style.display = 'none'; return; }
+  btn.addEventListener('click', function(){
+    try{
+      var rec = new SR();
+      rec.lang = 'ar-EG';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      btn.classList.add('rec');
+      rec.onresult = function(ev){
+        var said = ev.results[0][0].transcript || '';
+        window.F.q = said.trim();
+        render();
+        var hits = allPlaces().filter(function(n){ return n.name.indexOf(window.F.q) > -1; });
+        if(hits.length === 1){ location.hash = '#/n/' + hits[0].id; }
+      };
+      rec.onerror = function(){ alert('مش سمعتك. جرّب تاني أو اكتب الاسم.'); };
+      rec.onend = function(){ btn.classList.remove('rec'); };
+      rec.start();
+    }catch(e){ alert('البحث بالصوت مش متاح هنا. اكتب الاسم.'); }
+  });
+}
+
+/* ---------- الأحداث ---------- */
+document.addEventListener('click', function(ev){
+  var el = ev.target.closest('[data-act]');
+  if(!el) return;
+  var act = el.getAttribute('data-act');
+  var id = el.getAttribute('data-id');
+
+  if(act === 'go'){ go(el.getAttribute('data-to')); return; }
+  if(act === 'back'){ history.length > 1 ? history.back() : go('#/'); return; }
+  if(act === 'close-sheet'){ closeSheet(); return; }
+  if(act === 'theme'){ toggleTheme(); return; }
+  if(act === 'add'){ nodeForm(null, el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
+  if(act === 'edit'){ var n = byId(id); if(n) nodeForm(n); return; }
+  if(act === 'move'){ var m = byId(id); if(m) moveSheet(m); return; }
+  if(act === 'do-move'){
+    var nn = byId(id); var to = document.getElementById('moveTo');
+    if(nn && to && to.value){
+      nn.parentId = to.value; nn.updatedAt = Date.now();
+      logAdd(nn.id, 'نقل', 'نقل '+nn.name+' تحت '+((byId(to.value)||{}).name||''));
+      saveData(); closeSheet(); render();
+    }
+    return;
+  }
+  if(act === 'del'){
+    var d = byId(id); if(!d) return;
+    var count = descendants(id).length;
+    var msg = 'تحذف «' + d.name + '»؟' + (count ? '\nومعاه ' + count + ' سجل تاني تحته.' : '');
+    if(confirm(msg)){
+      var doomed = descendants(id).map(function(x){ return x.id; });
+      logAdd('', 'حذف', 'حذف '+d.name + (count?(' و'+count+' سجل تحته'):''));
+      S.nodes = S.nodes.filter(function(x){ return x.id !== id && doomed.indexOf(x.id) === -1; });
+      saveData(); go('#/'); render();
+    }
+    return;
+  }
+  if(act === 'approve'){
+    var a = byId(id); if(!a) return;
+    if(a.approvedAt){ a.approvedAt = null; logAdd(a.id,'إلغاء اعتماد','ألغى اعتماد '+a.name); }
+    else { a.approvedAt = Date.now(); logAdd(a.id,'اعتماد','اعتمد بيانات '+a.name); }
+    saveData(); render(); return;
+  }
+  if(act === 'need-toggle'){
+    var p = byId(id); var nid = el.getAttribute('data-nid');
+    if(p){
+      p.needsList.forEach(function(x){ if(x.id === nid){ x.status = x.status === 'done' ? 'open' : 'done'; logAdd(p.id,'احتياج',(x.status==='done'?'تم':'اتفتح')+': '+x.text); } });
+      saveData(); render();
+    }
+    return;
+  }
+  if(act === 'ne-add'){
+    var box = document.getElementById('needsRows');
+    if(box){
+      var tmp = document.createElement('div');
+      tmp.innerHTML = needRowEdit({ id:uid(), text:'', type:'other', status:'open' });
+      box.appendChild(tmp.firstChild);
+    }
+    return;
+  }
+  if(act === 'ne-del'){
+    var row = el.closest('.neededit');
+    if(row) row.remove();
+    return;
+  }
+  if(act === 'set-loc'){
+    var ln = byId(id); if(!ln) return;
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>موقع: '+esc(ln.name)+'</h3><button data-act="close-sheet">✕</button></div>' +
+      '<div class="muted" style="margin-bottom:10px">من جوجل مابس: دوس مطول على المكان ← «مشاركة» ← «نسخ الرابط»، والصقه هنا.</div>' +
+      '<label class="f"><span>رابط أو إحداثيات</span><input type="text" id="locVal" dir="ltr" value="'+(ln.lat!==null&&ln.lat!==undefined&&ln.lat!==''?(ln.lat+', '+ln.lng):'')+'" placeholder="26.855, 31.360"></label>' +
+      '<button class="btn primary block" data-act="save-loc" data-id="'+ln.id+'">حفظ الموقع</button>');
+    return;
+  }
+  if(act === 'save-loc'){
+    var sn = byId(id); var v = document.getElementById('locVal').value;
+    var ll = parseLatLng(v);
+    if(!sn) return;
+    if(ll){ sn.lat = ll.lat; sn.lng = ll.lng; logAdd(sn.id,'موقع','حدّد موقع '+sn.name); saveData(); closeSheet(); render(); }
+    else alert('مش لاقي إحداثيات في الكلام ده. جرّب تلصق رابط جوجل مابس أو رقمين زي: 26.855, 31.360');
+    return;
+  }
+  if(act === 'clear-demo'){
+    if(!confirm('هيتمسح كل سجل معمول كمثال. متأكد؟')) return;
+    S.nodes = S.nodes.filter(function(x){ return !x.demo; });
+    saveData(); render(); return;
+  }
+  if(act === 'rename-eparchy'){
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>اسم المطرانية</h3><button data-act="close-sheet">✕</button></div>' +
+      '<label class="f"><span>الاسم</span><input type="text" id="epName" value="'+esc(S.eparchy)+'"></label>' +
+      '<button class="btn primary block" data-act="save-eparchy">حفظ</button>');
+    return;
+  }
+  if(act === 'save-eparchy'){
+    var val = (document.getElementById('epName').value || '').trim();
+    if(val){ S.eparchy = val; logAdd('','اسم','غيّر اسم المطرانية إلى '+val); saveData(); closeSheet(); render(); }
+    return;
+  }
+  if(act === 'export'){ exportData(); return; }
+  if(act === 'excel'){ exportExcel(); return; }
+  if(act === 'import'){ document.getElementById('importFile').click(); return; }
+  if(act === 'restore'){
+    var idx = Number(el.getAttribute('data-idx'));
+    if(confirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
+    return;
+  }
+  if(act === 'print'){
+    S.reportNo = (S.reportNo||0) + 1; saveData();
+    var el2 = document.getElementById('repNo'); if(el2) el2.textContent = reportNo();
+    logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
+    saveData(); setTimeout(function(){ window.print(); }, 120);
+    return;
+  }
+  if(act === 'pick-photo'){ document.getElementById('photoFile').click(); return; }
+  if(act === 'clear-photo'){ S.admin.photo = ''; saveData(); render(); return; }
+  if(act === 'reset-filters'){
+    window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
+    render(); return;
+  }
+});
+
+document.addEventListener('submit', function(ev){
+  if(ev.target && ev.target.id === 'nodeForm'){ ev.preventDefault(); saveNodeForm(ev.target); }
+  if(ev.target && ev.target.id === 'adminForm'){
+    ev.preventDefault();
+    var fd = new FormData(ev.target);
+    S.admin.name = (fd.get('name')||'').trim();
+    S.admin.title = (fd.get('title')||'').trim();
+    S.admin.phone = (fd.get('phone')||'').trim();
+    saveData(); render(); alert('تم الحفظ.');
+  }
+});
+document.addEventListener('change', function(ev){
+  if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
+  if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
+});
+function shrinkPhoto(file){
+  var img = new Image();
+  var url = URL.createObjectURL(file);
+  img.onload = function(){
+    var max = 360, w = img.width, h = img.height;
+    var k = Math.min(1, max/Math.max(w,h));
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(w*k); cv.height = Math.round(h*k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    S.admin.photo = cv.toDataURL('image/jpeg', 0.82);
+    URL.revokeObjectURL(url);
+    saveData(); render();
+  };
+  img.onerror = function(){ alert('مش قادر أقرأ الصورة دي. جرّب صورة تانية.'); };
+  img.src = url;
+}
+document.getElementById('sheetWrap').addEventListener('click', function(ev){
+  if(ev.target.id === 'sheetWrap') closeSheet();
+});
+window.addEventListener('hashchange', render);
+
+applyTheme();
+autoSnapshot();
+render();
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
