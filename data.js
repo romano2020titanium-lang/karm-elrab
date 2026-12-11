@@ -1,0 +1,224 @@
+/* ===== كرم الرب — البيانات والحسابات ===== */
+var KEY = 'parish_stats_v1';
+var TYPES = {
+  region:  { label:'منطقة', plural:'مناطق', ic:'🗺️' },
+  center:  { label:'مركز',  plural:'مراكز', ic:'🏙️' },
+  village: { label:'قرية',  plural:'قرى',   ic:'🏡' }
+};
+var STAT_KEYS = [
+  ['families','أسر'], ['individuals','أفراد'], ['men','رجال'], ['women','نساء'],
+  ['children','أطفال'], ['youth','شباب'], ['deacons','شمامسة']
+];
+var SVC_KEYS = [
+  ['liturgies','مواعيد القداسات'], ['sunday','مدارس الأحد'], ['meetings','الاجتماعات'],
+  ['visitation','الافتقاد'], ['social','الخدمات الاجتماعية']
+];
+var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
+var STALE_DAYS = 180;
+
+function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
+function blankServices(){ var o={}; SVC_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
+function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
+
+function newSeed(){
+  var now = Date.now();
+  function mk(o){
+    var base = { id:uid(), type:'region', parentId:null, name:'', priest:'', phone:'',
+      stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
+      needsList:[], note:'', lat:null, lng:null, approvedAt:null,
+      updatedAt:now, demo:true };
+    for(var k in o) base[k]=o[k];
+    return base;
+  }
+  var r = mk({ type:'region', name:'المنطقة الجنوبية (مثال)', demo:true });
+  var c = mk({ type:'center', parentId:r.id, name:'مركز صدفا (مثال)', demo:true,
+    priest:'الأب …', phone:'', note:'ده مثال بس — امسحه وابدأ ببياناتك.',
+    stats:{families:120,individuals:540,men:150,women:175,children:145,youth:58,deacons:12},
+    statsPrev:{families:110,individuals:505,men:145,women:165,children:135,youth:50,deacons:10},
+    services:{liturgies:'الجمعة ٦ م\nالأحد ٩ ص', sunday:'كل جمعة ١١ ص', meetings:'اجتماع عام كل أربع ٦ م', visitation:'', social:''},
+    needsList:[{id:uid(),text:'مبنى لكنيسة جديدة',type:'restore',status:'open'},
+               {id:uid(),text:'مساعدات لأسر محتاجة',type:'help',status:'done'}],
+    lat:26.8550, lng:31.3600 });
+  var v = mk({ type:'village', parentId:c.id, name:'قرية المثال (مثال)', demo:true,
+    stats:{families:45,individuals:190,men:52,women:60,children:55,youth:18,deacons:4},
+    statsPrev:{families:42,individuals:181,men:50,women:58,children:52,youth:16,deacons:4},
+    services:{liturgies:'الأحد ٨ ص', sunday:'كل أحد بعد القداس', meetings:'', visitation:'افتقاد الأسر كل أسبوعين', social:''},
+    lat:26.8100, lng:31.4200 });
+  return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', nodes:[r,c,v], lastBackup:null,
+    updatedAt:now, reportNo:0, log:[], snapshots:[],
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' } };
+}
+
+var S = loadData();
+
+function loadData(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var d = JSON.parse(raw); if(d && d.nodes) return fix(d); }
+  }catch(e){}
+  return newSeed();
+}
+function fix(d){
+  d.nodes = (d.nodes||[]).map(function(n){
+    n.stats = Object.assign(blankStats(), n.stats||{});
+    n.statsPrev = Object.assign(blankStats(), n.statsPrev||{});
+    n.services = Object.assign(blankServices(), n.services||{});
+    STAT_KEYS.forEach(function(k){
+      n.stats[k[0]] = Number(n.stats[k[0]])||0;
+      n.statsPrev[k[0]] = Number(n.statsPrev[k[0]])||0;
+    });
+    if(!n.id) n.id = uid();
+    if(!n.updatedAt) n.updatedAt = Date.now();
+    if(!Array.isArray(n.needsList)){
+      n.needsList = String(n.needs||'').split(/\n+/).map(function(t){ return t.trim(); })
+        .filter(Boolean).map(function(t){ return { id:uid(), text:t, type:'other', status:'open' }; });
+    }
+    delete n.needs;
+    if(n.approvedAt === undefined) n.approvedAt = null;
+    if(n.lat === undefined) n.lat = null;
+    if(n.lng === undefined) n.lng = null;
+    return n;
+  });
+  if(!d.eparchy) d.eparchy = 'مطرانية أسيوط للأقباط الكاثوليك';
+  d.admin = Object.assign({ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' }, d.admin||{});
+  d.log = Array.isArray(d.log) ? d.log : [];
+  d.snapshots = Array.isArray(d.snapshots) ? d.snapshots : [];
+  d.reportNo = Number(d.reportNo)||0;
+  return d;
+}
+function saveData(){
+  S.updatedAt = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ alert('مش قادر أحفظ على الجهاز: ' + e.message); }
+}
+
+/* ===== سجل التعديلات ===== */
+function whoami(){ return (S.admin && S.admin.name) ? S.admin.name : 'المسؤول'; }
+function logAdd(nodeId, action, detail){
+  S.log.unshift({ ts:Date.now(), by:whoami(), nodeId:nodeId||'', action:action||'', detail:detail||'' });
+  if(S.log.length > 400) S.log.length = 400;
+}
+function logFor(id){ return S.log.filter(function(e){ return e.nodeId === id; }).slice(0,12); }
+
+/* ===== نسخ محلية للرجوع ===== */
+function snapshot(label){
+  var payload = JSON.stringify({ eparchy:S.eparchy, nodes:S.nodes, admin:S.admin, log:S.log, reportNo:S.reportNo });
+  S.snapshots.unshift({ ts:Date.now(), label:label||'يدوي', size:payload.length, payload:payload });
+  if(S.snapshots.length > 4) S.snapshots.length = 4;
+}
+function autoSnapshot(){
+  var last = S.snapshots[0];
+  if(!last || daysSince(last.ts) >= 1){ snapshot('تلقائي'); saveData(); }
+}
+function restoreSnapshot(i){
+  var snap = S.snapshots[i];
+  if(!snap) return false;
+  var d = JSON.parse(snap.payload);
+  S.eparchy = d.eparchy; S.nodes = d.nodes; S.admin = d.admin; S.log = d.log; S.reportNo = d.reportNo;
+  fix(S); saveData(); return true;
+}
+
+/* ===== الشجرة ===== */
+function kids(pid){ return S.nodes.filter(function(n){ return n.parentId === pid; }); }
+function byId(id){ for(var i=0;i<S.nodes.length;i++){ if(S.nodes[i].id===id) return S.nodes[i]; } return null; }
+function descendants(id){
+  var out = [];
+  (function walk(pid){ kids(pid).forEach(function(k){ out.push(k); walk(k.id); }); })(id);
+  return out;
+}
+function totals(id){
+  var t = { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0,
+            centers:0, villages:0, regions:0, prevFamilies:0, prevIndividuals:0 };
+  function add(n){
+    if(n.type !== 'region'){
+      STAT_KEYS.forEach(function(k){ t[k[0]] += Number(n.stats[k[0]])||0; });
+      t.prevFamilies += Number(n.statsPrev.families)||0;
+      t.prevIndividuals += Number(n.statsPrev.individuals)||0;
+    }
+    if(n.type === 'region') t.regions++;
+    if(n.type === 'center') t.centers++;
+    if(n.type === 'village') t.villages++;
+  }
+  var self = byId(id); if(self) add(self);
+  descendants(id).forEach(add);
+  return t;
+}
+function eparchyTotals(){
+  var t = { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0,
+            centers:0, villages:0, regions:0, prevFamilies:0, prevIndividuals:0 };
+  S.nodes.forEach(function(n){
+    if(n.type !== 'region'){
+      STAT_KEYS.forEach(function(k){ t[k[0]] += Number(n.stats[k[0]])||0; });
+      t.prevFamilies += Number(n.statsPrev.families)||0;
+      t.prevIndividuals += Number(n.statsPrev.individuals)||0;
+    }
+    if(n.type === 'region') t.regions++;
+    if(n.type === 'center') t.centers++;
+    if(n.type === 'village') t.villages++;
+  });
+  return t;
+}
+function allPlaces(){ return S.nodes.filter(function(n){ return n.type==='center' || n.type==='village'; }); }
+function pathOf(id){
+  var parts = [], n = byId(id), guard = 0;
+  while(n && guard++ < 12){ parts.unshift(n.name); n = n.parentId ? byId(n.parentId) : null; }
+  return parts.join(' › ');
+}
+function regionOf(n){
+  var cur = n, guard = 0;
+  while(cur && cur.type !== 'region' && guard++ < 12){ cur = cur.parentId ? byId(cur.parentId) : null; }
+  return cur;
+}
+function demoCount(){ return S.nodes.filter(function(n){ return n.demo; }).length; }
+function staleNodes(){
+  return allPlaces().filter(function(n){ return daysSince(n.updatedAt) >= STALE_DAYS; });
+}
+function unapprovedNodes(){ return allPlaces().filter(function(n){ return !n.approvedAt; }); }
+function openNeeds(){
+  var out = [];
+  S.nodes.forEach(function(n){ (n.needsList||[]).forEach(function(x){ if(x.status !== 'done') out.push({ node:n, item:x }); }); });
+  return out;
+}
+
+/* ===== أدوات ===== */
+function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
+function pct(cur, prev){
+  cur = Number(cur)||0; prev = Number(prev)||0;
+  if(!prev) return null;
+  return Math.round((cur - prev) / prev * 1000) / 10;
+}
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function arDate(ts){
+  if(!ts) return '—';
+  try{ return new Date(ts).toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}); }
+  catch(e){ return new Date(ts).toLocaleDateString(); }
+}
+function arDateTime(ts){
+  if(!ts) return '—';
+  try{ return new Date(ts).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}); }
+  catch(e){ return arDate(ts); }
+}
+function lines(txt){ return String(txt||'').split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean); }
+function telHref(p){ return 'tel:' + String(p||'').replace(/[^\d+]/g,''); }
+function waHref(p){
+  var d = String(p||'').replace(/\D/g,'');
+  if(d.indexOf('00') === 0) d = d.slice(2);
+  if(d.charAt(0) === '0') d = '20' + d.slice(1);
+  return 'https://wa.me/' + d;
+}
+function daysSince(ts){ return ts ? Math.floor((Date.now()-ts)/86400000) : null; }
+function parseLatLng(txt){
+  var s = String(txt||'');
+  var m = s.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if(!m) return null;
+  var lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if(isNaN(lat) || isNaN(lng)) return null;
+  return { lat:lat, lng:lng };
+}
+function mapsLink(n){
+  return 'https://www.google.com/maps/search/?api=1&query=' + n.lat + ',' + n.lng;
+}
