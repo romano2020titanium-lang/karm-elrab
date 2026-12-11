@@ -59,6 +59,7 @@ function nodeCard(n){
   var sub = '';
   if(n.type === 'center') sub = (t.villages ? t.villages + ' قرية' : 'بدون قرى');
   else if(n.type === 'region') sub = (t.centers ? t.centers + ' مركز' : 'بدون مراكز');
+  if(n.church) sub += (sub ? ' • ' : '') + n.church;
   if(n.priest) sub += (sub ? ' • ' : '') + n.priest;
   var flags = '';
   if(n.demo) flags += ' <span class="chip demo">مثال</span>';
@@ -82,6 +83,65 @@ function needRow(node, x, editable){
     (editable ? '<button class="mini" data-act="need-toggle" data-id="'+node.id+'" data-nid="'+x.id+'">'+(done?'رجّع':'تم')+'</button>' : '') +
   '</div>';
 }
+
+
+
+/* ---------- ناقص بيانات ---------- */
+function isIncomplete(n){
+  if(n.type === 'region') return false;
+  return !n.church && !n.priest && !(Number(n.stats.families)||0) && !(Number(n.stats.individuals)||0);
+}
+
+/* ---------- ألوان المناطق ---------- */
+var PALETTE = ['#0e7c86','#c98f10','#7c3aed','#2f9e44','#c92a2a','#0b6bcb','#b5179e','#e8590c'];
+function regionIndexOf(n){
+  var reg = regionOf(n) || (n.type==='region' ? n : null);
+  if(!reg) return -1;
+  var regs = S.nodes.filter(function(x){ return x.type==='region'; });
+  for(var i=0;i<regs.length;i++){ if(regs[i].id === reg.id) return i; }
+  return -1;
+}
+function regionHex(n){
+  var i = regionIndexOf(n);
+  return i < 0 ? '#0e7c86' : PALETTE[i % PALETTE.length];
+}
+function hexToRgb(h){
+  var m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);
+  if(!m) return '14,124,134';
+  return parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16);
+}
+function depthTint(n){
+  var a = n.type === 'region' ? 0.16 : (n.type === 'center' ? 0.09 : 0.045);
+  return 'rgba('+hexToRgb(regionHex(n))+','+a+')';
+}
+
+/* ---------- الشجرة القابلة للفتح ---------- */
+function treeRow(n, depth){
+  var t = totals(n.id);
+  var ch = kids(n.id);
+  var childType = n.type === 'region' ? 'center' : (n.type === 'center' ? 'village' : null);
+  var open = (n.type === 'region') ? (window.EXP[n.id] !== false) : !!window.EXP[n.id];
+  var hasKids = ch.length > 0;
+  var pad = depth * 16;
+  var col = regionHex(n);
+  var html = '<div class="trow" style="margin-right:'+pad+'px;border-right:4px solid '+col+';background:'+depthTint(n)+'">' +
+    '<button class="tchev'+(open?' open':'')+'" data-act="toggle" data-id="'+n.id+'" style="color:'+col+'">' + (hasKids ? (open?'▾':'▸') : '·') + '</button>' +
+    '<a class="tmain" href="#/n/'+n.id+'">' +
+      '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+'</div>' +
+      (n.church ? '<div class="tch">'+esc(n.church)+'</div>' : '') +
+      '<div class="tnums"><b>'+fmt(t.families)+'</b> أسرة · <b>'+fmt(t.individuals)+'</b> فرد' +
+        (childType ? ' · '+(n.type==='region' ? t.centers+' مركز' : t.villages+' قرية') : '') + '</div>' +
+    '</a>' +
+    (n.demo ? '<span class="chip demo">مثال</span>' : '') +
+    (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
+    (childType ? '<button class="tadd" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">+</button>' : '') +
+  '</div>';
+  if(open && hasKids){
+    html += '<div class="tkids">' + ch.map(function(c){ return treeRow(c, depth+1); }).join('') + '</div>';
+  }
+  return html;
+}
+function treeOf(list){ return '<div class="tree">' + list.map(function(n){ return treeRow(n,0); }).join('') + '</div>'; }
 
 /* ---------- الرئيسية (لوحة) ---------- */
 function vHome(){
@@ -110,8 +170,10 @@ function vHome(){
 
   html += '<div class="sec"><div class="sec-head"><h2>المناطق</h2><span class="count">'+regions.length+' منطقة</span></div>';
   if(!regions.length) html += '<div class="card"><div class="empty">ابدأ بإضافة أول منطقة، وبعدها تضيف تحتها المراكز والقرى.</div></div>';
-  else regions.forEach(function(r){ html += nodeCard(r); });
-  html += '<button class="btn primary block" data-act="add" data-type="region" data-parent="">'+ico('plus',17)+' أضف منطقة</button></div>';
+  else html += treeOf(regions);
+  html += '<div class="row" style="margin-top:8px">' +
+    '<button class="btn primary" data-act="add" data-type="region" data-parent="">'+ico('plus',17)+' أضف منطقة</button>' +
+    '<button class="btn" data-act="quick-add" data-type="region" data-parent="">قايمة أسماء</button></div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>على السريع</h2></div>' +
     '<div class="grid2 btns">' +
@@ -138,6 +200,8 @@ function vNode(id){
 
   html += '<section class="hero"><h1>'+esc(n.name)+'</h1>' +
     '<div class="sub">'+esc(TYPES[n.type].label)+(n.parentId ? ' • ' + esc(pathOf(n.parentId)) : '')+'</div>' +
+    (n.church ? '<div class="churchline">'+esc(n.church)+'</div>' : '') +
+    (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
 
   if(n.type !== 'region'){
@@ -154,8 +218,9 @@ function vNode(id){
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
-  if(n.priest || n.phone){
+  if(n.priest || n.phone || n.church){
     html += '<div class="sec"><div class="card">' +
+      '<div class="kv"><span class="k">الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
       '<div class="kv"><span class="k">الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
       (n.phone ? '<div class="kv"><span class="k">التليفون</span><span class="v" dir="ltr">'+esc(n.phone)+'</span></div>' +
         '<div class="row" style="margin-top:10px">' +
@@ -207,8 +272,10 @@ function vNode(id){
     var childType = n.type === 'region' ? 'center' : 'village';
     html += '<div class="sec"><div class="sec-head"><h2>'+TYPES[childType].plural+'</h2><span class="count">'+ch.length+'</span></div>';
     if(!ch.length) html += '<div class="card"><div class="empty">مفيش '+TYPES[childType].plural+' لسه.</div></div>';
-    ch.forEach(function(c){ html += nodeCard(c); });
-    html += '<button class="btn primary block" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+TYPES[childType].label+'</button></div>';
+    else html += treeOf(ch);
+    html += '<div class="row" style="margin-top:8px">' +
+      '<button class="btn primary" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+TYPES[childType].label+'</button>' +
+      '<button class="btn" data-act="quick-add" data-type="'+childType+'" data-parent="'+n.id+'">قايمة أسماء</button></div></div>';
   }
   html += '<div class="footer-credit">Fr.charbel</div>';
   return html;
@@ -418,7 +485,9 @@ function vReport(){
   var html = '<div class="noprint card" style="margin-bottom:12px">' +
     '<div class="muted">تقرير رسمي بترويسة المطرانية واسمك ورقمه وتاريخه. للطباعة: زرار الطباعة ← «حفظ كـ PDF». وللإكسل: زرار Excel.</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn primary sm" data-act="print">'+ico('print',18)+' طباعة / PDF</button>' +
-    '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button></div></div>';
+    '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button>' +
+    '<button class="btn sm" data-act="copy-table">نسخ الجدول</button></div>' +
+    '<div class="muted" style="margin-top:8px">«نسخ الجدول» بياخد الشجرة والأرقام كلها، وتلزقها في شيت فاضي على طول.</div></div>';
 
   html += '<div class="printsheet">';
   html += '<div class="letterhead">' +
@@ -435,14 +504,14 @@ function vReport(){
   if(!regions.length) html += '<div class="empty">مفيش بيانات.</div>';
   regions.forEach(function(r){
     var rt = totals(r.id);
-    html += '<table><tr><th>'+esc(r.name)+'</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة</th><th>الاعتماد</th></tr>' +
-      '<tr class="reg"><td class="name">إجمالي المنطقة</td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
+    html += '<table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة</th><th>الاعتماد</th></tr>' +
+      '<tr class="reg"><td class="name">إجمالي المنطقة</td><td></td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
     kids(r.id).forEach(function(c){
       var ct = totals(c.id);
-      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+fmt(ct.families)+'</td><td>'+fmt(ct.individuals)+'</td><td>'+fmt(ct.men)+'</td><td>'+fmt(ct.women)+'</td><td>'+fmt(ct.children)+'</td><td>'+fmt(ct.youth)+'</td><td>'+fmt(ct.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
+      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+esc(c.church||'—')+'</td><td>'+fmt(ct.families)+'</td><td>'+fmt(ct.individuals)+'</td><td>'+fmt(ct.men)+'</td><td>'+fmt(ct.women)+'</td><td>'+fmt(ct.children)+'</td><td>'+fmt(ct.youth)+'</td><td>'+fmt(ct.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
       kids(c.id).forEach(function(v){
         var vt = totals(v.id);
-        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+fmt(vt.families)+'</td><td>'+fmt(vt.individuals)+'</td><td>'+fmt(vt.men)+'</td><td>'+fmt(vt.women)+'</td><td>'+fmt(vt.children)+'</td><td>'+fmt(vt.youth)+'</td><td>'+fmt(vt.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
+        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+fmt(vt.families)+'</td><td>'+fmt(vt.individuals)+'</td><td>'+fmt(vt.men)+'</td><td>'+fmt(vt.women)+'</td><td>'+fmt(vt.children)+'</td><td>'+fmt(vt.youth)+'</td><td>'+fmt(vt.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
       });
     });
     html += '</table>';
