@@ -1,6 +1,7 @@
 /* ===== كرم الرب — التوجيه والأحداث ===== */
 var APP_NAME = 'كرم الرب';
 var APP_SUB = 'إعداد الرعايا في مطرانية أسيوط';
+window.EXP = {};
 window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
 
 /* ---------- الوضع الليلي ---------- */
@@ -118,7 +119,8 @@ function nodeForm(n, type, parentId){
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مثلاً: مركز صدفا"></label>' +
     parentSel;
   if(type !== 'region'){
-    html += '<div class="grid2">' +
+    html += '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="مثلاً: كنيسة مار جرجس"></label>' +
+    '<div class="grid2">' +
       '<label class="f"><span>الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
       '<label class="f"><span>رقم التليفون</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
     '</div>';
@@ -174,6 +176,7 @@ function saveNodeForm(form){
   var oldInd = n.stats.individuals;
   n.name = (fd.get('name')||'').trim() || 'بدون اسم';
   if(type !== 'region'){
+    n.church = (fd.get('church')||'').trim();
     n.priest = (fd.get('priest')||'').trim();
     n.phone = (fd.get('phone')||'').trim();
     STAT_KEYS.forEach(function(k){
@@ -226,17 +229,17 @@ function exportData(){
 }
 function csvCell(v){ return '"' + String(v==null?'':v).replace(/"/g,'""') + '"'; }
 function exportExcel(){
-  var head = ['المنطقة','المركز','القرية','الراعي','التليفون','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
+  var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
   var rows = [head];
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     var rt = totals(r.id);
-    rows.push([r.name,'','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
+    rows.push([r.name,'','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
     kids(r.id).forEach(function(c){
       var ct = totals(c.id);
-      rows.push([r.name, c.name, '', c.priest, c.phone, ct.families, ct.individuals, ct.men, ct.women, ct.children, ct.youth, ct.deacons, ct.prevIndividuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
+      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, ct.families, ct.individuals, ct.men, ct.women, ct.children, ct.youth, ct.deacons, ct.prevIndividuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
       kids(c.id).forEach(function(v){
         var vt = totals(v.id);
-        rows.push([r.name, c.name, v.name, v.priest, v.phone, vt.families, vt.individuals, vt.men, vt.women, vt.children, vt.youth, vt.deacons, vt.prevIndividuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, vt.families, vt.individuals, vt.men, vt.women, vt.children, vt.youth, vt.deacons, vt.prevIndividuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
       });
     });
   });
@@ -319,6 +322,14 @@ document.addEventListener('click', function(ev){
   if(act === 'back'){ history.length > 1 ? history.back() : go('#/'); return; }
   if(act === 'close-sheet'){ closeSheet(); return; }
   if(act === 'theme'){ toggleTheme(); return; }
+  if(act === 'toggle'){
+    var tid = el.getAttribute('data-id');
+    var tn = byId(tid);
+    var cur = (tn && tn.type === 'region') ? (window.EXP[tid] !== false) : !!window.EXP[tid];
+    window.EXP[tid] = !cur;
+    render();
+    return;
+  }
   if(act === 'add'){ nodeForm(null, el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
   if(act === 'edit'){ var n = byId(id); if(n) nodeForm(n); return; }
   if(act === 'move'){ var m = byId(id); if(m) moveSheet(m); return; }
@@ -421,7 +432,8 @@ document.addEventListener('click', function(ev){
   if(act === 'pick-photo'){ document.getElementById('photoFile').click(); return; }
   if(act === 'clear-photo'){ S.admin.photo = ''; saveData(); render(); return; }
   if(act === 'reset-filters'){
-    window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
+    window.EXP = {};
+window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
     render(); return;
   }
 });
