@@ -280,3 +280,29 @@ html[data-theme="dark"] .printsheet .muted,html[data-theme="dark"] .printsheet .
 html[data-theme="dark"] .neededit{background:#0f1a23}
 html[data-theme="dark"] th{background:#1b2935}
 html[data-theme="dark"] .chip{background:#22303c;color:#cfe3f2}
+.churchline{margin-top:6px;font-size:13px;color:#ffe9a8}
+
+/* ---------- الشجرة ---------- */
+.tree{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 2px 8px rgba(21,35,47,.05)}
+.trow{display:flex;align-items:center;gap:6px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.tree>.trow:last-child,.tkids>.trow:last-child{border-bottom:0}
+.tkids{background:#f7fafd;border-right:3px solid #e3ecf4;margin-right:10px}
+html[data-theme="dark"] .tkids{background:#111a22;border-right-color:#22303c}
+.tchev{width:26px;height:26px;flex:none;border:0;background:transparent;color:var(--muted);font-size:15px;border-radius:8px;padding:0}
+.tchev.open{color:var(--navy)}
+html[data-theme="dark"] .tchev.open{color:#cfe3f2}
+.tmain{flex:1;min-width:0;display:block}
+.tname{font-weight:700;font-size:15px;line-height:1.35}
+.tch{font-size:12px;color:var(--muted);margin-top:1px}
+.tnums{font-size:12px;color:var(--muted);margin-top:2px}
+.tnums b{color:var(--navy);font-size:13px}
+html[data-theme="dark"] .tnums b{color:#cfe3f2}
+.tadd{width:30px;height:30px;flex:none;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--navy);font-size:17px;line-height:1;font-weight:700}
+html[data-theme="dark"] .tadd{background:#16232e;color:#cfe3f2}
+
+/* ---------- ألوان المناطق ---------- */
+.tdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.trow{border-radius:10px}
+.tkids{border-right-width:0}
+.chip.miss{background:#fdecec;color:#b3261e}
+html[data-theme="dark"] .chip.miss{background:#3a1d1d;color:#ffb4a8}
