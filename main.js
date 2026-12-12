@@ -142,7 +142,7 @@ function nodeForm(n, type, parentId){
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مركز صدفا"></label>' +
     parentSel;
   if(type !== 'region'){
-    html += '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
+    html += '<div class="fsec">بيانات الكنيسة</div>' +
       '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="كنيسة مار جرجس"></label>' +
       '<label class="f"><span>اسم الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
       '<div class="grid2">' +
@@ -156,7 +156,41 @@ function nodeForm(n, type, parentId){
         }).join('') +
       '</div>' +
       '<label class="f"><span>عنوان الكنيسة</span><input type="text" name="address" value="'+esc(n.address||'')+'" placeholder="الشارع / علامة مميزة"></label>' +
-      '<div class="hint">حسابات الكنيسة (بالجنيه — سيبها فاضية لو مش عارف)</div>' +
+      (isNew ? '' :
+        '<div class="hint">الهوية البصرية للكنيسة</div>' +
+        '<div class="row">' +
+          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="logo">'+ico('upload',15)+' لوجو الكنيسة</button>' +
+          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="seal">'+ico('upload',15)+' ختم الكنيسة</button>' +
+        '</div>' +
+        (n.logoImg || n.sealImg ? '<div class="church-imgs" style="margin-top:8px">' +
+          (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو">' : '') +
+          (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
+        '<input type="file" id="nodeImgFile" accept="image/*" hidden>') +
+
+      '<div class="fsec">الأعداد</div>' +
+      '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
+      '<div class="grid3">' +
+      STAT_KEYS.map(function(k){
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
+      }).join('') + '</div>' +
+      '<div class="hint">أرقام السنة اللي فاتت (للمقارنة)</div><div class="grid3">' +
+      STAT_KEYS.map(function(k){
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||0)+'"></label>';
+      }).join('') + '</div>' +
+      '<div class="hint">الخدمات</div>' +
+      SVC_KEYS.map(function(k){
+        return '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
+      }).join('') +
+      '<div class="hint">خدمات الرعية بأعداد (داخل الرعيّة، مش زيادة على الأفراد)</div>' +
+      '<div id="svcRows">' + (n.svcList||[]).map(svcRowEdit).join('') + '</div>' +
+      '<button type="button" class="btn sm" data-act="svc-add">'+ico('plus',15)+' ضيف خدمة</button>' +
+
+      '<div class="fsec">المواعيد</div>' +
+      '<div class="hint">الجدول من الأحد للسبت. دوس «＋ موعد» جنب اليوم عشان تزود موعد.</div>' +
+      '<div id="schEdit">' + schEditRows(n) + '</div>' +
+
+      '<div class="fsec">الحسابات</div>' +
+      '<div class="hint">بالجنيه — سيبها فاضية لو مش عارف</div>' +
       '<div class="grid2">' +
         FIN_INCOME.map(function(k){ return '<label class="f"><span>دخل: '+k[1]+'</span><input type="number" inputmode="numeric" name="fi_'+k[0]+'" dir="ltr" value="'+(Number((n.fin||{}).income&&n.fin.income[k[0]])||'')+'"></label>'; }).join('') +
       '</div>' +
@@ -171,42 +205,39 @@ function nodeForm(n, type, parentId){
         FIN_DUES.map(function(k){ return '<label class="f"><span>مستحق: '+k[1]+'</span><input type="number" inputmode="numeric" name="fd_'+k[0]+'" dir="ltr" value="'+(Number((n.fin||{}).dues&&n.fin.dues[k[0]])||'')+'"></label>'; }).join('') +
         '<label class="f"><span>السنة المالية</span><input type="text" name="fin_year" value="'+esc(((n.fin||{}).year)||'')+'" placeholder="2026"></label>' +
       '</div>' +
-      (isNew ? '' :
-        '<div class="hint">الهوية البصرية للكنيسة</div>' +
-        '<div class="row">' +
-          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="logo">'+ico('upload',15)+' لوجو الكنيسة</button>' +
-          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="seal">'+ico('upload',15)+' ختم الكنيسة</button>' +
-        '</div>' +
-        (n.logoImg || n.sealImg ? '<div class="church-imgs" style="margin-top:8px">' +
-          (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو">' : '') +
-          (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
-        '<input type="file" id="nodeImgFile" accept="image/*" hidden>');
-    html += '<div class="hint">الأعداد الحالية</div><div class="grid3">' +
-      STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
-      }).join('') + '</div>';
-    html += '<details class="fold"><summary>أرقام السنة اللي فاتت (للمقارنة)</summary><div class="grid3">' +
-      STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||0)+'"></label>';
-      }).join('') + '</div></details>';
-    html += '<div class="hint">الخدمات</div>';
-    SVC_KEYS.forEach(function(k){
-      html += '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
-    });
-    html += '<div class="hint">خدمات الرعية بأعداد (داخل الرعيّة، مش زيادة على الأفراد)</div>' +
-      '<div id="svcRows">' + (n.svcList||[]).map(svcRowEdit).join('') + '</div>' +
-      '<button type="button" class="btn sm" data-act="svc-add">'+ico('plus',15)+' ضيف خدمة</button>' +
-      '<div class="hint" style="margin-top:10px">الاحتياجات والمشاريع</div><div id="needsRows">' +
-      (n.needsList||[]).map(needRowEdit).join('') + '</div>' +
+
+      '<div class="fsec">الاحتياجات والمشاريع</div>' +
+      '<div id="needsRows">' + (n.needsList||[]).map(needRowEdit).join('') + '</div>' +
       '<button type="button" class="btn sm" data-act="ne-add">'+ico('plus',15)+' ضيف حاجة</button>' +
-      '<label class="f" style="margin-top:10px"><span>الموقع (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
+
+      '<div class="fsec">الملاحظات</div>';
+  }
+  if(type !== 'region'){
+    html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>' +
+      '<label class="f"><span>الموقع (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
       '<input type="text" name="loc" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'" placeholder="26.855, 31.360"></label>';
   }
-  if(type !== 'region') html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>';
   html += '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
     '</form>';
   openSheet(html);
   bindStatsCheck();
+}
+
+function schEditRowHtml(day, x){
+  return '<div class="schrow" data-sch="'+((x&&x.id)||'')+'" data-day="'+day+'">' +
+    '<input type="text" class="sch-in-name" value="'+esc((x&&x.name)||'')+'" placeholder="اسم الخدمة">' +
+    '<input type="time" class="sch-in-time" dir="ltr" value="'+esc((x&&x.time)||'18:00')+'">' +
+    '<button type="button" class="mini danger" data-act="sch-row-del">حذف</button></div>';
+}
+function schEditRows(n){
+  var sc = n.sched || [];
+  return DAYS.map(function(dn, di){
+    var items = sc.filter(function(x){ return Number(x.day) === di; });
+    return '<div class="schday"><div class="schday-h"><b>'+dn+'</b>' +
+      '<button type="button" class="mini" data-act="sch-row-add" data-day="'+di+'">＋ موعد</button></div>' +
+      '<div class="schrows" data-day="'+di+'">' + items.map(function(x){ return schEditRowHtml(di, x); }).join('') + '</div>' +
+      '</div>';
+  }).join('');
 }
 
 function schedSheet(id, day){
@@ -408,6 +439,15 @@ function saveNodeForm(form){
         fixed: svRows[j].getAttribute('data-fixed') === '1' });
     }
     n.svcList = svList;
+    var schRowEls = document.querySelectorAll('#schEdit .schrow');
+    var schList = [];
+    for(var q=0;q<schRowEls.length;q++){
+      var snm = (schRowEls[q].querySelector('.sch-in-name').value||'').trim();
+      if(!snm) continue;
+      schList.push({ id: schRowEls[q].getAttribute('data-sch') || uid(), day: Number(schRowEls[q].getAttribute('data-day'))||0,
+        name: snm, time: schRowEls[q].querySelector('.sch-in-time').value||'' });
+    }
+    n.sched = schList;
     var locRaw = (fd.get('loc')||'').trim();
     var ll = parseLatLng(locRaw);
     if(locRaw && ll){ n.lat = ll.lat; n.lng = ll.lng; }
@@ -607,6 +647,13 @@ document.addEventListener('click', function(ev){
   if(act === 'close-sheet'){ closeSheet(); return; }
   if(act === 'theme'){ toggleTheme(); return; }
   if(act === 'lang'){ nextLang(); return; }
+  if(act === 'sch-row-add'){
+    var d0 = el.getAttribute('data-day');
+    var box = document.querySelector('#schEdit .schrows[data-day="'+d0+'"]');
+    if(box) box.insertAdjacentHTML('beforeend', schEditRowHtml(Number(d0), null));
+    return;
+  }
+  if(act === 'sch-row-del'){ var rr = el.closest('.schrow'); if(rr) rr.remove(); return; }
   if(act === 'sch-add'){ schedSheet(el.getAttribute('data-id'), Number(el.getAttribute('data-day'))); return; }
   if(act === 'sch-del'){
     var sn3 = byId(el.getAttribute('data-id'));
