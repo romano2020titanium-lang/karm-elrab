@@ -1,4 +1,4 @@
-var CACHE = 'karm-elrab-v6';
+var CACHE = 'karm-elrab-v11';
 var ASSETS = ['./','index.html','styles.css','data.js','views.js','main.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
