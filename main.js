@@ -39,10 +39,13 @@ function route(){
   if(p[0] === 'fill' && p[1]) return { name:'fill', d:p[1] };
   if(p[0] === 'links') return { name:'links' };
   if(p[0] === 'inbox') return { name:'inbox' };
+  if(p[0] === 'fam' && p[1]) return { name:'fam', d:p[1] };
+  if(p[0] === 'fam-inbox') return { name:'famInbox' };
+  if(p[0] === 'people' && p[1]) return { name:'people', id:p[1] };
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', people:'الشعب' };
 
 function topbar(r){
   var title = TITLES[r.name] || APP_NAME;
@@ -60,6 +63,15 @@ function topbar(r){
 function render(){
   var r = route();
   var app = document.getElementById('app');
+  if(r.name === 'fam'){
+    app.innerHTML = vFam(r.d);
+    var tbF = document.getElementById('topbar');
+    if(tbF) tbF.innerHTML = '<div class="ttl">استمارة أسرة</div>';
+    document.title = 'استمارة أسرة';
+    var ufF = document.getElementById('undoFab'); if(ufF) ufF.hidden = true;
+    var tbF2 = document.getElementById('tabbar'); if(tbF2) tbF2.style.display = 'none';
+    return;
+  }
   if(r.name === 'fill'){
     app.innerHTML = vFill(r.d);
     var tb0 = document.getElementById('topbar');
@@ -98,6 +110,8 @@ function render(){
   else if(r.name === 'archive') app.innerHTML = vArchive();
   else if(r.name === 'links') app.innerHTML = vLinks();
   else if(r.name === 'inbox') app.innerHTML = vInbox();
+  else if(r.name === 'famInbox') app.innerHTML = vFamInbox();
+  else if(r.name === 'people') app.innerHTML = vPeople(r.id);
   else app.innerHTML = vHome();
   document.getElementById('topbar').innerHTML = topbar(r);
   var tabs = document.querySelectorAll('#tabbar a');
@@ -1480,6 +1494,20 @@ document.addEventListener('click', async function(ev){
     return;
   }
   if(act === 'fill-ne-del'){ var r4 = el.closest ? el.closest('.frow') : null; if(r4 && r4.parentNode) r4.parentNode.removeChild(r4); return; }
+  if(act === 'fam-submit'){ famSubmit(el.getAttribute('data-b')); return; }
+  if(act === 'fam-code'){ famSubmit(el.getAttribute('data-b')); return; }
+  if(act === 'box-save'){ boxSave(); return; }
+  if(act === 'box-pull'){ boxPull(true); return; }
+  if(act === 'box-link'){ boxLink(el.getAttribute('data-id')); return; }
+  if(act === 'fam-copy'){ var fc = document.getElementById('famCode'); if(fc){ fc.focus(); fc.select(); copyText(fc.value); } return; }
+  if(act === 'fam-add-child'){ var cbox = document.getElementById('famChildren'); if(cbox) cbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
+  if(act === 'fam-add-phone'){ var pbox = document.getElementById('famPhones'); if(pbox) pbox.insertAdjacentHTML('beforeend', famPhoneRow()); return; }
+  if(act === 'fam-del-row'){ var rr = el.closest('.frow'); if(rr) rr.remove(); return; }
+  if(act === 'fam-link'){ boxLink(el.getAttribute('data-id')); return; }
+  if(act === 'fam-preview'){ famPreview(); return; }
+  if(act === 'fam-import'){ famImport(); return; }
+  if(act === 'people-search'){ S.peopleQ = (document.getElementById('peopleQ')||{}).value || ''; render(); return; }
+  if(act === 'fam-export'){ famExportCsv(el.getAttribute('data-id')); return; }
   if(act === 'inbox-read'){ inboxReadCode(); return; }
   if(act === 'inbox-apply'){ inboxApply(Number(el.getAttribute('data-row'))); return; }
   if(act === 'inbox-reject'){ inboxReject(Number(el.getAttribute('data-row'))); return; }
@@ -2281,6 +2309,229 @@ function uiConfirm(msg){ return uiModal({ text: msg, ok: 'موافق', cancel: '
 window.alert = function(m){ try{ uiAlert(m); }catch(e){} };
 window.confirm = function(){ return false; };   /* أي نداء قديم لـconfirm يتلغي بأمان */
 
+/* ---------- صندوق استمارات المطرانية ---------- */
+function boxState(){ return (window.KarmBox && KarmBox.has()) ? 'مربوط' : 'مش مضبوط'; }
+function boxSave(){
+  var sh=(document.getElementById('boxSheet')||{}).value||'';
+  var key=(document.getElementById('boxKey')||{}).value||'';
+  var url=(document.getElementById('boxUrl')||{}).value||'';
+  var msg=document.getElementById('boxMsg');
+  function bad(t){ if(msg){ msg.className='loc-msg bad'; msg.textContent=t; } }
+  var id=String(sh).trim().match(/[-\w]{25,}/);
+  if(!id){ bad('رقم الشيت مش صحيح.'); return; }
+  if(!/^[A-Za-z0-9_-]{43,200}$/.test(String(key).trim())){ bad('المفتاح السري مش صحيح.'); return; }
+  try{ KarmBox.endpoint(url); }catch(e){ bad('لينك السكربت مش صحيح.'); return; }
+  KarmBox.set({ sheet:id[0], key:String(key).trim(), url:String(url).trim() });
+  if(msg){ msg.className='loc-msg ok'; msg.textContent='الإعداد تم. بنتأكد من الاتصال…'; }
+  KarmBox.check().then(function(){
+    if(msg){ msg.className='loc-msg ok'; msg.textContent='الإعداد تم ✓ والاتصال بالصندوق شغال.'; }
+    boxPull(true);
+  }).catch(function(e){
+    if(msg){ msg.className='loc-msg bad'; msg.textContent='الإعداد اتسجل، لكن الاتصال ما تمش ('+((e&&e.message)||'؟')+'). راجع المفتاح والرابط.'; }
+  });
+}
+function boxPull(manual){
+  if(!window.KarmBox || !KarmBox.has()){ if(manual) alert('اضبط الصندوق الأول من «المزيد».'); return; }
+  if(navigator.onLine === false){ if(manual) alert('مفيش نت دلوقتي. الاستمارات هتظهر أول ما النت يرجع.'); return; }
+  var after = Number(S.boxCursor)||0;
+  KarmBox.pull(after).then(function(r){
+    var items = r.items || [];
+    if(!items.length && !manual) return;
+    S.boxItems = S.boxItems || [];
+    var seen = {}; S.boxItems.forEach(function(x){ seen[x.request] = 1; });
+    var added = 0;
+    items.forEach(function(it){
+      if(!it || !it.request || seen[it.request]) return;
+      if(!it.village || !byId(it.village)) return;
+      seen[it.request] = 1; added++;
+      S.boxItems.push({ request:it.request, village:it.village, kind:it.kind, at:Number(it.at)||Date.now(), data:it.data||{} });
+    });
+    S.boxCursor = Number(r.next)||after;
+    if(added){ saveData(); }
+    if(manual) alert(added ? ('اتضافت '+added+' استمارة.' ) : 'مفيش استمارات جديدة.');
+    if(added || manual) render();
+  }).catch(function(e){ if(manual) alert('التحديث ما تمش: '+((e&&e.message)||'حاول تاني')); });
+}
+function boxFamList(nodeId){
+  return (S.boxItems||[]).filter(function(x){ return x.kind === 'family' && x.village === nodeId; }).map(function(x){
+    var d = x.data || {};
+    return { head:String(d.head||'بدون اسم'), mother:String(d.mother||''), members:String(d.members||''),
+      children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
+      phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
+      at:x.at, fromBox:true };
+  });
+}
+function boxLink(id){
+  var n = byId(id); if(!n) return;
+  if(!window.KarmBox || !KarmBox.has()){ alert('اضبط الصندوق الأول من «المزيد» ← إعداد الصندوق.'); return; }
+  KarmBox.issue(n.id, 'family', FAM_DAYS).then(function(r){
+    if(!r || typeof r.cap !== 'string') throw new Error('bad');
+    var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+    var pay = { v:n.id, name:n.name, church:n.church||'', ex:Number(r.expires)||(Date.now()+FAM_DAYS*86400000), cap:r.cap, mb:(KarmBox.conf()||{}).url||'' };
+    var link = base + '#/fam/' + enc64(JSON.stringify(pay));
+    copyText(link);
+    alert('اتعمل لينك استمارة أسرة لـ«'+n.name+'» صالح '+FAM_DAYS+' يوم، واتنسخ. ابعته للأسر.');
+  }).catch(function(e){ alert('مقدرناش نعمل اللينك: '+((e&&e.message)||'حاول تاني')); });
+}
+function boxSubmit(o, data){
+  var req = (window.__boxReq = window.__boxReq || {});
+  var key = o.cap.slice(-24);
+  if(!req[key]) req[key] = { id:null, body:null };
+  if(req[key].body !== JSON.stringify(data)){ req[key] = { id:(crypto.getRandomValues(new Uint8Array(16)) ? Array.from(crypto.getRandomValues(new Uint8Array(16)),function(x){return ('0'+x.toString(16)).slice(-2);}).join('') : String(Date.now())), body:JSON.stringify(data) }; }
+  var slot = req[key];
+  var btnBox = document.getElementById('famBtnSend'); if(btnBox) btnBox.style.display='none';
+  famMsg('بنرسل الاستمارة…', false);
+  KarmBox.submit(o.cap, slot.id, data, o.mb).then(function(){
+    famMsg('الاستمارة وصلت ✓ هتظهر عند أبوك الكاهن تحت '+ (o.name||'القرية') +'.', false);
+  }).catch(function(e){
+    var why = (e && e.message) || '';
+    if(why === 'invalid-link'){ famMsg('اللينك ده مش صالح. اطلب لينك جديد من أبوك الكاهن.', true); return; }
+    famMsg('الاستمارة لسه ما وصلتش. جرّب تاني بعد شوية، أو ابعت الكود لأبوك.', true);
+    var r = document.getElementById('famResult');
+    if(r){ r.style.display='block'; r.innerHTML='<button class="btn" type="button" data-act="fam-code" data-b="'+esc(window.__boxB64||'')+'">اعمل كود بدل الإرسال</button>'; }
+  });
+}
+
+/* ---------- الشعب: استمارة الأسرة + الكود + الاستيراد ---------- */
+var FAM_DAYS = 10;
+function famNode(b64){
+  try{
+    var o = JSON.parse(dec64(String(b64||'')));
+    if(!o || typeof o.v !== 'string' || !o.v) return null;
+    o.name = famClean(o.name, 80);
+    o.church = famClean(o.church, 80);
+    return o;
+  }catch(e){ return null; }
+}
+function famFp(vid, head, phone){
+  var raw = String(vid) + '|' + String(head||'').trim() + '|' + String(phone||'').replace(/[^0-9]/g,'');
+  var h = 2166136261;
+  for(var i=0;i<raw.length;i++){ h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+function famClean(v, n){ return String(v==null?'':v).replace(/[<>]/g,'').trim().slice(0, n||80); }
+function famCollect(){
+  function v(id){ var e = document.getElementById(id); return e ? String(e.value||'').trim() : ''; }
+  var children = [], phones = [];
+  document.querySelectorAll('#famChildren .fam-ch').forEach(function(row){
+    var nm = famClean(row.querySelector('.fch-n').value, 60), ag = famClean(row.querySelector('.fch-a').value, 3);
+    if(nm || ag) children.push({ n:nm, a:ag });
+  });
+  document.querySelectorAll('#famPhones .fam-ph').forEach(function(row){
+    var p = String(row.querySelector('.fph-v').value||'').replace(/[^0-9+]/g,'');
+    if(p.length >= 7) phones.push(p.slice(0,15));
+  });
+  return { head:famClean(v('famHead'),80), mother:famClean(v('famMother'),60), members:famClean(v('famMembers'),3),
+    children:children.slice(0,15), phones:phones.slice(0,4), address:famClean(v('famAddress'),120), notes:famClean(v('famNotes'),240) };
+}
+function famSubmit(b64){
+  window.__boxB64 = b64;
+  var o = famNode(b64);
+  if(!o){ famMsg('اللينك مش مظبوط. اطلب لينك جديد من أبوك الكاهن.', true); return; }
+  var d = famCollect();
+  if(!d.head){ famMsg('اكتب اسم رب الأسرة الأول.', true); return; }
+  if(!d.phones.length){ famMsg('اكتب رقم تليفون واحد على الأقل.', true); return; }
+  if(o.cap && window.KarmBox && (o.mb || KarmBox.has())){ boxSubmit(o, d); return; }
+  var pay = { v:1, id:o.v, at:Date.now(), d:d, k:famFp(o.v, d.head, d.phones[0]) };
+  var code = 'KAMF-' + enc64(JSON.stringify(pay));
+  var el = document.getElementById('famResult');
+  if(el){
+    el.style.display = 'block';
+    el.innerHTML = '<div style="font-weight:700;margin-bottom:4px">الكود جاهز</div>' +
+      '<div class="muted">ابعته لأبوك الكاهن على واتساب، وهو يدوس «استيراد أسرة» ويلزقه.</div>' +
+      '<textarea id="famCode" readonly rows="5" dir="ltr" style="margin-top:8px;font-size:12px;width:100%">' + esc(code) + '</textarea>' +
+      '<div class="row" style="margin-top:8px">' +
+      '<button class="btn primary sm" type="button" data-act="fam-copy">انسخ الكود</button>' +
+      '<a class="btn sm" href="' + esc(fillWaHref(code)) + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
+      '</div>';
+  }
+  famMsg('اتعمل الكود. ابعته لأبوك الكاهن عشان يضيفه.', false);
+  var b = document.getElementById('famBtnSend'); if(b) b.style.display = 'none';
+}
+function famMsg(txt, bad){
+  var el = document.getElementById('famMsg');
+  if(!el) return;
+  el.style.display = 'block';
+  el.className = 'loc-msg ' + (bad ? 'bad' : 'ok');
+  el.textContent = txt;
+}
+function famParse(code){
+  var raw = String(code||'').trim().replace(/\s+/g,'');
+  if(raw.indexOf('KAMF-') !== 0) return { err:'الكود لازم يبدأ بـKAMF-.' };
+  var o = null;
+  try{ o = JSON.parse(dec64(raw.slice(5))); }catch(e){ return { err:'الكود مش مكتمل أو فيه حرف ناقص.' }; }
+  if(!o || o.v !== 1 || !o.id || !o.d || typeof o.d !== 'object') return { err:'الكود مش مفهوم.' };
+  var n = byId(o.id);
+  if(!n) return { err:'القرية اللي في الكود مش موجودة عندك. راجع إن الكود من نفس النسخة.' };
+  var d = { head:famClean(o.d.head,80), mother:famClean(o.d.mother,60), members:famClean(o.d.members,3),
+    children:(Array.isArray(o.d.children)?o.d.children:[]).slice(0,15).map(function(c){ return { n:famClean(c&&c.n,60), a:famClean(c&&c.a,3) }; }),
+    phones:(Array.isArray(o.d.phones)?o.d.phones:[]).slice(0,4).map(function(p){ return String(p).replace(/[^0-9+]/g,'').slice(0,15); }).filter(function(p){ return p.length>=7; }),
+    address:famClean(o.d.address,120), notes:famClean(o.d.notes,240) };
+  if(!d.head) return { err:'الكود مش فيه اسم رب الأسرة.' };
+  if(!d.phones.length) return { err:'الكود مش فيه رقم تليفون صحيح.' };
+  var fp = famFp(o.id, d.head, d.phones[0]);
+  return { node:n, d:d, fp:fp, dup:(S.families||[]).some(function(f){ return f.fp === fp; }) };
+}
+function famPreview(){
+  var out = document.getElementById('famPrev');
+  if(!out) return;
+  var p = famParse((document.getElementById('famCodeIn')||{}).value || '');
+  if(p.err){ out.innerHTML = '<div class="loc-msg bad">'+esc(p.err)+'</div>'; return; }
+  var d = p.d;
+  out.innerHTML = '<div class="card"><div class="kv"><span class="k">القرية</span><span class="v">'+esc(p.node.name)+'</span></div>' +
+    '<div class="kv"><span class="k">رب الأسرة</span><span class="v">'+esc(d.head)+'</span></div>' +
+    (d.mother?'<div class="kv"><span class="k">الأم</span><span class="v">'+esc(d.mother)+'</span></div>':'') +
+    (d.members?'<div class="kv"><span class="k">عدد الأفراد</span><span class="v">'+esc(d.members)+'</span></div>':'') +
+    (d.children.length?'<div class="kv"><span class="k">الأطفال</span><span class="v">'+esc(d.children.map(function(c){ return c.n + (c.a?' ('+c.a+')':''); }).join('، '))+'</span></div>':'') +
+    '<div class="kv"><span class="k">التليفونات</span><span class="v" dir="ltr">'+esc(d.phones.join(' — '))+'</span></div>' +
+    (d.address?'<div class="kv"><span class="k">العنوان</span><span class="v">'+esc(d.address)+'</span></div>':'') +
+    (d.notes?'<div class="kv"><span class="k">ملاحظات</span><span class="v">'+esc(d.notes)+'</span></div>':'') +
+    (p.dup ? '<div class="loc-msg bad">الأسرة دي مضافة قبل كده (نفس الاسم والرقم). مش هتتكرر.</div>'
+           : '<button class="btn primary block" style="margin-top:10px" data-act="fam-import">أضف الأسرة تحت '+esc(p.node.name)+'</button>') +
+    '</div>';
+}
+function famImport(){
+  var p = famParse((document.getElementById('famCodeIn')||{}).value || '');
+  if(p.err){ alert(p.err); return; }
+  if(p.dup){ alert('الأسرة دي مضافة قبل كده.'); return; }
+  pushUndo('إضافة أسرة ' + p.d.head);
+  S.families = S.families || [];
+  S.families.push({ id:uid(), nodeId:p.node.id, head:p.d.head, mother:p.d.mother, members:p.d.members,
+    children:p.d.children, phones:p.d.phones, address:p.d.address, notes:p.d.notes,
+    at:Date.now(), up:Date.now(), fp:p.fp });
+  logAdd(p.node.id, 'أسرة', 'أضاف أسرة ' + p.d.head + ' تحت ' + p.node.name);
+  if(!saveWorkspace()){ S.families.pop(); return; }
+  var t = document.getElementById('famCodeIn'); if(t) t.value = '';
+  render();
+  alert('اتضافت أسرة «' + p.d.head + '» تحت ' + p.node.name + '.');
+}
+function famCreateLink(id){
+  var n = byId(id); if(!n) return;
+  var pay = { v:n.id, name:n.name, ex: Date.now() + FAM_DAYS*86400000 };
+  var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+  var link = base + '#/fam/' + enc64(JSON.stringify(pay));
+  copyText(link);
+  alert('اتعمل لينك استمارة أسرة لـ«' + n.name + '» صالح ' + FAM_DAYS + ' يوم، واتنسخ. ابعته للأسر.');
+}
+function famKidsText(f){ return (f.children||[]).map(function(c){ return c.n + (c.a ? ' (' + c.a + ')' : ''); }).join('، '); }
+function famMatch(f, q){
+  q = String(q||'').trim().toLowerCase();
+  if(!q) return true;
+  var digits = q.replace(/[^0-9]/g,'');
+  if(digits && (f.phones||[]).join(' ').replace(/[^0-9]/g,'').indexOf(digits) >= 0) return true;
+  return [f.head,f.mother,f.address,f.notes].join(' ').toLowerCase().indexOf(q) >= 0;
+}
+function famExportCsv(nodeId){
+  var n = byId(nodeId);
+  var rows = [['رب الأسرة','الأم','عدد الأفراد','الأطفال','التليفونات','العنوان','ملاحظات']];
+  (S.families||[]).filter(function(f){ return f.nodeId === nodeId; }).forEach(function(f){
+    rows.push([f.head||'', f.mother||'', f.members||'', famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
+  });
+  download('شعب-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
+}
+function famChildRow(){ return '<div class="frow fam-ch" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fch-n" placeholder="اسم الطفل" style="flex:2"><input class="fch-a" type="number" inputmode="numeric" dir="ltr" placeholder="السن" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
+function famPhoneRow(){ return '<div class="frow fam-ph" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fph-v" type="tel" dir="ltr" placeholder="01xxxxxxxxx" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
+
 /* ---------- لينكات تعبئة الرعايا ---------- */
 /* ===== تدفق اللينكات بدون أكواد — Apps Script Web App ===== */
 var FILL_DAYS_DEFAULT = 10;
@@ -2546,4 +2797,4 @@ function inboxReject(row){
   if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
   if(!saveWorkspace()) return;
   render();
-      }
+    }
