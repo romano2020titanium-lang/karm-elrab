@@ -153,7 +153,17 @@ function nodeForm(n, type, parentId){
           return '<label class="f"><span>عضو '+(i+1)+'</span><input type="text" name="cm_'+i+'" value="'+esc((n.committee||[])[i]||'')+'"></label>';
         }).join('') +
       '</div>' +
-      '<label class="f"><span>عنوان الكنيسة</span><input type="text" name="address" value="'+esc(n.address||'')+'" placeholder="الشارع / علامة مميزة"></label>';
+      '<label class="f"><span>عنوان الكنيسة</span><input type="text" name="address" value="'+esc(n.address||'')+'" placeholder="الشارع / علامة مميزة"></label>' +
+      (isNew ? '' :
+        '<div class="hint">الهوية البصرية للكنيسة</div>' +
+        '<div class="row">' +
+          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="logo">'+ico('upload',15)+' لوجو الكنيسة</button>' +
+          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="seal">'+ico('upload',15)+' ختم الكنيسة</button>' +
+        '</div>' +
+        (n.logoImg || n.sealImg ? '<div class="church-imgs" style="margin-top:8px">' +
+          (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو">' : '') +
+          (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
+        '<input type="file" id="nodeImgFile" accept="image/*" hidden>');
     html += '<div class="hint">الأعداد الحالية</div><div class="grid3">' +
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
@@ -724,6 +734,11 @@ document.addEventListener('click', function(ev){
   if(act === 'clear-logo'){ S.admin.logo = ''; saveData(); render(); return; }
   if(act === 'pick-report-logo'){ document.getElementById('reportLogoFile').click(); return; }
   if(act === 'clear-report-logo'){ S.admin.reportLogo = ''; saveData(); render(); return; }
+  if(act === 'pick-node-img'){
+    var inp = document.getElementById('nodeImgFile');
+    if(inp){ inp.setAttribute('data-nid', id); inp.setAttribute('data-kind', el.getAttribute('data-kind')); inp.click(); }
+    return;
+  }
   if(act === 'set-tpl'){ S.reportTemplate = Number(el.getAttribute('data-n'))||1; saveData(); render(); return; }
   if(act === 'reset-filters'){
     window.EXP = {};
@@ -749,7 +764,30 @@ document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
   if(ev.target && ev.target.id === 'reportLogoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'reportLogo');
+  if(ev.target && ev.target.id === 'nodeImgFile' && ev.target.files && ev.target.files[0]) nodeImage(ev.target);
 });
+function nodeImage(input){
+  var nid = input.getAttribute('data-nid'), kind = input.getAttribute('data-kind');
+  var node = byId(nid); if(!node) return;
+  var file = input.files[0];
+  var img = new Image(); var url = URL.createObjectURL(file);
+  img.onload = function(){
+    var max = 512, w = img.width, h = img.height;
+    var k = Math.min(1, max/Math.max(w,h));
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(w*k); cv.height = Math.round(h*k);
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    var data = cv.toDataURL('image/jpeg', 0.72);
+    if(kind === 'seal') node.sealImg = data; else node.logoImg = data;
+    URL.revokeObjectURL(url);
+    try{ saveData(); }catch(e){}
+    render();
+  };
+  img.onerror = function(){ alert('مش قادر أقرأ الصورة دي.'); };
+  img.src = url;
+}
 function shrinkPhoto(file, kind){
   var img = new Image();
   var url = URL.createObjectURL(file);
