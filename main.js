@@ -1279,6 +1279,7 @@ document.addEventListener('click', async function(ev){
     if(ce){ ce.focus(); ce.select(); copyText(ce.value); }
     return;
   }
+  if(act === 'inbox-read'){ inboxReadCode(); return; }
   if(act === 'inbox-fetch'){ inboxFetch(); return; }
   if(act === 'inbox-apply'){ inboxApply(Number(el.getAttribute('data-row'))); return; }
   if(act === 'inbox-reject'){ inboxReject(Number(el.getAttribute('data-row'))); return; }
@@ -2252,4 +2253,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-}
+     }
