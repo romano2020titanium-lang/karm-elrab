@@ -24,6 +24,7 @@ function route(){
   if(p[0] === 'n' && p[1]) return { name:'node', id:p[1] };
   if(p[0] === 'search') return { name:'search' };
   if(p[0] === 'stats') return { name:'stats' };
+  if(p[0] === 'compare') return { name:'compare' };
   if(p[0] === 'map') return { name:'map' };
   if(p[0] === 'report') return { name:'report' };
   if(p[0] === 'backup') return { name:'backup' };
@@ -34,7 +35,7 @@ function route(){
   if(p[0] === 'needs') return { name:'needs' };
   return { name:'home' };
 }
-var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', map:'المخطط', report:'تقرير رسمي',
+var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'المخطط', report:'تقرير رسمي',
   backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات' };
 
 function topbar(r){
@@ -55,6 +56,7 @@ function render(){
   if(r.name === 'node') app.innerHTML = vNode(r.id);
   else if(r.name === 'search') app.innerHTML = vSearch();
   else if(r.name === 'stats') app.innerHTML = vStats();
+  else if(r.name === 'compare') app.innerHTML = vCompare();
   else if(r.name === 'map') app.innerHTML = vMap();
   else if(r.name === 'report') app.innerHTML = vReport();
   else if(r.name === 'backup') app.innerHTML = vBackup();
@@ -381,6 +383,20 @@ function download(name, text, mime){
   a.href = url; a.download = name; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
 }
+function shareBackup(){
+  var txt = JSON.stringify(S, null, 2);
+  var name = 'karm-elrab-' + stamp() + '.json';
+  try{
+    var file = new File([txt], name, { type:'application/json' });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){
+      navigator.share({ files:[file], title:'نسخة كرم الرب', text:'نسخة احتياطية — ' + stamp() })
+        .then(function(){ S.lastBackup = Date.now(); logAdd('','نسخة','حفظ نسخة في الدرايف'); saveData(); render(); })
+        .catch(function(){});
+      return;
+    }
+  }catch(e){}
+  exportData();
+}
 function exportData(){
   download('karm-elrab-' + stamp() + '.json', JSON.stringify(S, null, 2), 'application/json');
   S.lastBackup = Date.now(); saveData(); render();
@@ -656,6 +672,24 @@ document.addEventListener('click', function(ev){
   if(act === 'save-eparchy'){
     var val = (document.getElementById('epName').value || '').trim();
     if(val){ S.eparchy = val; logAdd('','اسم','غيّر اسم المطرانية إلى '+val); saveData(); closeSheet(); render(); }
+    return;
+  }
+  if(act === 'share-backup'){ shareBackup(); return; }
+  if(act === 'rename'){
+    var rn = byId(id); if(!rn) return;
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>تغيير الاسم</h3><button data-act="close-sheet">✕</button></div>' +
+      '<label class="f"><span>الاسم الجديد</span><input type="text" id="rnVal" value="'+esc(rn.name)+'"></label>' +
+      '<button class="btn primary block" data-act="save-rename" data-id="'+rn.id+'">حفظ الاسم</button>');
+    return;
+  }
+  if(act === 'save-rename'){
+    var sn2 = byId(id); if(!sn2) return;
+    var nv = (document.getElementById('rnVal').value || '').trim();
+    if(!nv){ alert('اكتب الاسم.'); return; }
+    var oldName = sn2.name;
+    sn2.name = nv; sn2.updatedAt = Date.now();
+    logAdd(sn2.id, 'تعديل', 'غيّر الاسم: '+oldName+' ← '+nv);
+    saveData(); closeSheet(); render();
     return;
   }
   if(act === 'export'){ exportData(); return; }
