@@ -253,7 +253,7 @@ function nodeForm(n, type, parentId, kind){
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||'')+'"></label>';
       }).join('') + '</div>' +
-      '<div class="hint">الخدمات</div>' +
+      annualEditor(n,true) + '<div class="hint">الخدمات</div>' +
       SVC_SHOW.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
       }).join('') +
@@ -296,6 +296,7 @@ function nodeForm(n, type, parentId, kind){
         '<button type="button" class="btn primary" id="locBtn" data-act="my-loc">'+ico('pin',15)+' موقعي الحالي</button>' +
       '</div>';
   }
+  if(type!=='region') html+=annualEditor(n,false);
   html += '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
     '</form>';
   openSheet(html);
@@ -541,6 +542,8 @@ function saveNodeForm(form){
   var id = form.getAttribute('data-id');
   var type = form.getAttribute('data-type');
   var fd = new FormData(form);
+  var annual;
+  try{annual=readAnnualForm(form,fd);}catch(e){alert(e.message);return;}
   var isNew = !id;
   var undoTxt = (isNew ? 'إضافة ' : 'تعديل ') + ((TYPES[type] && TYPES[type].label) || '') + ': ' + ((fd.get('name')||'').trim() || 'بدون اسم');
   pushUndo(undoTxt);
@@ -554,6 +557,7 @@ function saveNodeForm(form){
   var oldInd = n.stats.individuals;
   n.name = (fd.get('name')||'').trim() || 'بدون اسم';
   if(type !== 'region'){
+    n.annual=annual;
     n.church = (fd.get('church')||'').trim();
     n.priest = (fd.get('priest')||'').trim();
     n.phone = (fd.get('phone')||'').trim();
@@ -1073,6 +1077,18 @@ document.addEventListener('click', async function(ev){
   var id = el.getAttribute('data-id');
   if(['save-eparchy','save-subtitle','save-loc','my-loc','do-quick-add','save-rename','do-move','del','fix-stats','approve','need-toggle','do-archive','inbox-apply','inbox-reject','inbox-read'].indexOf(act)>=0 && !mainSaveGate()) return;
 
+  if(act==='annual-add-year'){
+    var census=el.dataset.kind==='census', kind=census?'census':'sacraments';
+    var input=document.getElementById('annualNewYear-'+kind), box=document.getElementById('annualRows-'+kind);
+    var y=String(input&&input.value||'');
+    if(!box||!annualValidYear(y)){alert('اكتب سنة صحيحة من ٤ أرقام.');return;}
+    var existing=box.querySelector('[data-annual-year="'+y+'"]');
+    if(!existing){box.insertAdjacentHTML('beforeend',annualYearEditor(y,{},true,census?ANNUAL_CENSUS:ANNUAL_FIELDS));existing=box.lastElementChild;}
+    existing.open=true;
+    existing.querySelector('input').focus();
+    if(input) input.value='';
+    return;
+  }
   if(act === 'go'){ go(el.getAttribute('data-to')); return; }
   if(act === 'back'){ history.length > 1 ? history.back() : go('#/'); return; }
   if(act === 'close-sheet'){ closeSheet(); return; }
