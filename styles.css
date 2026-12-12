@@ -402,6 +402,8 @@ html[data-theme="dark"] .churchblock{background:#16232e}
 html[data-theme="dark"] .ttype{color:#cfe3f2;background:rgba(255,255,255,.12)}
 
 /* ---------- الواجهة الخارجية: لوجو + تحية ---------- */
+.drivecard{padding:10px 12px}
+.drivecard-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .hero-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .hero-logo{width:50px;height:50px;flex:none;object-fit:cover;border-radius:14px;background:rgba(255,255,255,.16);padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .hh-txt{flex:1;min-width:0}
