@@ -215,7 +215,7 @@ function vHome(){
   }
   if(typeof licTrialDaysLeft === 'function' && !licActive() && licTrialDaysLeft() > 0){
     html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم.</div>' +
-      '<button data-act="go-more">فعّل</button></div>';
+      '<button data-act="go-activate">فعّل</button></div>';
   }
   if(demoCount()){
     html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
@@ -1272,6 +1272,20 @@ function vArchive(){
   return html;
 }
 
+/* ---------- شاشة التفعيل (بتتفتح من جوّه التطبيق) ---------- */
+function vActivate(){
+  var code = (typeof licRequestCode === 'function') ? licRequestCode() : '';
+  var st = (typeof licStatusText === 'function') ? licStatusText() : '—';
+  return '<div class="card"><div class="kv"><span class="k">حالة التفعيل</span><span class="v" id="licState">'+esc(st)+'</span></div>' +
+    '<div class="muted" style="margin:8px 0 10px">ابعت «كود الطلب» اللي تحت لصاحب البرنامج، وهيوصلك كود تفعيل تحطه في الخانة وتدوس «فعّل الكود».</div>' +
+    '<div class="muted"><b>كود الطلب</b></div>' +
+    '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
+    '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>' +
+    '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
+    '<div id="licMsg" class="loc-msg" style="display:none"></div>' +
+    '<button class="btn primary block" data-act="lic-activate">فعّل الكود</button></div>';
+}
+
 /* ---------- شاشة التفعيل ---------- */
 function vLock(){
   var code = (typeof licRequestCode === 'function') ? licRequestCode() : '';
@@ -1487,4 +1501,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-}
+    }
