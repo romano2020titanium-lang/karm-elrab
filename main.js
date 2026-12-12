@@ -34,6 +34,7 @@ function route(){
   if(p[0] === 'alerts') return { name:'alerts' };
   if(p[0] === 'needs') return { name:'needs' };
   if(p[0] === 'more') return { name:'more' };
+  if(p[0] === 'activate') return { name:'activate' };
   if(p[0] === 'archive') return { name:'archive' };
   if(p[0] === 'fill' && p[1]) return { name:'fill', d:p[1] };
   if(p[0] === 'links') return { name:'links' };
@@ -41,7 +42,7 @@ function route(){
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة' };
 
 function topbar(r){
   var title = TITLES[r.name] || APP_NAME;
@@ -93,6 +94,7 @@ function render(){
   else if(r.name === 'alerts') app.innerHTML = vAlerts();
   else if(r.name === 'needs') app.innerHTML = vNeeds();
   else if(r.name === 'more') app.innerHTML = vMore();
+  else if(r.name === 'activate') app.innerHTML = vActivate();
   else if(r.name === 'archive') app.innerHTML = vArchive();
   else if(r.name === 'links') app.innerHTML = vLinks();
   else if(r.name === 'inbox') app.innerHTML = vInbox();
@@ -1270,11 +1272,12 @@ document.addEventListener('click', async function(ev){
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
   if(act === 'go-more'){ go('#/more'); return; }
+  if(act === 'go-activate'){ go('#/activate'); return; }
   if(act === 'copy-req'){ copyText(licRequestCode()); return; }
   if(act === 'lic-activate'){
     var ci = document.getElementById('licCode');
     var cv = ci ? ci.value : '';
-    if(!cv || cv.trim().length < 10){ alert('الصق كود التفعيل الأول.'); return; }
+    if(!cv || cv.trim().length < 10){ licMsg('الصق كود التفعيل الأول.', false); return; }
     activateLicense(cv); return;
   }
   if(act === 'archive-year'){
@@ -2052,6 +2055,13 @@ function licStatusText(){
   var d = licTrialDaysLeft();
   return d > 0 ? ('تجربة — باقي ' + d + ' يوم') : 'مش مفعّل';
 }
+function licMsg(text, ok){
+  var box = document.getElementById('licMsg');
+  if(!box){ if(!ok) alert(text); return; }
+  box.style.display = '';
+  box.className = 'loc-msg' + (ok ? ' ok' : ' bad');
+  box.textContent = text;
+}
 function activateLicense(code){
   return A3LIB.verifyActivation(code, A3_APP, A3_PUB, A3LIB.devOf('karm_a3dev')).then(function(r){
     if(!r.ok){
@@ -2062,7 +2072,7 @@ function activateLicense(code){
         wrongdevice: 'الكود ده لجهاز تاني. لازم يتعمل كود للجهاز ده بكود الطلب بتاعه.',
         crypto: 'المتصفح مش بيدعم التحقق. جرّب Chrome أو Safari حديث.'
       }[r.reason] || 'الكود مش صالح.';
-      alert(msg); return false;
+      licMsg(msg, false); return false;
     }
     S.lic = S.lic || {};
     S.lic.act = String(code).trim().toUpperCase();
@@ -2070,7 +2080,8 @@ function activateLicense(code){
     S.lic.serial = r.serial;
     if(r.exp === 0){ S.lic.exp = Date.UTC(2099,0,1); }
     saveData(); render();
-    alert('تم التفعيل. شكرًا!');
+    licMsg('تم التفعيل ✓ ' + (r.exp ? ('مفعّل لحد ' + arDate(r.exp)) : 'مفعّل دائم'), true);
+    try{ setTimeout(function(){ go('#/'); }, 1200); }catch(e){}
     return true;
   });
 }
@@ -2517,4 +2528,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-  }
+     }
