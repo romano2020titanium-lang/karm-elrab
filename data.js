@@ -16,7 +16,7 @@ var SVC_KEYS = [
 ];
 var SVC_DEFAULT = ['مدارس الأحد','إعدادي','ثانوي','شباب','شمامسة'];
 function blankSvcList(){
-  return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', served:0, youth:0, fixed:true }; });
+  return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', servants:0, served:0, youth:0, fixed:true }; });
 }
 function blankCommittee(){ return ['','','','','','']; }
 var FIN_INCOME = [['donations','التبرعات'],['tithes','العشور والنذور'],['halls','إيجار القاعات'],['contributions','مساهمات'],['otherIncome','أخرى']];
@@ -60,12 +60,12 @@ function newSeed(){
     stats:{families:120,individuals:528,men:150,women:175,children:145,youth:58,deacons:12},
     statsPrev:{families:110,individuals:495,men:145,women:165,children:135,youth:50,deacons:10},
     committee:['م. مينا فهميم','أ. بيتر سمير','أ. ماريان فؤاد','أ. مينا صفوت','',''],
-    svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. بيتر سمير',served:120,youth:22,fixed:true},
-             {id:uid(),name:'إعدادي',leader:'أ. ماريان فؤاد',served:60,youth:18,fixed:true},
-             {id:uid(),name:'ثانوي',leader:'أ. مينا صفوت',served:45,youth:30,fixed:true},
-             {id:uid(),name:'شباب',leader:'أ. مينا صفوت',served:38,youth:38,fixed:true},
-             {id:uid(),name:'شمامسة',leader:'أ. مينا فهميم',served:12,youth:6,fixed:true},
-             {id:uid(),name:'خدمة إيمان ونور',leader:'أ. مارينا',served:38,youth:10,fixed:false}],
+    svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. بيتر سمير',servants:8,served:120,youth:22,fixed:true},
+             {id:uid(),name:'إعدادي',leader:'أ. ماريان فؤاد',servants:5,served:60,youth:18,fixed:true},
+             {id:uid(),name:'ثانوي',leader:'أ. مينا صفوت',servants:4,served:45,youth:30,fixed:true},
+             {id:uid(),name:'شباب',leader:'أ. مينا صفوت',servants:3,served:38,youth:38,fixed:true},
+             {id:uid(),name:'شمامسة',leader:'أ. مينا فهميم',servants:2,served:12,youth:6,fixed:true},
+             {id:uid(),name:'خدمة إيمان ونور',leader:'أ. مارينا',servants:4,served:38,youth:10,fixed:false}],
     services:{liturgies:'الجمعة ٦ م\nالأحد ٩ ص', sunday:'كل جمعة ١١ ص', meetings:'اجتماع عام كل أربع ٦ م', visitation:'', social:''},
     needsList:[{id:uid(),text:'مبنى لكنيسة جديدة',type:'restore',status:'open'},
                {id:uid(),text:'مساعدات لأسر محتاجة',type:'help',status:'done'}],
@@ -75,7 +75,7 @@ function newSeed(){
     stats:{families:45,individuals:186,men:52,women:60,children:55,youth:19,deacons:4},
     statsPrev:{families:42,individuals:177,men:50,women:58,children:52,youth:17,deacons:4},
     committee:['أ. جرجس','','','','',''],
-    svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. جرجس',served:45,youth:12,fixed:true}],
+    svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. جرجس',servants:8,served:45,youth:12,fixed:true}],
     services:{liturgies:'الأحد ٨ ص', sunday:'كل أحد بعد القداس', meetings:'', visitation:'افتقاد الأسر كل أسبوعين', social:''},
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
@@ -139,7 +139,8 @@ function fix(d){
     var oldTeam = n.team || {};
     var list = Array.isArray(n.svcList) ? n.svcList : [];
     list = list.map(function(x){
-      return { id:x.id||uid(), name:x.name||'', leader:x.leader||'', served:Number(x.served!=null?x.served:(x.count||0))||0,
+      return { id:x.id||uid(), name:x.name||'', leader:x.leader||'', servants:Number(x.servants)||0,
+               served:Number(x.served!=null?x.served:(x.count||0))||0,
                youth:Number(x.youth)||0, fixed:(x.fixed!==undefined?!!x.fixed:(SVC_DEFAULT.indexOf(x.name)>-1)) };
     });
     SVC_DEFAULT.forEach(function(nm){
@@ -147,7 +148,7 @@ function fix(d){
       if(!hit){
         var leader = nm==='مدارس الأحد' ? (oldTeam.sunday||'') : nm==='إعدادي' ? (oldTeam.prep||'') :
                      nm==='ثانوي' ? (oldTeam.secondary||'') : nm==='شباب' ? (oldTeam.youth||'') : '';
-        list.push({ id:uid(), name:nm, leader:leader, served:0, youth:0, fixed:true });
+        list.push({ id:uid(), name:nm, leader:leader, servants:0, served:0, youth:0, fixed:true });
       }
     });
     list.sort(function(a,b){
@@ -288,7 +289,7 @@ function nodeWarnings(n){
   });
   (n.svcList||[]).forEach(function(x){
     if(ind > 0 && Number(x.served) > ind) w.push('مخدومين «'+x.name+'» ('+fmt(x.served)+') أكتر من أفراد الرعية');
-    if(Number(x.youth) > Number(x.served) && Number(x.served) > 0) w.push('شباب «'+x.name+'» أكتر من مخدوميها');
+    if(Number(x.servants) > Number(x.served) && Number(x.served) > 0) w.push('خدام «'+x.name+'» أكتر من مخدوميها');
   });
   return w;
 }
