@@ -28,7 +28,7 @@ function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().
 function newSeed(){
   var now = Date.now();
   function mk(o){
-    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'', committee:blankCommittee(),
+    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'', address:'', committee:blankCommittee(),
       stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
       needsList:[], svcList:[], note:'', lat:null, lng:null, approvedAt:null,
       updatedAt:now, demo:true };
@@ -91,6 +91,7 @@ function fix(d){
     delete n.needs;
     if(n.church === undefined) n.church = '';
     if(n.email === undefined) n.email = '';
+    if(n.address === undefined) n.address = '';
     if(!Array.isArray(n.committee)){
       n.committee = blankCommittee();
       if(n.team && n.team.committee) n.committee[0] = n.team.committee;
