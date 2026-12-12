@@ -617,9 +617,20 @@ function vReport(){
     '<button class="btn sm" data-act="copy-table">نسخ الجدول</button></div>' +
     '<div class="muted" style="margin-top:8px">«نسخ الجدول» بياخد الشجرة والأرقام كلها، وتلزقها في شيت فاضي على طول.</div></div>';
 
-  html += '<div class="printsheet">';
+  var tpl = Number(S.reportTemplate) || 1;
+  html += '<div class="noprint card" style="margin-bottom:12px"><div class="muted" style="margin-bottom:8px">شكل التقرير:</div><div class="row">' +
+    [1,2,3].map(function(i){
+      return '<button class="btn sm'+(tpl===i?' primary':'')+'" data-act="set-tpl" data-n="'+i+'">'+
+        ({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[i])+'</button>';
+    }).join('') + '</div></div>';
+
+  html += '<div class="printsheet tpl'+tpl+'">';
+  var logo = (S.admin && S.admin.reportLogo) ? '<img class="rep-logo" src="'+S.admin.reportLogo+'" alt="لوجو">' : '';
+  var extra = (S.reportHeader||'').trim();
   html += '<div class="letterhead">' +
-      '<div class="lh-l"><div class="lh-name">'+esc(S.eparchy)+'</div><div class="lh-sub">إعداد الرعايا</div></div>' +
+      logo +
+      '<div class="lh-l"><div class="lh-name">'+esc(S.eparchy)+'</div>' +
+        (extra ? '<div class="lh-sub">'+esc(extra)+'</div>' : '<div class="lh-sub">إعداد الرعايا</div>') + '</div>' +
       '<div class="lh-r"><div>رقم التقرير: <b id="repNo" dir="ltr" style="white-space:nowrap">'+reportNo()+'</b></div><div>التاريخ: '+arDate(Date.now())+'</div></div>' +
     '</div>';
   html += adminBlock();
@@ -722,6 +733,13 @@ function vAdmin(){
       '<div style="margin-top:6px"><button class="btn sm" data-act="pick-logo">'+ico('upload',16)+' ارفع لوجو</button>' +
       (a.logo ? ' <button class="btn sm danger" data-act="clear-logo">امسح اللوجو</button>' : '') + '</div>' +
       '<input type="file" id="logoFile" accept="image/*" hidden>' +
+    '</div>' +
+    '<div class="hint">لوجو التقرير (منفصل عن لوجو الصفحة)</div>' +
+    '<div style="text-align:center;margin:8px 0 12px">' +
+      (a.reportLogo ? '<img src="'+a.reportLogo+'" class="ep-logo-sm" alt="لوجو التقرير">' : '<div class="muted">مفيش لوجو للتقرير</div>') +
+      '<div style="margin-top:6px"><button class="btn sm" data-act="pick-report-logo">'+ico('upload',16)+' ارفع لوجو التقرير</button>' +
+      (a.reportLogo ? ' <button class="btn sm danger" data-act="clear-report-logo">امسحه</button>' : '') + '</div>' +
+      '<input type="file" id="reportLogoFile" accept="image/*" hidden>' +
     '</div>' +
     '<form id="adminForm">' +
       '<label class="f"><span>الاسم</span><input type="text" name="name" value="'+esc(a.name)+'" placeholder="مثلاً: الأب شربل سمير"></label>' +
