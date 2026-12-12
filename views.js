@@ -927,6 +927,7 @@ function vReport(){
   }
   html += '<div class="repfoot">* الشمامسة وخدام ومخدومين الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
   html += '<div class="signrow"><div class="sign">توقيع المسؤول</div><div class="sign">ختم المطرانية</div></div>';
+  html += '<div class="repsign"><div class="repsign-line"></div><div class="repsign-name">'+esc((S.admin && S.admin.signName) || 'الأب شربل سمير')+'</div></div>';
   html += '<div class="footer-credit">Fr.charbel</div></div>';
   return html;
 }
@@ -986,6 +987,7 @@ function vAdmin(){
       '<label class="f"><span>الاسم</span><input type="text" name="name" value="'+esc(a.name)+'" placeholder="الأب شربل سمير"></label>' +
       '<label class="f"><span>الصفة</span><input type="text" name="title" value="'+esc(a.title||'مسؤول إعداد الرعايا')+'"></label>' +
       '<label class="f"><span>رقم التليفون</span><input type="tel" name="phone" dir="ltr" value="'+esc(a.phone)+'" placeholder="01xxxxxxxxx"></label>' +
+      '<label class="f"><span>نص التوقيع</span><input type="text" name="signName" value="'+esc(a.signName || 'الأب شربل سمير')+'" placeholder="الأب شربل سمير"></label>' +
       '<button class="btn primary block" type="submit">حفظ</button>' +
     '</form></div>' +
     '<div class="card"><div class="kv"><span class="k">الوضع الليلي</span><span class="v"><button class="mini" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'شغّل النهاري':'شغّل الليلي')+'</button></span></div>' +
