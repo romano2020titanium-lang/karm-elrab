@@ -223,8 +223,12 @@ function nodeForm(n, type, parentId){
   }
   if(type !== 'region'){
     html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>' +
-      '<label class="f"><span>الموقع (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
-      '<input type="text" name="loc" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'" placeholder="26.855, 31.360"></label>';
+      '<label class="f"><span>الموقع الجغرافي (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
+      '<input type="text" name="loc" id="locInput" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'" placeholder="26.855, 31.360"></label>' +
+      '<div class="row" style="margin:-4px 0 8px">' +
+        '<button type="button" class="btn sm" data-act="open-maps">'+ico('pin',15)+' افتح على جوجل ماب</button>' +
+        '<button type="button" class="btn sm" data-act="my-loc">'+ico('pin',15)+' موقعي الحالي</button>' +
+      '</div>';
   }
   html += '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
     '</form>';
@@ -932,6 +936,17 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'share-backup'){ driveBackup(); return; }
+  if(act === 'drive-link'){
+    if(window.KARM_DRIVE && window.KARM_DRIVE.link){
+      window.KARM_DRIVE.link().then(function(){ S.driveLinked = true; saveData(); render(); flushBackupQueue(true); })
+        .catch(function(err){ S.driveLinked = false; saveData(); render();
+          alert('الربط بالدرايف ما تمش: ' + (err && err.message ? err.message : 'حاول تاني') + '\nالزرار موجود زي ما هو، اضغط «إعادة الربط» في أي وقت.'); });
+    } else {
+      S.driveLinked = false; saveData(); render();
+      alert('الربط بالدرايف لسه محتاج إعداد تسجيل دخول جوجل على السيرفر (شغال عليه).\nنسختك على الموبايل محفوظة ومش هتضيع، والزرار هيفضل موجود هنا.');
+    }
+    return;
+  }
   if(act === 'toggle-church'){
     if(!window.CH) window.CH = {};
     window.CH[id] = !window.CH[id];
@@ -960,6 +975,27 @@ document.addEventListener('click', function(ev){
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
   if(act === 'import-csv'){ document.getElementById('csvFile').click(); return; }
+  if(act === 'open-maps'){
+    var lv = (document.getElementById('locInput')||{}).value || '';
+    var ll0 = parseLatLng(lv);
+    if(!ll0){ alert('اكتب الإحداثيات أو الصق رابط جوجل ماب الأول.'); return; }
+    window.open('https://www.google.com/maps/search/?api=1&query=' + ll0.lat + ',' + ll0.lng, '_blank');
+    return;
+  }
+  if(act === 'my-loc'){
+    if(!navigator.geolocation){ alert('المتصفح ده مش بيدعم تحديد الموقع.'); return; }
+    alert('هيطلب منك إذن الموقع. وافق عشان ناخد مكان الكنيسة.');
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var la = pos.coords.latitude.toFixed(6), ln = pos.coords.longitude.toFixed(6);
+      var inp = document.getElementById('locInput');
+      if(inp) inp.value = la + ', ' + ln;
+      var f = document.getElementById('nodeForm');
+      if(f && f.requestSubmit) f.requestSubmit(); else if(f) f.dispatchEvent(new Event('submit', {cancelable:true}));
+    }, function(err){
+      alert('مش قادر أجيب الموقع: ' + (err && err.message ? err.message : 'الرفض أو إن الجي بي إس مقفول') + '.\nممكن تلصق رابط المكان من جوجل مابس في الخانة.');
+    }, { enableHighAccuracy:true, timeout:15000, maximumAge:0 });
+    return;
+  }
   if(act === 'restore'){
     var idx = Number(el.getAttribute('data-idx'));
     if(confirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
@@ -1088,4 +1124,4 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-                          }
+             }
