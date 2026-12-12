@@ -671,7 +671,7 @@ function vAlerts(){
       '<ul class="wc-list">'+x.list.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
   });
   html += '</div>';
-  html += '<div class="sec"><div class="sec-head"><h2>بيانات قديمة (أكتر من ٦ شهور)</h2><span class="count">'+stale.length+'</span></div>';
+  html += '<div class="sec"><div class="sec-head"><h2>كنائس عدّى عليها سنة من غير تحديث</h2><span class="count">'+stale.length+'</span></div>';
   if(!stale.length) html += '<div class="card"><div class="empty">كل البيانات محدّثة. تمام.</div></div>';
   else html += stale.map(function(n){ return nodeCard(n); }).join('');
   html += '</div>';
