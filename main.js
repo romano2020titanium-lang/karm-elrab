@@ -1162,39 +1162,69 @@ var DRIVE_CLIENT_ID = '1069364775527-coum7eu0r4mngbui973n3kdt0mnt9o53.apps.googl
 var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE_FOLDER = 'كرم الرب';
 window.KARM_DRIVE = (function(){
-  var token = null, exp = 0;
+  var TKEY = 'karm_drive_tok';
   var folderId = localStorage.getItem('karm_drive_folder') || '';
-  function haveToken(){ return token && Date.now() < (exp - 60000); }
-  function getToken(interactive){
-    return new Promise(function(resolve, reject){
-      if(!(window.google && google.accounts && google.accounts.oauth2)){ reject(new Error('gsi-missing')); return; }
-      var c = google.accounts.oauth2.initTokenClient({
-        client_id: DRIVE_CLIENT_ID,
-        scope: DRIVE_SCOPE,
-        callback: function(r){
-          if(r && r.access_token){ token = r.access_token; exp = Date.now() + ((Number(r.expires_in)||3600) * 1000); resolve(token); }
-          else reject(new Error((r && r.error) || 'no-token'));
-        }
-      });
-      c.requestAccessToken({ prompt: interactive ? 'consent' : 'none' });
-    });
+  function readTok(){
+    try{
+      var j = JSON.parse(localStorage.getItem(TKEY) || 'null');
+      return (j && j.t && j.e && Date.now() < j.e - 60000) ? j.t : null;
+    }catch(e){ return null; }
   }
-  function withToken(){
-    if(haveToken()) return Promise.resolve(token);
-    return getToken(false).catch(function(){ return getToken(true); });
+  function writeTok(t, secs){
+    try{ localStorage.setItem(TKEY, JSON.stringify({ t: t, e: Date.now() + ((Number(secs) || 3600) * 1000) })); }catch(e){}
+  }
+  function redirectUri(){ return location.origin + location.pathname; }
+  function goAuth(){
+    var u = 'https://accounts.google.com/o/oauth2/v2/auth?response_type=token'
+      + '&client_id=' + encodeURIComponent(DRIVE_CLIENT_ID)
+      + '&redirect_uri=' + encodeURIComponent(redirectUri())
+      + '&scope=' + encodeURIComponent(DRIVE_SCOPE)
+      + '&include_granted_scopes=true&state=karm';
+    try{ localStorage.setItem('karm_drive_pending', '1'); }catch(e){}
+    location.assign(u);
+  }
+  function boot(){
+    var h = location.hash || '';
+    if(h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0) return false;
+    var pending = false;
+    try{ pending = localStorage.getItem('karm_drive_pending') === '1'; localStorage.removeItem('karm_drive_pending'); }catch(e){}
+    if(!pending) return false;
+    var q = {};
+    h.replace(/^#/, '').split('&').forEach(function(p){
+      var i = p.indexOf('=');
+      if(i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1));
+    });
+    try{ history.replaceState(null, '', location.pathname + location.search + '#/more'); }catch(e){ location.hash = '#/more'; }
+    if(q.access_token){
+      writeTok(q.access_token, q.expires_in);
+      if(window.S){ S.driveLinked = true; if(typeof saveData === 'function') saveData(); }
+      setTimeout(function(){
+        try{ render(); }catch(e){}
+        if(typeof flushBackupQueue === 'function') flushBackupQueue(true);
+      }, 500);
+      return true;
+    }
+    if(q.error){
+      setTimeout(function(){ alert('الربط محتاج موافقة على شاشة جوجل. (السبب: ' + q.error + ')'); }, 500);
+      return true;
+    }
+    return false;
   }
   function ensureFolder(tk){
     if(folderId) return Promise.resolve(folderId);
-    var q = encodeURIComponent("name='"+DRIVE_FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-    return fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name)', { headers: { Authorization: 'Bearer ' + tk } })
+    var q = encodeURIComponent("name='" + DRIVE_FOLDER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    return fetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name)', { headers: { Authorization: 'Bearer ' + tk } })
       .then(function(r){ return r.json(); })
       .then(function(j){
-        if(j && j.files && j.files.length){ folderId = j.files[0].id; localStorage.setItem('karm_drive_folder', folderId); return folderId; }
+        if(j && j.files && j.files.length){
+          folderId = j.files[0].id; localStorage.setItem('karm_drive_folder', folderId); return folderId;
+        }
         return fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
         }).then(function(r){ return r.json(); }).then(function(f){
+          if(!f || !f.id) throw new Error('folder-failed');
           folderId = f.id; localStorage.setItem('karm_drive_folder', folderId); return folderId;
         });
       });
@@ -1208,17 +1238,21 @@ window.KARM_DRIVE = (function(){
       method: 'POST',
       headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'multipart/related; boundary=' + b },
       body: body
-    }).then(function(r){ return r.json(); });
-  }
-  function link(){
-    return withToken().then(function(tk){ return ensureFolder(tk).then(function(){ return true; }); });
-  }
-  function upload(name, data){
-    return withToken().then(function(tk){
-      return ensureFolder(tk).then(function(fid){ return put(tk, fid, name, data); });
+    }).then(function(r){ return r.json(); }).then(function(j){
+      if(!j || !j.id) throw new Error('upload-failed');
+      return j;
     });
   }
-  return { link: link, upload: upload };
+  function link(){
+    if(!readTok()){ goAuth(); return new Promise(function(){}); }
+    return ensureFolder(readTok()).then(function(){ return true; });
+  }
+  function upload(name, data){
+    var t = readTok();
+    if(!t) return Promise.reject(new Error('need-link'));
+    return ensureFolder(t).then(function(fid){ return put(t, fid, name, data); });
+  }
+  return { link: link, upload: upload, boot: boot, isLinked: function(){ return !!readTok(); } };
 })();
 
 /* ---------- قراءة Excel (.xlsx) وكتابة تمبلت — بدون مكتبات ---------- */
@@ -1385,4 +1419,6 @@ function buildTemplateXlsx(){
     { name: 'xl/worksheets/sheet2.xml', data: enc(sheetXml(notes)) }
   ];
   return zipStore(files);
-  }
+}
+
+if(window.KARM_DRIVE && KARM_DRIVE.boot) { try{ KARM_DRIVE.boot(); }catch(e){} }
