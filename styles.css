@@ -312,3 +312,14 @@ html[data-theme="dark"] .banner.warn{background:#2c2110;border-color:#4a3a1a;col
 .statscheck.ok{background:#eefaf1;color:#1f7a32}
 .statscheck.bad{background:#fff4e6;color:#9a5b00}
 html[data-theme="dark"] .statscheck{background:#16232e;color:#cfe3f2}
+.st .sub{display:block;font-size:9.5px;color:#a97b0a;font-style:normal;margin-top:1px}
+html[data-theme="dark"] .st .sub{color:var(--gold2)}
+.repnote{font-size:12px;color:#6b7b8c;margin:2px 0 10px;background:#f7fafd;border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.svchead{font-weight:700;font-size:13px;margin:12px 0 4px}
+.repfoot{font-size:11.5px;color:#6b7b8c;margin-top:8px}
+.svcedit .sv-count{flex:1}
+.tch2{font-size:12px;color:var(--muted);margin-top:1px}
+.minitbl{margin:2px 0 0}
+.minitbl th,.minitbl td{font-size:12.5px;padding:5px 4px}
+.svcedit .sv-leader,.svcedit .sv-served,.svcedit .sv-youth{flex:1}
+.svcedit .sv-name[readonly]{background:#f1f5f9;color:#41576b;font-weight:700}
