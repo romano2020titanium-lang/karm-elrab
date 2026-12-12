@@ -185,6 +185,7 @@ function vHome(){
     '<div class="grid2 btns">' +
     '<a class="btn" href="#/search">'+ico('search')+' بحث وفلاتر</a>' +
     '<a class="btn" href="#/stats">'+ico('chart')+' إحصائيات</a>' +
+    '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
     '<a class="btn" href="#/map">'+ico('pin')+' مخطط</a>' +
     '<a class="btn" href="#/report">'+ico('doc')+' تقرير رسمي</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
@@ -210,6 +211,12 @@ function vNode(id){
     (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
 
+  var wl = nodeWarnings(n);
+  if(wl.length){
+    html += '<div class="card warncard"><b>راجع الأرقام دي</b><ul class="warnlist">' +
+      wl.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('') + '</ul></div>';
+  }
+
   if(n.type !== 'region'){
     html += '<div class="approve '+(n.approvedAt?'ok':'')+'">' +
       (n.approvedAt
@@ -221,6 +228,7 @@ function vNode(id){
 
   html += '<div class="row" style="margin-top:12px">' +
     '<button class="btn navy sm" data-act="edit" data-id="'+n.id+'">'+ico('pencil',17)+' تعديل</button>' +
+    '<button class="btn sm" data-act="rename" data-id="'+n.id+'">'+ico('pencil',15)+' تغيير الاسم</button>' +
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
@@ -366,6 +374,80 @@ function vSearch(){
   html += '<div class="sec"><div class="sec-head"><h2>النتيجة</h2><span class="count">'+res.length+'</span></div>';
   if(!res.length) html += '<div class="card"><div class="empty">مفيش نتايج بالفلاتر دي.</div></div>';
   res.forEach(function(n){ html += nodeCard(n); });
+  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  return html;
+}
+
+/* ---------- رسوم دائرية ---------- */
+function donutSvg(frac, color, size, label, sub){
+  size = size || 96;
+  var sw = Math.max(8, Math.round(size*0.11));
+  var r = (size - sw)/2 - 2;
+  var c = 2*Math.PI*r;
+  var f = Math.max(0, Math.min(1, Number(frac)||0));
+  var dash = c*f;
+  var cx = size/2, cy = size/2;
+  return '<svg class="donut" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" role="img">' +
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#e7eef5" stroke-width="'+sw+'"/>' +
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="round" ' +
+      'stroke-dasharray="'+dash.toFixed(1)+' '+(c-dash).toFixed(1)+'" transform="rotate(-90 '+cx+' '+cy+')"/>' +
+    '<text x="'+cx+'" y="'+(sub?cy-2:cy)+'" text-anchor="middle" dominant-baseline="central" font-size="'+(size*0.24)+'" font-weight="700" fill="#0f2b46">'+label+'</text>' +
+    (sub ? '<text x="'+cx+'" y="'+(cy+size*0.19)+'" text-anchor="middle" dominant-baseline="central" font-size="'+(size*0.13)+'" fill="#7b8fa3">'+sub+'</text>' : '') +
+  '</svg>';
+}
+function growthCircle(g){
+  if(g === null || g === undefined) return '<span class="gcirc flat">—</span>';
+  var up = g >= 0;
+  return '<span class="gcirc '+(up?'up':'down')+'">'+(up?'+':'')+g+'%</span>';
+}
+function vCompare(){
+  var t = eparchyTotals();
+  var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
+  var rows = regions.map(function(r){
+    var rt = totals(r.id);
+    return { n:r, t:rt, col:regionHex(r), share: t.individuals ? rt.individuals/t.individuals : 0, g: pct(rt.individuals, rt.prevIndividuals) };
+  }).sort(function(a,b){ return b.t.individuals - a.t.individuals; });
+
+  var html = '<section class="hero"><h1>مقارنة المناطق</h1><div class="sub">نصيب كل منطقة من إجمالي المطرانية — '+arDate(Date.now())+'</div>' + pills(t) + '</section>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>نصيب كل منطقة من الأفراد</h2><span class="count">'+rows.length+'</span></div>';
+  if(!rows.length){
+    html += '<div class="card"><div class="empty">ضيف مناطق الأول عشان تشوف المقارنة.</div></div>';
+  } else {
+    html += '<div class="card">';
+    rows.forEach(function(x){
+      html += '<div class="cmprow">' +
+        '<div class="cmpdonut">' + donutSvg(x.share, x.col, 84, Math.round(x.share*100)+'%') + '</div>' +
+        '<div class="cmpinfo">' +
+          '<div class="cmpname"><span class="tdot" style="background:'+x.col+'"></span>'+esc(x.n.name)+'</div>' +
+          '<div class="cmpnums"><b>'+fmt(x.t.individuals)+'</b> فرد • <b>'+fmt(x.t.families)+'</b> أسرة • '+x.t.centers+' مركز • '+x.t.villages+' قرية</div>' +
+        '</div>' +
+        '<div class="cmpgrowth"><span class="glabel">النمو</span>'+growthCircle(x.g)+'</div>' +
+      '</div>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الأسر — دايرة لكل منطقة</h2></div><div class="card cmpdonuts">';
+  var famTotal = rows.reduce(function(a,x){ return a + x.t.families; }, 0);
+  rows.forEach(function(x){
+    var share = famTotal ? x.t.families/famTotal : 0;
+    html += '<div class="cmpcell"><div class="cmpcell-n">'+esc(x.n.name)+'</div>' + donutSvg(share, x.col, 74, fmt(x.t.families), 'أسرة') + '</div>';
+  });
+  if(!rows.length) html += '<div class="empty">مفيش بيانات.</div>';
+  html += '</div></div>';
+
+  var warns = allWarnings();
+  html += '<div class="sec"><div class="sec-head"><h2>أرقام محتاجة مراجعة</h2><span class="count">'+warns.length+'</span></div>';
+  if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام مستحيلة. تمام.</div></div>';
+  else {
+    html += '<div class="card">';
+    warns.forEach(function(w){
+      html += '<a class="kv warnrow" href="#/n/'+w.n.id+'"><span class="k">'+esc(w.n.name)+'</span><span class="v">'+w.list.length+' ملاحظة</span></a>';
+    });
+    html += '</div>';
+  }
   html += '</div><div class="footer-credit">Fr.charbel</div>';
   return html;
 }
@@ -588,8 +670,10 @@ function vBackup(){
     '<div class="kv"><span class="k">آخر نسخة احتياطية</span><span class="v">'+(S.lastBackup? arDate(S.lastBackup) : 'لسه مفيش')+'</span></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
     '<div class="muted" style="margin-top:10px">النسخة بتيجي ملف صغير على موبايلك. احتفظ بيه في الدرايف أو ابعته لنفسك على واتساب.</div>' +
-    '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="share-backup">'+ico('save',18)+' احفظ نسخة في الدرايف</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
     '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
+    '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. النسخة اليومية بتتحفظ لوحدها كل يوم وأنت مش محتاج تعمل حاجة.</div>' +
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
   '</div>';
 
