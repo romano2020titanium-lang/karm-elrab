@@ -922,6 +922,29 @@ function unitBlock(u){
   h += '</div>';
   return h;
 }
+function annualReport(units,census){
+  var fields=census?ANNUAL_CENSUS:ANNUAL_FIELDS;
+  var current=annualYear(), years=[current];
+  var places=units.filter(function(u,i){return units.findIndex(function(x){return x.n.id===u.n.id;})===i;});
+  places.forEach(function(u){Object.keys(u.n.annual||{}).filter(annualValidYear).forEach(function(y){if(years.indexOf(y)<0) years.push(y);});});
+  var html='<section id="'+(census?'annualCensusReport':'annualReport')+'"><h3 class="rep-region">'+(census?'التعداد: بيانات سنوية إضافية':'الأسرار')+'</h3><p class="repnote">الشرطة (—) تعني إن العدد مش مسجل. الصفر يعني إنه اتسجّل صفر. الإجماليات الجزئية بتجمع البيانات المسجّلة فقط.</p>';
+  function cell(v){return v===null?'—':fmt(v);}
+  function table(year,title,values){
+    return '<table class="annual-table"><caption>'+esc(title)+' · سنة '+esc(year)+'</caption><thead><tr><th scope="col">البند</th><th scope="col">العدد</th></tr></thead><tbody>'+fields.map(function(f){return '<tr><th scope="row">'+esc(f[1])+'</th><td>'+values(f[0])+'</td></tr>';}).join('')+'</tbody></table>';
+  }
+  years.sort().reverse().forEach(function(year){
+    var recorded=places.filter(function(u){var row=(u.n.annual||{})[year]||{};return fields.some(function(f){return annualValidNum(row[f[0]]);});});
+    if(places.length>1 || !recorded.length){
+      html+=table(year,places.length>1?'إجمالي نطاق التقرير':(places[0]?unitPlace(places[0])||places[0].n.name:'نطاق التقرير'),function(key){
+        var vals=recorded.map(function(u){return annualValue(u.n.annual[year],key);}).filter(function(v){return v!==null;});
+        if(!vals.length) return '—';
+        return fmt(vals.reduce(function(a,v){return a+v;},0))+(vals.length<places.length?' <small>(جزئي)</small>':'');
+      });
+    }
+    recorded.forEach(function(u){html+=table(year,unitPlace(u)||u.n.name,function(key){return cell(annualValue(u.n.annual[year],key));});});
+  });
+  return html+'</section>';
+}
 function vReport(){
   var scope = reportScope();
   var units = reportUnits(scope);
@@ -974,7 +997,7 @@ function vReport(){
       '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button>' +
       '<button class="btn sm" data-act="copy-table">نسخ الجدول</button>' +
       '<button class="btn sm" data-act="share-report">ابعت التقرير (PDF)</button></div>' +
-    '<div class="muted" style="margin-top:8px">العددي = جدول أرقام مختصر. المفصل = كل حاجة: الأعداد والخدمات والمواعيد والحسابات والاحتياجات واللجان وبيانات الكنيسة والراعي والملاحظات.</div></div>';
+    '<div class="muted" style="margin-top:8px">الأسرار والبيانات السنوية موجودة في النوعين. العددي = جدول أرقام مختصر. المفصل يشمل: الأعداد والخدمات والمواعيد والحسابات والاحتياجات واللجان وبيانات الكنيسة والراعي والملاحظات.</div></div>';
 
   html += '<div class="printsheet tpl'+tpl+'">';
   var scLogo = photoSrc((scope && scope.logoImg) ? scope.logoImg : ((S.admin && S.admin.reportLogo) ? S.admin.reportLogo : ''));
@@ -1021,6 +1044,7 @@ function vReport(){
     html += '<div class="svchead">إجمالي '+esc(lbl)+'</div>' +
       '<div class="tscroll"><table><tr><th>الإجمالي</th>'+REP_COLS+'</tr><tr class="reg"><td class="name">'+esc(lbl)+'</td>'+numCells(sums)+'</tr></table></div>';
   }
+  html += annualReport(units,true)+annualReport(units,false);
   html += '<div class="repfoot">* الشمامسة وخدام ومخدومين الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
   html += '<div class="signrow"><div class="sign">توقيع المسؤول</div><div class="sign">ختم المطرانية</div></div>';
   html += '<div class="repsign"><div class="repsign-line"></div><div class="repsign-name">'+esc((S.admin && S.admin.signName) || 'الأب شربل سمير')+'</div></div>';
@@ -1561,4 +1585,4 @@ function fillPrintHtml(place,d){
     section('الحسابات بالجنيه المصري',['البند','القيمة'],finance)+
     section('الاحتياجات والمشاريع',['الاحتياج','النوع'],(d.nd||[]).map(function(x){var t=NEED_TYPES.find(function(k){return k[0]===x.type;});return [x.text,t?t[1]:''];}))+
     (d.nt?'<section><h2>ملاحظات</h2><p>'+esc(d.nt)+'</p></section>':'')+'</article>';
-}
+  }
