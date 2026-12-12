@@ -927,6 +927,6 @@ window.addEventListener('hashchange', render);
 applyTheme();
 autoSnapshot();
 render();
-if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
