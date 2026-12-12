@@ -368,7 +368,7 @@ function vNode(id){
           ? '<div class="banner warn"><div class="b-txt">مجموع الفئات = <b>'+fmt(catSum(n.stats))+'</b>، والأفراد <b>'+fmt(n.stats.individuals)+'</b>. الفرق <b>'+fmt(Math.abs(diff))+'</b>.</div>' +
             '<button data-act="fix-stats" data-id="'+n.id+'">اضبط الأفراد</button></div>'
           : '') +
-        statsGrid(n.stats, n.statsPrev) +
+        statsGrid(n.stats) +
 
         '<div class="ch-sec">الخدمات</div>' +
         (hasSvc ? SVC_SHOW.map(function(k){
@@ -543,7 +543,7 @@ function vCompare(){
   var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
   var rows = regions.map(function(r){
     var rt = totals(r.id);
-    return { n:r, t:rt, col:regionHex(r), share: t.individuals ? rt.individuals/t.individuals : 0, g: pct(rt.individuals, rt.prevIndividuals) };
+    return { n:r, t:rt, col:regionHex(r), share: t.individuals ? rt.individuals/t.individuals : 0 };
   }).sort(function(a,b){ return b.t.individuals - a.t.individuals; });
 
   var html = '<section class="hero"><h1>مقارنة المناطق</h1><div class="sub">نصيب كل منطقة من إجمالي المطرانية — '+arDate(Date.now())+'</div>' + pills(t) + '</section>';
@@ -560,7 +560,6 @@ function vCompare(){
           '<div class="cmpname"><span class="tdot" style="background:'+x.col+'"></span>'+esc(x.n.name)+'</div>' +
           '<div class="cmpnums"><b>'+fmt(x.t.individuals)+'</b> فرد • <b>'+fmt(x.t.families)+'</b> أسرة • '+x.t.centers+' مركز • '+x.t.villages+' قرية</div>' +
         '</div>' +
-        '<div class="cmpgrowth"><span class="glabel">النمو</span>'+growthCircle(x.g)+'</div>' +
       '</div>';
     });
     html += '</div>';
@@ -597,8 +596,7 @@ function vStats(){
   var maxInd = 1, maxFam = 1;
   var rows = regions.map(function(r){ var rt = totals(r.id); maxInd = Math.max(maxInd, rt.individuals); maxFam = Math.max(maxFam, rt.families); return {n:r, t:rt}; });
 
-  var html = '<section class="hero"><h1>إحصائيات المطرانية</h1><div class="sub">'+arDate(Date.now())+'</div>'+pills(t)+
-    '<div class="hero-growth">نمو الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' • نمو الأسر '+growthTag(t.families, t.prevFamilies)+'</div></section>';
+  var html = '<section class="hero"><h1>إحصائيات المطرانية</h1><div class="sub">'+arDate(Date.now())+'</div>'+pills(t)+'</section>';
   html += '<div class="sec"><div class="sec-head"><h2>كل الأرقام</h2></div>'+statsGrid(t)+'</div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الأفراد في كل منطقة</h2></div><div class="card">';
@@ -631,30 +629,8 @@ function vStats(){
   html += '<div class="sec"><div class="sec-head"><h2>أكبر ١٠ أماكن</h2></div><div class="card">';
   if(!places.length) html += '<div class="empty">لسه مفيش مراكز ولا قرى.</div>';
   places.forEach(function(x){
-    html += '<a class="kv" href="#/n/'+x.n.id+'"><span class="k">'+esc(x.n.name)+'</span><span class="v">'+fmt(x.t.individuals)+' فرد • '+fmt(x.t.families)+' أسرة '+growthTag(x.t.individuals,x.t.prevIndividuals)+'</span></a>';
+    html += '<a class="kv" href="#/n/'+x.n.id+'"><span class="k">'+esc(x.n.name)+'</span><span class="v">'+fmt(x.t.individuals)+' فرد • '+fmt(x.t.families)+' أسرة</span></a>';
   });
-  var yoy = [];
-  S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(rg){
-    var rt = totals(rg.id);
-    yoy.push([rg.name + ' (المنطقة كلها)', Number(rt.prevIndividuals)||0, Number(rt.individuals)||0]);
-    S.nodes.filter(function(c){ return c.parentId === rg.id; }).forEach(function(c){
-      var ct = totals(c.id);
-      yoy.push([rg.name+' › '+c.name, Number(ct.prevIndividuals)||0, Number(ct.individuals)||0]);
-      S.nodes.filter(function(vv){ return vv.parentId === c.id; }).forEach(function(vv){
-        var vt = totals(vv.id);
-        yoy.push([rg.name+' › '+c.name+' › '+vv.name, Number(vt.prevIndividuals)||0, Number(vt.individuals)||0]);
-      });
-    });
-  });
-  html += '<div class="sec"><div class="sec-head"><h2>مقارنة بالسنة اللي فاتت</h2></div><div class="tscroll"><table>' +
-    '<tr><th>المكان</th><th>السنة اللي فاتت</th><th>دلوقتي</th><th>الفرق</th><th>النسبة</th></tr>' +
-    yoy.map(function(x){
-      var d0 = x[2] - x[1];
-      var pc = x[1] ? (d0 / x[1] * 100) : (x[2] ? 100 : 0);
-      var col = d0 > 0 ? '#1f7a32' : (d0 < 0 ? '#b3261e' : '#6b7b8c');
-      return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(x[1])+'</td><td>'+fmt(x[2])+'</td>' +
-        '<td style="color:'+col+';font-weight:700">'+(d0>0?'+':'')+fmt(d0)+'</td><td style="color:'+col+'">'+(d0>0?'+':'')+(Math.round(pc*10)/10)+'%</td></tr>';
-    }).join('') + '</table></div></div>';
   html += '</div></div>';
   return html;
 }
@@ -1171,7 +1147,7 @@ function vGuide(){
     '<p style="margin:0">الشكل شجرة: <b>المطرانية</b> ← تحتها <b>مناطق</b> ← تحتها <b>مراكز</b> ← تحتها <b>قرى</b>. وكل واحدة ليها صفحة فيها كل حاجة عنها.</p></div>' +
   '<div class="card"><b>١. تبدأ إزاي</b><div class="muted" style="margin-top:6px">لو لسه فيه بيانات للتجربة، اضغط «امسح بيانات التجربة» من الرئيسية. وبعدها اضغط «أضف منطقة» وسمّيها. جوه المنطقة هتلاقي «أضف مركز»، وجوه المركز «أضف قرية».</div></div>' +
   '<div class="card"><b>٢. صفحة كل مكان</b><div class="muted" style="margin-top:6px">في كل مركز وقرية: الراعي ورقمه (مع اتصال وواتساب)، الأعداد، الخدمات، الاحتياجات والمشاريع، وملاحظة بتاريخ آخر تحديث. كل ده من زرار «تعديل».</div></div>' +
-  '<div class="card"><b>٣. الإجماليات</b><div class="muted" style="margin-top:6px">المركز بيجمع القرى اللي تحته، والمنطقة بتجمع كل مراكزها وقُراها، والمطرانية بتجمع الكل. ومكتوب جنب كل رقم نسبته عن السنة اللي فاتت.</div></div>' +
+  '<div class="card"><b>٣. الإجماليات</b><div class="muted" style="margin-top:6px">المركز بيجمع القرى اللي تحته، والمنطقة بتجمع كل مراكزها وقُراها، والمطرانية بتجمع الكل. المقارنات بتظهر لما تكون السنوات محفوظة في الأرشيف.</div></div>' +
   '<div class="card"><b>٤. الاعتماد</b><div class="muted" style="margin-top:6px">أي مركز أو قرية بيظهر «لسه ما اعتمدش» لحد ما تضغط «اعتماد» من صفحته. وانت تقدر تعدّل أي رقم في أي وقت من غير ما حد يبعتلك حاجة.</div></div>' +
   '<div class="card"><b>٥. البحث والصوت</b><div class="muted" style="margin-top:6px">من تاب «بحث»: اكتب اسم، أو دوس الميكروفون وقل الاسم. وفيه فلاتر: أسر أقل من كذا، من غير راعي، بياناتهم قديمة، لسه ما اعتمدوش.</div></div>' +
   '<div class="card"><b>٦. الموقع الجغرافي</b><div class="muted" style="margin-top:6px">ده الموقع الجغرافي: كل مكان عليه موقع بيظهر نقطة عليه. عشان تحدد موقع: افتح المكان ← تعديل ← والصق رابط المكان من جوجل مابس في خانة «الموقع».</div></div>' +
@@ -1254,10 +1230,9 @@ function vMore(){
 function vArchive(){
   var ar = (S.archive || []).slice().sort(function(a,b){ return a.year < b.year ? 1 : -1; });
   var html = '<div class="sec"><div class="sec-head"><h2>أرشيف السنين</h2><span class="count">'+ar.length+'</span></div>' +
-    '<div class="card"><div class="muted" style="margin-bottom:8px">بيحفظ صورة من أعداد كل الأماكن في سنة معينة، وتقدر ترجع تشوفها وتقارن بين السنين.</div>' +
-    '<div class="row"><button class="btn primary sm" data-act="archive-year">'+ico('save',16)+' أرشفة السنة</button></div></div>';
+    '<div class="card"><div class="muted">لما تفتح التطبيق بعد بداية سنة جديدة، بيحفظ تلقائيًا نسخة من آخر أعداد السنة المقفولة. الأرقام الأساسية مش بتتمسح.</div></div>';
   if(!ar.length){
-    html += '<div class="card"><div class="empty">لسه مفيش سنين مؤرشفة. اضغط «أرشفة السنة» بعد ما تخلص أرقام السنة.</div></div></div>';
+    html += '<div class="card"><div class="empty">لسه مفيش سنين مؤرشفة. أول سنة تظهر هنا لما السنة تتغير.</div></div></div>';
     return html;
   }
   html += '<div class="card">' + ar.map(function(a){
@@ -1266,6 +1241,7 @@ function vArchive(){
       '<button class="mini danger" data-act="archive-del" data-year="'+esc(a.year)+'">حذف</button></span></div>';
   }).join('') + '</div></div>';
 
+  if(ar.length<2) return html+'<div class="card"><div class="muted">المقارنة تظهر لما يبقى فيه سنتين مؤرشفين.</div></div>';
   var years = ar.map(function(a){ return a.year; });
   var yA = (S.archiveCmpA && years.indexOf(S.archiveCmpA) >= 0) ? S.archiveCmpA : years[0];
   var yB = (S.archiveCmpB && years.indexOf(S.archiveCmpB) >= 0) ? S.archiveCmpB : (years[1] || years[0]);
@@ -1384,7 +1360,7 @@ function vFill(b64){
       '<div class="muted" style="margin-top:6px">مدة اللينك انتهت. اطلب من أبونا لينك جديد وهو يبعتهولك على واتساب.</div></div>';
   }
   var d = fillLoadDraft(o.v);
-  var st = d.st || {}, pv = d.pv || {}, sv = d.sv || {};
+  var st = d.st || {}, sv = d.sv || {};
   var sl = d.sl || [], sc = d.sc || [], nd = d.nd || [];
   var fn = d.fn || {}, cm = d.cm || [], mon = d.monasteries || [];
   var html = '<section class="hero"><h1>'+esc(o.name||'')+'</h1>' +
@@ -1410,10 +1386,7 @@ function vFill(b64){
       return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="f_'+k[0]+'" value="'+(Number(st[k[0]])||'')+'"></label>';
     }).join('') + '</div>' +
     '<div class="muted" style="margin-top:6px">أفراد = رجال + نساء + أطفال + شباب (بيتحسب لوحده).</div>' +
-    '<div class="hint" style="margin-top:10px">أرقام السنة اللي فاتت (للمقارنة)</div><div class="grid3">' +
-    STAT_KEYS.map(function(k){
-      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" id="p_'+k[0]+'" value="'+(Number(pv[k[0]])||'')+'"></label>';
-    }).join('') + '</div></div></div>';
+    '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
     SVC_SHOW.map(function(k){
@@ -1576,13 +1549,13 @@ function fillPrintHtml(place,d){
     return Number(stats[k])||0;
   }
   function present(rows){return rows.filter(function(x){return String(x[1]||'').trim();});}
-  var st=d.st||{}, prev=d.pv||{}, f=d.fn||{};
+  var st=d.st||{}, f=d.fn||{};
   var info=present([['الكنيسة',d.ch],['الراعي',d.pr],['راعي مساعد',d.ap],['مساعدة الراعي في رعايا أخرى',d.hp],['الهاتف',d.ph],['البريد الإلكتروني',d.em],['العنوان',d.ad]]);
   var finance=FIN_INCOME.map(function(k){return ['دخل: '+k[1],Number((f.income||{})[k[0]])||0];}).concat(FIN_EXPENSE.map(function(k){return ['مصروف: '+k[1],Number((f.expenses||{})[k[0]])||0];}),FIN_DUES.map(function(k){return ['مستحق: '+k[1],Number((f.dues||{})[k[0]])||0];}),[['الرصيد',f.balance||0],['الميزانية',f.budget||0]]).filter(function(x){return x[1]!==0;});
   if(f.year) finance.unshift(['السنة المالية',f.year]);
   return '<article id="fillPrint" lang="ar" dir="rtl"><header><div>كرم الرب</div><h1>استمارة بيانات الرعية</h1><p><strong>'+esc(place.name||'')+'</strong>'+ (place.center?' · '+esc(place.center):'')+'</p><p>الكاهن: '+esc(d.who)+' · التاريخ: '+esc(arDate(Date.now()))+'</p></header>'+
     section('بيانات الكنيسة',['البند','البيانات'],info)+
-    section('أعداد الرعية',['البند','السنة الحالية','السنة السابقة'],STAT_KEYS.map(function(k){return [k[1],fmt(count(st,k[0])),fmt(count(prev,k[0]))];}))+
+    section('أعداد الرعية',['البند','السنة الحالية'],STAT_KEYS.map(function(k){return [k[1],fmt(count(st,k[0]))];}))+
     section('الخدمات والمسؤولون',['الخدمة','المسؤول','الخدام','المخدومون'],(d.sl||[]).map(function(x){return [x.name,x.leader||'',fmt(x.servants),fmt(x.served)];}))+
     section('تفاصيل الخدمات',['البند','البيانات'],present(SVC_SHOW.map(function(k){return [k[1],(d.sv||{})[k[0]]];})))+
     section('المواعيد',['اليوم','الخدمة','الوقت'],(d.sc||[]).map(function(x){return [DAYS[x.day]||'',x.name,x.time];}))+
@@ -1599,12 +1572,10 @@ function annualYearEditor(year,values,opened,fields){
 }
 function annualEditor(n,census){
   var y=annualYear(), rows=annualFixed(n.annual), fields=census?ANNUAL_CENSUS:ANNUAL_FIELDS;
-  var kind=census?'census':'sacraments';
-  if(!rows[y]) rows[y]={};
-  return '<div class="fsec">'+(census?'التعداد: بيانات سنوية إضافية':'الأسرار')+'</div><div class="hint">سيب الخانة فاضية لو العدد مش معروف. اكتب ٠ لو العدد صفر فعلًا.'+(census?'':' إجمالي الزيجات بيتحسب لو سجلت النوعين وسبت خانة الإجمالي فاضية.')+'</div><div id="annualRows-'+kind+'">'+Object.keys(rows).sort().reverse().map(function(k){return annualYearEditor(k,rows[k],k===y,fields);}).join('')+'</div><div class="grid2"><label class="f"><span>أضف سنة</span><input id="annualNewYear-'+kind+'" type="number" min="1900" max="'+(Number(y)+1)+'" inputmode="numeric" placeholder="'+(Number(y)-1)+'"></label><button type="button" class="btn sm" data-kind="'+kind+'" data-act="annual-add-year">أضف السنة</button></div>';
+  return '<div class="fsec">'+(census?'التعداد: بيانات سنوية إضافية':'الأسرار')+'</div><div class="hint">سيب الخانة فاضية لو العدد مش معروف. اكتب ٠ لو العدد صفر فعلًا.'+(census?'':' إجمالي الزيجات بيتحسب لو سجلت النوعين وسبت خانة الإجمالي فاضية.')+'</div>'+annualYearEditor(y,rows[y]||{},true,fields);
 }
-function readAnnualForm(form,fd){
-  var out={};
+function readAnnualForm(form,fd,place){
+  var out=annualFixed(place&&place.annual);
   var groups=[['mar','marCC','marCO']];
   var years=Array.from(new Set(Array.from(form.querySelectorAll('[data-annual-year]'),function(el){return el.dataset.annualYear;})));
   years.forEach(function(y){
@@ -1620,7 +1591,7 @@ function readAnnualForm(form,fd){
       var subtotal=kids.reduce(function(a,k){return a+row[k];},0);
       if(subtotal>row[g[0]]||(kids.length===g.length-1&&subtotal!==row[g[0]])) throw new Error('إجمالي '+'الزيجات'+' لسنة '+y+' مش مطابق للتفاصيل. راجع الأعداد قبل الحفظ.');
     });
-    if(Object.keys(row).length) out[y]=row;
+    if(Object.keys(row).length) out[y]=row; else delete out[y];
   });
   return out;
-                                                                                                                                                                                         }
+        }
