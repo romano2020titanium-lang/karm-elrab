@@ -189,10 +189,13 @@ function vHome(){
   var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
   var stale = staleNodes(), unap = unapprovedNodes(), needs = openNeeds();
   var html = '';
-  var heroLogo = (S.admin && (S.admin.logo || S.admin.reportLogo)) || '';
+  var heroLogo = (S.admin && (S.admin.photo || S.admin.logo || S.admin.reportLogo)) || '';
+  var heroPhoto = (S.admin && S.admin.photo) ? S.admin.photo : '';
   html += '<section class="hero">' +
     '<div class="hero-head">' +
-      (heroLogo ? '<img class="hero-logo" src="'+heroLogo+'" alt="لوجو المطرانية">' : '') +
+      (heroPhoto
+        ? '<img class="hero-logo hero-photo" src="'+heroPhoto+'" alt="صورة المسؤول">'
+        : (heroLogo ? '<img class="hero-logo" src="'+heroLogo+'" alt="لوجو المطرانية">' : '')) +
       '<div class="hh-txt">' +
         '<h1 class="greet">'+esc(greetingText())+'</h1>' +
         '<div class="eparchy-line">'+esc(S.eparchy)+'</div>' +
@@ -1146,4 +1149,4 @@ function vMore(){
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit">Powered by Fr. Charbel Samir</div></div>';
   return html;
-                    }
+      }
