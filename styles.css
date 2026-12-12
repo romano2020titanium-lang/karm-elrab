@@ -522,3 +522,11 @@ html[data-theme="dark"] .wc-list{color:#f0c14b}
   background:#2e7d5b;color:#fff;border:0;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;
   box-shadow:0 6px 16px rgba(0,0,0,.22);font-family:inherit}
 #undoFab:active{transform:scale(.97)}
+
+/* ---------- نوافذ داخلية ---------- */
+.ui-modal{position:fixed;inset:0;z-index:80;background:rgba(12,22,32,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.ui-modal-card{background:#fff;color:var(--text);border-radius:18px;padding:18px;max-width:420px;width:100%;box-shadow:0 18px 44px rgba(0,0,0,.28);border:1px solid var(--line)}
+.ui-modal-txt{font-size:15.5px;line-height:1.75;white-space:pre-line;margin-bottom:14px}
+.ui-modal-row{display:flex;gap:10px;justify-content:flex-start}
+.ui-modal-row .btn{flex:1}
+html[data-theme="dark"] .ui-modal-card{background:#16232e;color:var(--text)}
