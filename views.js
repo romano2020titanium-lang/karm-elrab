@@ -293,6 +293,16 @@ function vNode(id){
             (typeof backupPending === 'function' && backupPending() ? '<button class="btn sm" data-act="share-backup">ارفع النسخة المستنية</button>' : '') +
             '<button class="btn sm" data-act="share-backup">نسخة على الموبايل</button>' +
           '</div></div>' +
+        '<div class="ch-sec">صور الكنيسة</div>' +
+        (n.photoImg ? '<div><img src="'+n.photoImg+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '<div class="muted">لسه مفيش صورة واجهة.</div>') +
+        ((n.gallery||[]).length
+          ? '<div class="gal-grid">' + n.gallery.map(function(g,i){
+              return '<div class="gal-item"><img src="'+g+'" alt="صورة الكنيسة '+(i+1)+'"></div>';
+            }).join('') + '</div>'
+          : '') +
+        (mapsLink(n)
+          ? '<div class="row" style="margin:10px 0"><a class="btn sm" href="'+mapsLink(n)+'" target="_blank" rel="noopener">'+ico('pin',15)+' افتح على جوجل ماب</a></div>'
+          : '') +
         '<div class="ch-sec">بيانات الكنيسة</div>' +
         ((n.logoImg || n.sealImg)
           ? '<div class="church-imgs">' +
@@ -367,8 +377,6 @@ function vNode(id){
         '<div class="ch-sec">ملاحظات</div>' +
         '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
         '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
-        (n.lat !== null && n.lat !== undefined && n.lat !== ''
-          ? '<div class="kv"><span class="k">الموقع</span><span class="v"><a href="'+mapsLink(n)+'" target="_blank" rel="noopener">افتح على الخريطة</a></span></div>' : '') +
         '</div>';
     }
     html += '</div></div>';
@@ -1138,4 +1146,4 @@ function vMore(){
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit">Powered by Fr. Charbel Samir</div></div>';
   return html;
-}
+                    }
