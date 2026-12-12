@@ -206,7 +206,7 @@ function vNode(id){
   var html = '';
 
   html += '<section class="hero"><h1>'+esc(n.name)+'</h1>' +
-    '<div class="sub">'+esc(TYPES[n.type].label)+(n.parentId ? ' • ' + esc(pathOf(n.parentId)) : '')+'</div>' +
+    '<div class="sub">'+(n.type === 'region' ? esc(TYPES[n.type].label) : esc(pathOf(n.id)))+'</div>' +
     (n.church ? '<div class="churchline">'+esc(n.church)+'</div>' : '') +
     (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
