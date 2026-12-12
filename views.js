@@ -316,11 +316,11 @@ function vNode(id){
           }).join('') : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>') +
 
         '<div class="ch-sec">الخدمات والمسؤولون</div>' +
-        '<div class="muted" style="margin-bottom:8px">عدد المخدومين وعدد الشباب <b>جوّه</b> الرعيّة — مش زيادة على الأفراد.</div>' +
+        '<div class="muted" style="margin-bottom:8px">عدد الخدام وعدد المخدومين <b>جوّه</b> الرعيّة — مش زيادة على الأفراد.</div>' +
         (sv.length
-          ? '<div class="tscroll"><table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+          ? '<div class="tscroll"><table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>الخدام</th><th>المخدومين</th></tr>' +
             sv.map(function(x){
-              return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.served)+'</td><td>'+fmt(x.youth)+'</td></tr>';
+              return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.servants)+'</td><td>'+fmt(x.served)+'</td></tr>';
             }).join('') + '</table></div>'
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
 
@@ -752,9 +752,9 @@ function vReport(){
     html += '</table></div>';
     var svcRows = [];
     kids(r.id).forEach(function(c){
-      (c.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
+      (c.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name, x.name, x.leader||'', x.servants||0, x.served||0]); });
       kids(c.id).forEach(function(v){
-        (v.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name+' › '+v.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
+        (v.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name+' › '+v.name, x.name, x.leader||'', x.servants||0, x.served||0]); });
       });
     });
     var cmRows = [];
@@ -829,7 +829,7 @@ function vReport(){
     }
     if(svcRows.length){
       html += '<div class="svchead">خدمات الرعية في '+esc(r.name)+' (أعداد داخل الرعيّة)</div>';
-      html += '<div class="tscroll"><table><tr><th>المكان</th><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+      html += '<div class="tscroll"><table><tr><th>المكان</th><th>الخدمة</th><th>المسؤول</th><th>عدد الخدام</th><th>عدد المخدومين</th></tr>' +
         svcRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+fmt(x[3])+'</td><td>'+fmt(x[4])+'</td></tr>'; }).join('') +
         '</table></div>';
     }
