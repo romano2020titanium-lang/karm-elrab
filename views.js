@@ -760,7 +760,14 @@ function vAdmin(){
       '<button class="btn primary block" type="submit">حفظ</button>' +
     '</form></div>' +
     '<div class="card"><div class="kv"><span class="k">الوضع الليلي</span><span class="v"><button class="mini" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'شغّل النهاري':'شغّل الليلي')+'</button></span></div>' +
-    '<div class="kv"><span class="k">اسم المطرانية</span><span class="v"><button class="mini" data-act="rename-eparchy">تغيير</button></span></div></div>' +
+    '<div class="kv"><span class="k">اسم المطرانية</span><span class="v"><button class="mini" data-act="rename-eparchy">تغيير</button></span></div>' +
+    '<div class="kv"><span class="k">شكل التقرير</span><span class="v">'+({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[(Number(S.reportTemplate)||1)])+'</span></div>' +
+    '<div class="row" style="margin:6px 0 10px">' +
+      [1,2,3].map(function(i){
+        return '<button class="btn sm'+((Number(S.reportTemplate)||1)===i?' primary':'')+'" data-act="set-tpl" data-n="'+i+'">'+
+          ({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[i])+'</button>';
+      }).join('') +
+    '</div></div>' +
     '<div class="footer-credit">Fr.charbel</div>';
 }
 function adminBlock(){
