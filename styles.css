@@ -424,3 +424,13 @@ html[data-theme="dark"] .ch-sec{color:#ffe9a8}
 .ch-img.seal{border-radius:50%}
 .kv.tot{font-weight:800;background:#f4f7fa;border-radius:8px;padding:6px 8px;margin:2px 0}
 html[data-theme="dark"] .kv.tot{background:#16232e}
+
+/* ---------- مواعيد الرعي ---------- */
+.schday{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:var(--card)}
+.schday-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.schday-h b{font-size:15px}
+.schrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}
+.schrow:first-of-type{border-top:0}
+.schname{flex:1;font-weight:600}
+.schtime{color:var(--teal);font-weight:700;min-width:74px;text-align:left}
+.sch-empty{color:var(--muted);font-size:13px}
