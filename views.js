@@ -238,7 +238,7 @@ function vHome(){
     '</div></div>';
 
   html += '<div class="home-ver">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>' +
-    '<div class="home-credit">Powered by Fr. Charbel Samir</div>';
+    '<div class="home-credit"><div>تم الإعداد بواسطة الأب شربل سمير</div><div style="font-size:12px;opacity:.85;margin-top:2px">كاهن قبطي كاثوليكي</div></div>';
   return html;
 }
 
@@ -1014,6 +1014,20 @@ function vReport(){
   return html;
 }
 
+/* ---------- قايمة نسخ الدرايف ---------- */
+function driveListHtml(){
+  if(DRIVE_LIST === 'loading') return '<div class="muted" style="margin-top:8px">بنجيب القايمة…</div>';
+  if(DRIVE_LIST === 'error') return '<div class="muted" style="margin-top:8px">مش قادر أجيب القايمة. اتأكد من الربط والنت.</div>';
+  if(!DRIVE_LIST) return '';
+  if(!DRIVE_LIST.length) return '<div class="muted" style="margin-top:8px">مفيش نسخ على الدرايف لسه.</div>';
+  return '<div class="tscroll" style="margin-top:8px"><table><tr><th>آخر تعديل</th><th>السجلات</th><th></th></tr>' +
+    DRIVE_LIST.map(function(f){
+      var when = f.updatedAt ? arDateTime(f.updatedAt) : arDateTime(Date.parse(f.created));
+      return '<tr><td class="name">'+esc(when)+'</td><td>'+f.nodes+'</td>' +
+        '<td><button class="btn sm" data-act="drive-restore" data-fid="'+esc(f.id)+'">استرجع</button></td></tr>';
+    }).join('') + '</table></div>';
+}
+
 /* ---------- النسخ والرجوع ---------- */
 function vBackup(){
   var html = '<div class="card">' +
@@ -1026,6 +1040,10 @@ function vBackup(){
       '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
       '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
       '<div class="row"><button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button></div></div>' +
+    '<div class="drivecard-in" style="margin-top:12px"><div class="drivecard-h"><b>استرجاع من الدرايف</b></div>' +
+      '<div class="muted" style="margin:4px 0 8px">بيعرض نسخك اللي على الدرايف بتواريخها، وتختار اللي ترجعها. مفيش استرجاع بيحصل لوحده.</div>' +
+      '<div class="row"><button class="btn sm" data-act="drive-list">اعرض النسخ</button></div>' +
+      driveListHtml() + '</div>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
     '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
     '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. النسخة اليومية بتتحفظ لوحدها كل يوم وأنت مش محتاج تعمل حاجة.</div>' +
@@ -1183,7 +1201,7 @@ function vMore(){
     '<div class="kv"><span class="k">الإصدار</span><span class="v">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</span></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
-  '</div><div class="home-credit">Powered by Fr. Charbel Samir</div></div>';
+  '</div><div class="home-credit"><div>تم الإعداد بواسطة الأب شربل سمير</div><div style="font-size:12px;opacity:.85;margin-top:2px">كاهن قبطي كاثوليكي</div></div></div>';
   return html;
 }
 
@@ -1419,4 +1437,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-    }
+   }
