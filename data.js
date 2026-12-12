@@ -274,6 +274,7 @@ function nodeWarnings(n){
   if(fam > 0 && ind > 0 && fam > ind) w.push('عدد الأسر ('+fmt(fam)+') أكتر من عدد الأفراد — مستحيل');
   if(Number(st.children) > ind && ind > 0) w.push('الأطفال ('+fmt(st.children)+') أكتر من إجمالي الأفراد');
   if(Number(st.deacons) > ind && ind > 0) w.push('الشمامسة ('+fmt(st.deacons)+') أكتر من إجمالي الأفراد');
+  if(Number(st.youth) > ind && ind > 0) w.push('الشباب ('+fmt(st.youth)+') أكتر من إجمالي الأفراد');
   if(fam > 0 && ind > 0 && (ind / fam) > 12) w.push('متوسط الفرد في الأسرة '+ (Math.round(ind/fam*10)/10) +' — عالي جدًا، راجع الأرقام');
   if(fam > 0 && ind > 0 && (ind / fam) < 1) w.push('متوسط الفرد في الأسرة أقل من واحد — راجع الأرقام');
   ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){
