@@ -562,6 +562,28 @@ function vStats(){
   places.forEach(function(x){
     html += '<a class="kv" href="#/n/'+x.n.id+'"><span class="k">'+esc(x.n.name)+'</span><span class="v">'+fmt(x.t.individuals)+' فرد • '+fmt(x.t.families)+' أسرة '+growthTag(x.t.individuals,x.t.prevIndividuals)+'</span></a>';
   });
+  var yoy = [];
+  S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(rg){
+    var rt = totals(rg.id);
+    yoy.push([rg.name + ' (المنطقة كلها)', Number(rt.prevIndividuals)||0, Number(rt.individuals)||0]);
+    S.nodes.filter(function(c){ return c.parentId === rg.id; }).forEach(function(c){
+      var ct = totals(c.id);
+      yoy.push([rg.name+' › '+c.name, Number(ct.prevIndividuals)||0, Number(ct.individuals)||0]);
+      S.nodes.filter(function(vv){ return vv.parentId === c.id; }).forEach(function(vv){
+        var vt = totals(vv.id);
+        yoy.push([rg.name+' › '+c.name+' › '+vv.name, Number(vt.prevIndividuals)||0, Number(vt.individuals)||0]);
+      });
+    });
+  });
+  html += '<div class="sec"><div class="sec-head"><h2>مقارنة بالسنة اللي فاتت</h2></div><div class="tscroll"><table>' +
+    '<tr><th>المكان</th><th>السنة اللي فاتت</th><th>دلوقتي</th><th>الفرق</th><th>النسبة</th></tr>' +
+    yoy.map(function(x){
+      var d0 = x[2] - x[1];
+      var pc = x[1] ? (d0 / x[1] * 100) : (x[2] ? 100 : 0);
+      var col = d0 > 0 ? '#1f7a32' : (d0 < 0 ? '#b3261e' : '#6b7b8c');
+      return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(x[1])+'</td><td>'+fmt(x[2])+'</td>' +
+        '<td style="color:'+col+';font-weight:700">'+(d0>0?'+':'')+fmt(d0)+'</td><td style="color:'+col+'">'+(d0>0?'+':'')+(Math.round(pc*10)/10)+'%</td></tr>';
+    }).join('') + '</table></div></div>';
   html += '</div></div><div class="footer-credit">Fr.charbel</div>';
   return html;
 }
@@ -615,28 +637,6 @@ function vMap(){
     });
     html += '</div></div>';
   }
-  var yoy = [];
-  S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(rg){
-    var rt = totals(rg.id);
-    yoy.push([rg.name + ' (المنطقة كلها)', Number(rt.prevIndividuals)||0, Number(rt.individuals)||0]);
-    S.nodes.filter(function(c){ return c.parentId === rg.id; }).forEach(function(c){
-      var ct = totals(c.id);
-      yoy.push([rg.name+' › '+c.name, Number(ct.prevIndividuals)||0, Number(ct.individuals)||0]);
-      S.nodes.filter(function(vv){ return vv.parentId === c.id; }).forEach(function(vv){
-        var vt = totals(vv.id);
-        yoy.push([rg.name+' › '+c.name+' › '+vv.name, Number(vt.prevIndividuals)||0, Number(vt.individuals)||0]);
-      });
-    });
-  });
-  html += '<div class="sec"><div class="sec-head"><h2>مقارنة بالسنة اللي فاتت</h2></div><div class="tscroll"><table>' +
-    '<tr><th>المكان</th><th>السنة اللي فاتت</th><th>دلوقتي</th><th>الفرق</th><th>النسبة</th></tr>' +
-    yoy.map(function(x){
-      var d0 = x[2] - x[1];
-      var pc = x[1] ? (d0 / x[1] * 100) : (x[2] ? 100 : 0);
-      var col = d0 > 0 ? '#1f7a32' : (d0 < 0 ? '#b3261e' : '#6b7b8c');
-      return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(x[1])+'</td><td>'+fmt(x[2])+'</td>' +
-        '<td style="color:'+col+';font-weight:700">'+(d0>0?'+':'')+fmt(d0)+'</td><td style="color:'+col+'">'+(d0>0?'+':'')+(Math.round(pc*10)/10)+'%</td></tr>';
-    }).join('') + '</table></div></div>';
   html += '<div class="footer-credit">Fr.charbel</div>';
   return html;
 }
