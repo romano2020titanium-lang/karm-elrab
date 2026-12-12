@@ -1,5 +1,6 @@
 /* ===== كرم الرب — البيانات والحسابات ===== */
-var KEY = 'parish_stats_v1';
+var DEMO = (typeof window !== 'undefined' && !!window.KARM_DEMO);
+var KEY = DEMO ? 'parish_stats_demo_v1' : 'parish_stats_v1';
 var TYPES = {
   region:  { label:'منطقة', plural:'مناطق', ic:'🗺️' },
   center:  { label:'مركز',  plural:'مراكز', ic:'🏙️' },
@@ -82,6 +83,11 @@ function newSeed(){
     admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' } };
 }
 
+function newEmpty(){
+  return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[],
+    lastBackup:null, updatedAt:Date.now(), reportNo:0, log:[], snapshots:[],
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' } };
+}
 var S = loadData();
 
 function loadData(){
@@ -89,7 +95,7 @@ function loadData(){
     var raw = localStorage.getItem(KEY);
     if(raw){ var d = JSON.parse(raw); if(d && d.nodes) return fix(d); }
   }catch(e){}
-  return newSeed();
+  return DEMO ? newEmpty() : newSeed();
 }
 function fix(d){
   d.nodes = (d.nodes||[]).map(function(n){
