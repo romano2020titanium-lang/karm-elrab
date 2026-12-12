@@ -512,6 +512,80 @@ function shareBackup(){
   }catch(e){}
   exportData();
 }
+function csvSplit(line){
+  var out = [], cur = '', q = false;
+  for(var i=0;i<line.length;i++){
+    var ch = line[i];
+    if(ch === '"'){
+      if(q && line[i+1] === '"'){ cur += '"'; i++; } else { q = !q; }
+    } else if((ch === ',' || ch === ';') && !q){ out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map(function(x){ return x.trim(); });
+}
+function findOrMake(type, name, parentId){
+  var hit = S.nodes.filter(function(n){ return n.type === type && n.name === name && (parentId ? n.parentId === parentId : true); })[0];
+  if(hit) return hit;
+  var n = { id:uid(), type:type, name:name, parentId:parentId||null, church:'', priest:'', phone:'', email:'', address:'',
+    helpPriest:'', committee:blankCommittee(), stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
+    svcList:blankSvcList(), needsList:[], sched:[], fin:blankFin(), note:'', lat:null, lng:null,
+    logoImg:'', sealImg:'', approvedAt:null, updatedAt:Date.now() };
+  if(type === 'village') n.kind = 'قرية';
+  S.nodes.push(n);
+  return n;
+}
+function importCSV(file){
+  var fr = new FileReader();
+  fr.onload = function(){
+    var txt = String(fr.result||'').replace(/^\uFEFF/,'');
+    var lines = txt.split(/\r?\n/).filter(function(l){ return l.trim(); });
+    if(lines.length < 2){ alert('الملف فاضي أو مفيهوش صفوف بيانات.'); return; }
+    var head = csvSplit(lines[0]);
+    function idx(names){
+      for(var i=0;i<head.length;i++){
+        for(var j=0;j<names.length;j++){ if(head[i].indexOf(names[j]) > -1) return i; }
+      }
+      return -1;
+    }
+    var iReg = idx(['المنطقة','منطقة']), iCen = idx(['المركز','مركز']), iVil = idx(['القرية','الحي','قرية','حي']);
+    var iCh = idx(['الكنيسة']), iPri = idx(['الراعي']), iPh = idx(['التليفون','تليفون']), iEm = idx(['ايميل','إيميل','الايميل']);
+    var iFam = idx(['أسر','اسر']), iInd = idx(['أفراد']), iMen = idx(['رجال']), iWom = idx(['نساء']);
+    var iCh2 = idx(['أطفال','اطفال']), iYo = idx(['شباب']), iDea = idx(['شمامسة']);
+    if(iReg < 0 || iCen < 0){ alert('مش لاقي عمود «المنطقة» و«المركز» في أول صف. راجع عناوين الأعمدة.'); return; }
+    var added = 0, updated = 0;
+    for(var r=1;r<lines.length;r++){
+      var c = csvSplit(lines[r]);
+      var regName = (c[iReg]||'').trim();
+      var cenName = (c[iCen]||'').trim();
+      if(!regName || !cenName) continue;
+      var vilName = iVil >= 0 ? (c[iVil]||'').trim() : '';
+      var reg = findOrMake('region', regName, null);
+      var cen = findOrMake('center', cenName, reg.id);
+      var target = vilName ? findOrMake('village', vilName, cen.id) : cen;
+      var before = JSON.stringify(target.stats);
+      if(iCh >= 0 && c[iCh]) target.church = c[iCh];
+      if(iPri >= 0 && c[iPri]) target.priest = c[iPri];
+      if(iPh >= 0 && c[iPh]) target.phone = c[iPh];
+      if(iEm >= 0 && c[iEm]) target.email = c[iEm];
+      var map = {families:iFam, individuals:iInd, men:iMen, women:iWom, children:iCh2, youth:iYo, deacons:iDea};
+      Object.keys(map).forEach(function(k){
+        var ix = map[k];
+        if(ix >= 0 && c[ix] !== '' && c[ix] != null){
+          var v2 = Number(String(c[ix]).replace(/[^0-9.-]/g,''));
+          if(isFinite(v2)) target.stats[k] = v2;
+        }
+      });
+      target.updatedAt = Date.now();
+      if(JSON.stringify(target.stats) === before) updated++; else added++;
+    }
+    saveData();
+    logAdd('', 'استيراد', 'استورد ملف Excel/CSV — ' + added + ' صف فيه أرقام جديدة');
+    render();
+    alert('تم الاستيراد.\nصفوف فيها أرقام: ' + added + '\nصفوف اتقرأت: ' + (lines.length-1) + '\nراجع الأرقام في الشجرة قبل ما تعتمدها.');
+  };
+  fr.readAsText(file, 'utf-8');
+}
 function exportData(){
   download('karm-elrab-' + stamp() + '.json', JSON.stringify(S, null, 2), 'application/json');
   S.lastBackup = Date.now(); saveData(); render();
@@ -840,6 +914,7 @@ document.addEventListener('click', function(ev){
   if(act === 'excel'){ exportExcel(); return; }
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
+  if(act === 'import-csv'){ document.getElementById('csvFile').click(); return; }
   if(act === 'restore'){
     var idx = Number(el.getAttribute('data-idx'));
     if(confirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
@@ -910,6 +985,7 @@ document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'repScopeSel'){ S.reportScopeId = ev.target.value; saveData(); render(); return; }
   if(ev.target && ev.target.id === 'repPriestSel'){ S.reportScopePriest = ev.target.value; saveData(); render(); return; }
   if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
+  if(ev.target && ev.target.id === 'csvFile' && ev.target.files && ev.target.files[0]) importCSV(ev.target.files[0]);
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
   if(ev.target && ev.target.id === 'reportLogoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'reportLogo');
