@@ -89,7 +89,7 @@ function newSeed(){
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
     updatedAt:now, reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false, lastDriveUpload:0, archive:[], lic:{}, links:[], inbox:[] };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false, lastDriveUpload:0, archive:[], lic:{}, links:[], inbox:[], autoLink:false };
 }
 
 function newEmpty(){
@@ -111,8 +111,13 @@ function fix(d){
   if(!d.links) d.links = [];
   if(!d.inbox) d.inbox = [];
   if(!d.lic) d.lic = {};
+  if(typeof d.autoLink === 'undefined') d.autoLink = false;
+  if(!d.inboxAt) d.inboxAt = 0;
+  if(!d.linksAt) d.linksAt = 0;
   d.nodes = (d.nodes||[]).map(function(n){
     if(!n.gallery) n.gallery = [];
+    if(!Array.isArray(n.monasteries)) n.monasteries = [];
+    if(!Array.isArray(n.consecrated)) n.consecrated = [];
     if(!n.photoImg) n.photoImg = '';
     n.stats = Object.assign(blankStats(), n.stats||{});
     n.statsPrev = Object.assign(blankStats(), n.statsPrev||{});
