@@ -200,9 +200,12 @@ function vHome(){
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
 
-  if(backupOverdue()){
-    html += '<div class="banner warn"><div class="b-txt">عدّى أسبوع من غير نسخة احتياطية. خد نسخة واحفظها في الدرايف.</div>' +
-      '<button data-act="share-backup">نسخة للدرايف</button></div>';
+  if(typeof backupPending === 'function' && backupPending()){
+    html += '<div class="banner warn"><div class="b-txt">فيه نسخة محفوظة على الموبايل مستنية الرفع على الدرايف.</div>' +
+      '<button data-act="share-backup">ارفعها دلوقتي</button></div>';
+  } else if(backupOverdue()){
+    html += '<div class="banner warn"><div class="b-txt">عدّى أسبوع من غير نسخة احتياطية. خد نسخة على الموبايل والدرايف.</div>' +
+      '<button data-act="share-backup">نسخة احتياطية</button></div>';
   }
 
   if(demoCount()){
@@ -228,7 +231,7 @@ function vHome(){
     '<a class="btn" href="#/search">'+ico('search')+' بحث وفلاتر</a>' +
     '<a class="btn" href="#/stats">'+ico('chart')+' إحصائيات</a>' +
     '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
-    '<a class="btn" href="#/map">'+ico('pin')+' مخطط</a>' +
+    '<a class="btn" href="#/map">'+ico('pin')+' الموقع الجغرافي</a>' +
     '<a class="btn" href="#/report">'+ico('doc')+' تقرير رسمي</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
@@ -611,7 +614,7 @@ function vStats(){
   return html;
 }
 
-/* ---------- المخطط ---------- */
+/* ---------- الموقع الجغرافي ---------- */
 function vMap(){
   var pts = allPlaces().filter(function(n){
     return n.lat !== null && n.lat !== undefined && n.lat !== '' && n.lng !== null && n.lng !== undefined && n.lng !== '';
@@ -619,7 +622,7 @@ function vMap(){
   var missing = allPlaces().filter(function(n){ return pts.indexOf(n) === -1; });
   var html = '';
   if(!pts.length){
-    html += '<div class="card"><div class="empty">لسه مفيش أماكن عليها موقع.<br>افتح أي مركز أو قرية ← تعديل ← والصق رابط المكان من جوجل مابس، وهتلاقيه هنا على المخطط.</div></div>';
+    html += '<div class="card"><div class="empty">لسه مفيش أماكن عليها موقع.<br>افتح أي مركز أو قرية ← تعديل ← والصق رابط المكان من جوجل مابس، وهتلاقيه هنا في الموقع الجغرافي.</div></div>';
   } else {
     var lats = pts.map(function(n){ return Number(n.lat); }), lngs = pts.map(function(n){ return Number(n.lng); });
     var minLat = Math.min.apply(null,lats), maxLat = Math.max.apply(null,lats);
@@ -650,7 +653,7 @@ function vMap(){
     svg += '</svg>';
     html += '<div class="card mapcard">'+svg+'<div class="mapleg"><span><i style="background:#0e7c86"></i>مركز</span><span><i style="background:#c98f10"></i>قرية</span></div>' +
       '<div class="muted" style="text-align:center">دوس على أي علامة تفتح بيانات المكان.</div>' +
-      '<div class="muted" style="text-align:center;margin-top:4px">ده مخطط مواقع تقريبي، مش خريطة بشوارع.</div></div>';
+      '<div class="muted" style="text-align:center;margin-top:4px">ده الموقع الجغرافي تقريبي للمواقع المسجّلة.</div></div>';
   }
   if(missing.length){
     html += '<div class="sec"><div class="sec-head"><h2>من غير موقع</h2><span class="count">'+missing.length+'</span></div><div class="card">';
@@ -1070,7 +1073,7 @@ function vGuide(){
   '<div class="card"><b>٣. الإجماليات</b><div class="muted" style="margin-top:6px">المركز بيجمع القرى اللي تحته، والمنطقة بتجمع كل مراكزها وقُراها، والمطرانية بتجمع الكل. ومكتوب جنب كل رقم نسبته عن السنة اللي فاتت.</div></div>' +
   '<div class="card"><b>٤. الاعتماد</b><div class="muted" style="margin-top:6px">أي مركز أو قرية بيظهر «لسه ما اعتمدش» لحد ما تضغط «اعتماد» من صفحته. وانت تقدر تعدّل أي رقم في أي وقت من غير ما حد يبعتلك حاجة.</div></div>' +
   '<div class="card"><b>٥. البحث والصوت</b><div class="muted" style="margin-top:6px">من تاب «بحث»: اكتب اسم، أو دوس الميكروفون وقل الاسم. وفيه فلاتر: أسر أقل من كذا، من غير راعي، بياناتهم قديمة، لسه ما اعتمدوش.</div></div>' +
-  '<div class="card"><b>٦. المخطط</b><div class="muted" style="margin-top:6px">ده مخطط مواقع (مش خريطة بشوارع): كل مكان عليه موقع بيظهر نقطة على المخطط. عشان تحدد موقع: افتح المكان ← تعديل ← والصق رابط المكان من جوجل مابس في خانة «الموقع».</div></div>' +
+  '<div class="card"><b>٦. الموقع الجغرافي</b><div class="muted" style="margin-top:6px">ده الموقع الجغرافي: كل مكان عليه موقع بيظهر نقطة عليه. عشان تحدد موقع: افتح المكان ← تعديل ← والصق رابط المكان من جوجل مابس في خانة «الموقع».</div></div>' +
   '<div class="card"><b>٧. التقرير والإكسل</b><div class="muted" style="margin-top:6px">من تاب «تقارير»: تقرير رسمي بترويسة المطرانية واسمك ورقمه وتاريخه، وزرار «طباعة / PDF» وزرار «Excel». ملف الإكسل بيتفتح على الكمبيوتر والموبايل.</div></div>' +
   '<div class="card"><b>٨. النسخ والرجوع</b><div class="muted" style="margin-top:6px">التطبيق بيحفظ نسخة لوحده كل يوم، وتقدر ترجع لأي نسخة قديمة. وكمان «نزّل نسخة» بملف تحتفظ بيه بره الموبايل.</div></div>' +
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
