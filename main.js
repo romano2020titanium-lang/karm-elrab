@@ -1668,13 +1668,21 @@ function licEnsure(){
   if(!S.lic.trialStart){ S.lic.trialStart = Date.now(); saveData(); }
 }
 function licTrialDaysLeft(){
-  licEnsure();
-  var end = Number(S.lic.trialStart) + A3_TRIAL_DAYS*86400000;
-  var left = end - Date.now();
-  return left > 0 ? Math.ceil(left/86400000) : 0;
+  try{
+    licEnsure();
+    var days = (typeof A3_TRIAL_DAYS === 'number' && A3_TRIAL_DAYS > 0) ? A3_TRIAL_DAYS : 3;
+    var end = Number(S.lic.trialStart) + days*86400000;
+    var left = end - Date.now();
+    return left > 0 ? Math.ceil(left/86400000) : 0;
+  }catch(e){ return 3; }
 }
 function licActive(){ return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now(); }
-function licLocked(){ return !licActive() && licTrialDaysLeft() <= 0; }
+function licLocked(){
+  try{
+    if(typeof A3LIB === 'undefined' || typeof A3_PUB === 'undefined') return false;
+    return !licActive() && licTrialDaysLeft() <= 0;
+  }catch(e){ return false; }
+}
 function licStatusText(){
   if(licActive()){
     var exp = Number(S.lic.exp);
@@ -1712,4 +1720,4 @@ function copyText(t){
     navigator.clipboard.writeText(t).then(function(){ alert('اتنسخ. الصقه في واتساب أو في صفحة الاكتيفيشن.'); },
       function(){ alert(t); });
   } else alert(t);
-     }
+}
