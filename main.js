@@ -394,19 +394,48 @@ function saveAddName(form){
   saveData(); closeSheet(); render();
 }
 
-function quickAddSheet(type, parentId){
-  var t = TYPES[type];
-  var parent = parentId ? byId(parentId) : null;
-  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.plural+' بالاسم</h3><button data-act="close-sheet">✕</button></div>' +
-    (parent ? '<div class="muted" style="margin-bottom:8px">هيتضافوا تحت: '+esc(parent.name)+'</div>' : '') +
-    '<div class="muted" style="margin-bottom:8px">اسم في كل سطر، أو الصق قايمة كاملة مرة واحدة. الأرقام والبيانات تدخلها بعدين براحتك.</div>' +
-    (type === 'village'
-      ? '<label class="f"><span>النوع</span><select id="qkind"><option value="قرية">قرية</option><option value="حي">حي</option></select></label>'
-      : '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>') +
-    '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="8" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
-    '<button class="btn primary block" data-act="do-quick-add" data-type="'+type+'" data-parent="'+(parentId||'')+'">أضفهم</button>');
+function quickParentsFor(qt){
+  if(qt === 'center') return S.nodes.filter(function(x){ return x.type==='region'; });
+  if(qt === 'village' || qt === 'villageHay') return S.nodes.filter(function(x){ return x.type==='center'; });
+  return [];
 }
-
+function fillQuickParents(prefId){
+  var qt = document.getElementById('qtype');
+  var wrap = document.getElementById('qparentWrap');
+  var sel = document.getElementById('qparent');
+  if(!qt || !wrap || !sel) return;
+  var t = qt.value;
+  var opts = quickParentsFor(t);
+  if(t === 'region'){
+    wrap.style.display = 'none';
+    sel.innerHTML = '';
+    return;
+  }
+  wrap.style.display = '';
+  if(!opts.length){
+    sel.innerHTML = '<option value="">— مفيش '+(t==='center'?'مناطق':'مراكز')+' لسه —</option>';
+    return;
+  }
+  sel.innerHTML = opts.map(function(o){
+    return '<option value="'+o.id+'"'+(prefId && o.id===prefId?' selected':'')+'>'+esc(o.name)+'</option>';
+  }).join('');
+}
+function quickAddSheet(type, parentId){
+  var sel = (type === 'village') ? 'village' : (type || 'region');
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف بالاسم — أي مستوى</h3><button data-act="close-sheet">✕</button></div>' +
+    '<label class="f"><span>النوع</span><select id="qtype">' +
+      [['region','منطقة'],['center','مركز'],['village','قرية'],['villageHay','حي']].map(function(o){
+        return '<option value="'+o[0]+'"'+(o[0]===sel?' selected':'')+'>'+o[1]+'</option>';
+      }).join('') +
+    '</select></label>' +
+    '<label class="f" id="qparentWrap"><span>يتضافوا تحت</span><select id="qparent"></select></label>' +
+    '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="8" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
+    '<div class="muted" style="margin-bottom:8px">اسم في كل سطر، أو بينهم فاصلة. الاسم المكرر بيتجاهل ويتقالك.</div>' +
+    '<button class="btn primary block" data-act="do-quick-add">أضفهم</button>');
+  fillQuickParents(parentId || null);
+  var q = document.getElementById('qtype');
+  if(q) q.addEventListener('change', function(){ fillQuickParents(null); });
+}
 function moveSheet(n){
   var opts = n.type === 'center'
     ? S.nodes.filter(function(x){ return x.type==='region' && x.id !== n.id; })
@@ -866,15 +895,17 @@ document.addEventListener('click', function(ev){
   if(act === 'add-kind'){ kindSheet(el.getAttribute('data-parent')); return; }
   if(act === 'quick-add'){ quickAddSheet(el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
   if(act === 'do-quick-add'){
-    var qType = el.getAttribute('data-type'), qPid = el.getAttribute('data-parent') || null;
-    var qParent = resolveParent(qType, qPid);
-    if(qType !== 'region' && !qParent){ alert(qType === 'center' ? 'لازم يكون فيه منطقة الأول.' : 'لازم يكون فيه مركز الأول.'); return; }
-    qPid = qParent ? qParent.id : null;
+    var qSelType = (document.getElementById('qtype') || {}).value || 'region';
+    var qKindSel = (qSelType === 'villageHay') ? 'حي' : 'قرية';
+    var qType = (qSelType === 'villageHay') ? 'village' : qSelType;
+    var qPidEl = document.getElementById('qparent');
+    var qPid = (qType === 'region') ? null : ((qPidEl && qPidEl.value) || null);
+    if(qType !== 'region' && !qPid){ alert(qType === 'center' ? 'اختار المنطقة اللي هيتضافوا تحتها.' : 'اختار المركز اللي هيتضافوا تحته.'); return; }
+    var qParent = qPid ? byId(qPid) : null;
     var raw = (document.getElementById('qnames').value || '');
     var names = raw.split(/[\n\r،,;]+/).map(function(x){ return x.trim(); }).filter(Boolean);
     if(!names.length){ alert('اكتب اسم واحد على الأقل.'); return; }
-    var kindEl = document.getElementById('qkind');
-    var qKind = (kindEl && kindEl.value === 'حي') ? 'حي' : 'قرية';
+    var qKind = qKindSel;
     var norm = function(s){ return String(s||'').replace(/\s+/g,' ').trim(); };
     var existing = {};
     S.nodes.forEach(function(x){ if((x.parentId||null) === (qPid||null) && x.type === qType) existing[norm(x.name)] = true; });
