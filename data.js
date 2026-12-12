@@ -117,6 +117,7 @@ function fix(d){
     if(n.name) n.name = String(n.name).replace(/\s*[\(（]\s*مثال\s*[\)）]/g,'').trim();
     if(n.name) n.name = String(n.name).replace(/قرية\s+المثال/g,'قرية النصر').replace(/\bمثال\b/g,'').replace(/\s{2,}/g,' ').trim();
     if(n.church) n.church = String(n.church).replace(/\s*[\(（]\s*مثال\s*[\)）]/g,'').trim();
+    if(n.note) n.note = String(n.note).replace(/[^\n]*مثال[^\n]*/g,'').replace(/\n{2,}/g,'\n').trim();
     if(!Array.isArray(n.needsList)){
       n.needsList = String(n.needs||'').split(/\n+/).map(function(t){ return t.trim(); })
         .filter(Boolean).map(function(t){ return { id:uid(), text:t, type:'other', status:'open' }; });
