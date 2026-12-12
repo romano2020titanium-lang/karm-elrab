@@ -73,7 +73,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.13';
+var APP_VERSION = '1.6.14';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
@@ -134,6 +134,22 @@ function loadData(){
     if(raw){ var d = JSON.parse(raw); if(d && d.nodes) return fix(d); }
   }catch(e){}
   return DEMO ? newEmpty() : newEmpty();
+}
+function rolloverCensus(){
+  var y=annualYear(), prior=String(S.censusYear||'');
+  if(!prior){ S.censusYear=y; if(!saveData()) { delete S.censusYear;return false; } return true; }
+  if(!annualValidYear(prior)||Number(prior)>=Number(y)) return false;
+  var old=S.archive||[], before=old.slice();
+  if(S.nodes.length&&!old.some(function(a){return String(a.year)===prior;})){
+    var t=eparchyTotals(), t0={};
+    STAT_KEYS.forEach(function(k){t0[k[0]]=Number(t[k[0]])||0;});
+    S.archive=old.concat({year:prior,at:Date.now(),totals:t0,nodes:S.nodes.map(function(n){return {
+      id:n.id,name:n.name,type:n.type,parentId:n.parentId,church:n.church||'',stats:Object.assign({},n.stats),annual:annualFixed(n.annual)[prior]||{}
+    };})});
+  }
+  S.censusYear=y;
+  if(!saveData(true)){ S.censusYear=prior; S.archive=before;return false; }
+  return true;
 }
 function fix(d){
   if(!d.archive) d.archive = [];
