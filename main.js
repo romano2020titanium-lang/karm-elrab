@@ -118,9 +118,9 @@ function needRowEdit(x){
       '<button type="button" class="mini danger" data-act="ne-del">حذف</button>' +
     '</div></div>';
 }
-function nodeForm(n, type, parentId){
+function nodeForm(n, type, parentId, kind){
   var isNew = !n;
-  if(isNew) n = { id:'', name:'', priest:'', phone:'', stats:blankStats(), statsPrev:blankStats(),
+  if(isNew) n = { id:'', name:'', priest:'', phone:'', kind:(kind||'قرية'), stats:blankStats(), statsPrev:blankStats(),
     services:blankServices(), needsList:[], sched:[], note:'', lat:null, lng:null, approvedAt:null, updatedAt:Date.now() };
   type = type || n.type;
   var t = TYPES[type];
@@ -142,12 +142,6 @@ function nodeForm(n, type, parentId){
     '<button data-act="close-sheet">✕</button></div>' +
     '<form id="nodeForm" data-id="'+n.id+'" data-type="'+type+'">' +
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مركز صدفا"></label>' +
-    (type === 'village'
-      ? '<label class="f"><span>النوع</span><select name="kind">' +
-          '<option value="قرية"'+((n.kind||'قرية')!=='حي'?' selected':'')+'>قرية</option>' +
-          '<option value="حي"'+(n.kind==='حي'?' selected':'')+'>حي</option>' +
-        '</select></label>'
-      : '') +
     parentSel;
   if(type !== 'region'){
     html += '<div class="fsec">بيانات الكنيسة</div>' +
@@ -331,7 +325,18 @@ function resolveParent(type, parentId){
   return null;
 }
 
-function addNameSheet(type, parentId){
+function kindSheet(parentId){
+  var parent = byId(parentId);
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>أضف تحت '+esc(parent?parent.name:'')+'</h3>' +
+    '<button data-act="close-sheet">✕</button></div>' +
+    '<div class="muted" style="margin:4px 0 10px">اختار النوع الأول، وبعدها هيفتح فورم الاسم على طول.</div>' +
+    '<div class="row">' +
+      '<button class="btn primary" data-act="add" data-type="village" data-kind="قرية" data-parent="'+parentId+'">أضف قرية</button>' +
+      '<button class="btn primary" data-act="add" data-type="village" data-kind="حي" data-parent="'+parentId+'">أضف حي</button>' +
+    '</div>';
+  openSheet(html);
+}
+function addNameSheet(type, parentId, kind){
   var t = TYPES[type];
   var parent = resolveParent(type, parentId);
   var where = type === 'region'
@@ -470,7 +475,7 @@ function saveNodeForm(form){
   }
   n.note = (fd.get('note')||'').trim();
   n.helpPriest = (fd.get('helpPriest')||'').trim();
-  if(type === 'village') n.kind = (fd.get('kind') === 'حي') ? 'حي' : 'قرية';
+  if(type === 'village') n.kind = (n.kind === 'حي') ? 'حي' : 'قرية';
   var pid = fd.get('parentId');
   if(type === 'region'){
     n.parentId = null;
@@ -803,7 +808,8 @@ document.addEventListener('click', function(ev){
     render();
     return;
   }
-  if(act === 'add'){ addNameSheet(el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
+  if(act === 'add'){ addNameSheet(el.getAttribute('data-type'), el.getAttribute('data-parent'), el.getAttribute('data-kind')); return; }
+  if(act === 'add-kind'){ kindSheet(el.getAttribute('data-parent')); return; }
   if(act === 'quick-add'){ quickAddSheet(el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
   if(act === 'do-quick-add'){
     var qType = el.getAttribute('data-type'), qPid = el.getAttribute('data-parent') || null;
@@ -1124,4 +1130,4 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-             }
+}
