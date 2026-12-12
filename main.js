@@ -1135,4 +1135,68 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-                         }
+}
+
+/* ---------- الدرايف: رفع النسخة بضغطة واحدة ---------- */
+var DRIVE_CLIENT_ID = '1069364775527-coum7eu0r4mngbui973n3kdt0mnt9o53.apps.googleusercontent.com';
+var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+var DRIVE_FOLDER = 'كرم الرب';
+window.KARM_DRIVE = (function(){
+  var token = null, exp = 0;
+  var folderId = localStorage.getItem('karm_drive_folder') || '';
+  function haveToken(){ return token && Date.now() < (exp - 60000); }
+  function getToken(interactive){
+    return new Promise(function(resolve, reject){
+      if(!(window.google && google.accounts && google.accounts.oauth2)){ reject(new Error('gsi-missing')); return; }
+      var c = google.accounts.oauth2.initTokenClient({
+        client_id: DRIVE_CLIENT_ID,
+        scope: DRIVE_SCOPE,
+        callback: function(r){
+          if(r && r.access_token){ token = r.access_token; exp = Date.now() + ((Number(r.expires_in)||3600) * 1000); resolve(token); }
+          else reject(new Error((r && r.error) || 'no-token'));
+        }
+      });
+      c.requestAccessToken({ prompt: interactive ? 'consent' : 'none' });
+    });
+  }
+  function withToken(){
+    if(haveToken()) return Promise.resolve(token);
+    return getToken(false).catch(function(){ return getToken(true); });
+  }
+  function ensureFolder(tk){
+    if(folderId) return Promise.resolve(folderId);
+    var q = encodeURIComponent("name='"+DRIVE_FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    return fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name)', { headers: { Authorization: 'Bearer ' + tk } })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j && j.files && j.files.length){ folderId = j.files[0].id; localStorage.setItem('karm_drive_folder', folderId); return folderId; }
+        return fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
+        }).then(function(r){ return r.json(); }).then(function(f){
+          folderId = f.id; localStorage.setItem('karm_drive_folder', folderId); return folderId;
+        });
+      });
+  }
+  function put(tk, fid, name, data){
+    var b = 'karm' + Date.now();
+    var body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+        JSON.stringify({ name: name, parents: [fid] }) +
+        '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + data + '\r\n--' + b + '--';
+    return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'multipart/related; boundary=' + b },
+      body: body
+    }).then(function(r){ return r.json(); });
+  }
+  function link(){
+    return withToken().then(function(tk){ return ensureFolder(tk).then(function(){ return true; }); });
+  }
+  function upload(name, data){
+    return withToken().then(function(tk){
+      return ensureFolder(tk).then(function(fid){ return put(tk, fid, name, data); });
+    });
+  }
+  return { link: link, upload: upload };
+})();
