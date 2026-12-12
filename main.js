@@ -240,7 +240,7 @@ function addNameSheet(type, parentId){
   var parent = resolveParent(type, parentId);
   var where = type === 'region'
     ? 'هتتضاف كمنطقة جديدة في المطرانية.'
-    : (parent ? 'هتتضاف جوّه: <b>'+esc(parent.name)+'</b>' : '');
+    : (parent ? 'هتتضاف تحت: <b>'+esc(parent.name)+'</b>' : '');
   if(type !== 'region' && !parent){
     openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
       '<div class="empty">'+(type === 'center' ? 'لازم تضيف منطقة الأول، وبعدها تضيف المركز جوّاها.' : 'لازم تضيف مركز الأول، وبعدها تضيف القرية جوّه.')+'</div>');
