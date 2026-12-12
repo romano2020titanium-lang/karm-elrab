@@ -86,13 +86,13 @@ function newSeed(){
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
     updatedAt:now, reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' } };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false };
 }
 
 function newEmpty(){
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[],
     lastBackup:null, updatedAt:Date.now(), reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' } };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false };
 }
 var S = loadData();
 
@@ -351,7 +351,8 @@ function waHref(p){
 function daysSince(ts){ return ts ? Math.floor((Date.now()-ts)/86400000) : null; }
 function parseLatLng(txt){
   var s = String(txt||'');
-  var m = s.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  var m = s.match(/!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+  if(!m) m = s.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
   if(!m) return null;
   var lat = parseFloat(m[1]), lng = parseFloat(m[2]);
   if(isNaN(lat) || isNaN(lng)) return null;
