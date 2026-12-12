@@ -281,7 +281,7 @@ function vNode(id){
     if(!window.CH) window.CH = {};
     var churchOpen = !!window.CH[n.id];
     var diff = statsDiff(n.stats);
-    var hasSvc = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
+    var hasSvc = SVC_SHOW.some(function(k){ return (n.services[k[0]]||'').trim(); });
     var sv = n.svcList || [];
     html += '<div class="sec"><div class="churchblock">' +
       '<button class="churchhead" data-act="toggle-church" data-id="'+n.id+'">' +
@@ -339,7 +339,7 @@ function vNode(id){
         statsGrid(n.stats, n.statsPrev) +
 
         '<div class="ch-sec">الخدمات</div>' +
-        (hasSvc ? SVC_KEYS.map(function(k){
+        (hasSvc ? SVC_SHOW.map(function(k){
             var v = (n.services[k[0]]||'').trim(); if(!v) return '';
             return '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>';
           }).join('') : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>') +
@@ -388,10 +388,10 @@ function vNode(id){
     }
     html += '</div></div>';
   } else {
-    var hasSvcR = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
+    var hasSvcR = SVC_SHOW.some(function(k){ return (n.services[k[0]]||'').trim(); });
     if(hasSvcR){
       html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
-        SVC_KEYS.map(function(k){ var v=(n.services[k[0]]||'').trim(); if(!v) return '';
+        SVC_SHOW.map(function(k){ var v=(n.services[k[0]]||'').trim(); if(!v) return '';
           return '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>'; }).join('') +
         '</div></div>';
     }
