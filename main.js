@@ -394,7 +394,9 @@ function quickAddSheet(type, parentId){
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.plural+' بالاسم</h3><button data-act="close-sheet">✕</button></div>' +
     (parent ? '<div class="muted" style="margin-bottom:8px">هيتضافوا تحت: '+esc(parent.name)+'</div>' : '') +
     '<div class="muted" style="margin-bottom:8px">اسم في كل سطر، أو الصق قايمة كاملة مرة واحدة. الأرقام والبيانات تدخلها بعدين براحتك.</div>' +
-    '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>' +
+    (type === 'village'
+      ? '<label class="f"><span>النوع</span><select id="qkind"><option value="قرية">قرية</option><option value="حي">حي</option></select></label>'
+      : '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>') +
     '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="8" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
     '<button class="btn primary block" data-act="do-quick-add" data-type="'+type+'" data-parent="'+(parentId||'')+'">أضفهم</button>');
 }
@@ -664,6 +666,7 @@ function flushBackupQueue(silent){
   uploadBackup(item).then(function(){
     qWrite(null);
     S.lastBackup = Date.now();
+    S.lastDriveUpload = Date.now();
     logAdd('','نسخة','رفع نسخة على الدرايف');
     saveData(); render();
     if(!silent) alert('النسخة اترفعت على الدرايف.');
@@ -673,6 +676,18 @@ function flushBackupQueue(silent){
   });
 }
 window.addEventListener('online', function(){ flushBackupQueue(true); });
+var DRIVE_EVERY = 3 * 24 * 60 * 60 * 1000;
+function driveAutoCheck(){
+  try{
+    if(!window.KARM_DRIVE || !KARM_DRIVE.isLinked || !KARM_DRIVE.isLinked()) return;
+    if(!S.driveLinked) return;
+    var last = Number(S.lastDriveUpload || 0);
+    if(Date.now() - last < DRIVE_EVERY) return;
+    saveLocalBackup();
+    flushBackupQueue(true);
+  }catch(e){}
+}
+setTimeout(driveAutoCheck, 2500);
 function exportData(){
   download('karm-elrab-' + stamp() + '.json', JSON.stringify(S, null, 2), 'application/json');
   S.lastBackup = Date.now(); saveData(); render();
@@ -852,14 +867,26 @@ document.addEventListener('click', function(ev){
     var raw = (document.getElementById('qnames').value || '');
     var names = raw.split(/[\n\r،,;]+/).map(function(x){ return x.trim(); }).filter(Boolean);
     if(!names.length){ alert('اكتب اسم واحد على الأقل.'); return; }
+    var kindEl = document.getElementById('qkind');
+    var qKind = (kindEl && kindEl.value === 'حي') ? 'حي' : 'قرية';
+    var norm = function(s){ return String(s||'').replace(/\s+/g,' ').trim(); };
+    var existing = {};
+    S.nodes.forEach(function(x){ if((x.parentId||null) === (qPid||null) && x.type === qType) existing[norm(x.name)] = true; });
+    var added = 0, dup = 0;
     names.forEach(function(nm){
-      S.nodes.push({ id:uid(), type:qType, parentId:qPid, name:nm, church:'', priest:'', phone:'',
+      var key = norm(nm);
+      if(!key || existing[key]){ if(key) dup++; return; }
+      existing[key] = true; added++;
+      var node = { id:uid(), type:qType, parentId:qPid, name:nm, church:'', priest:'', phone:'',
         stats:blankStats(), statsPrev:blankStats(), services:blankServices(), needsList:[], note:'',
-        lat:null, lng:null, approvedAt:null, updatedAt:Date.now(), demo:false });
+        lat:null, lng:null, approvedAt:null, updatedAt:Date.now(), demo:false };
+      if(qType === 'village') node.kind = qKind;
+      S.nodes.push(node);
     });
-    logAdd(qPid||'', 'إضافة سريعة', 'أضاف '+names.length+' '+TYPES[qType].label+' بالاسم');
+    if(!added){ closeSheet(); render(); alert('كل الأسماء دي موجودة قبل كده — مفيش جديد اتضاف.'); return; }
+    logAdd(qPid||'', 'إضافة سريعة', 'أضاف '+added+' '+TYPES[qType].label+' بالاسم' + (dup ? ' (اتجاهل '+dup+' مكرر)' : ''));
     saveData(); closeSheet(); render();
-    alert('اتضافوا: ' + names.length);
+    alert('اتضافوا: ' + added + (dup ? '\nاتجاهل: ' + dup + ' اسم مكرر كان موجود قبل كده.' : ''));
     return;
   }
   if(act === 'edit'){ var n = byId(id); if(n) nodeForm(n); return; }
