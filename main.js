@@ -142,6 +142,12 @@ function nodeForm(n, type, parentId, kind){
     '<button data-act="close-sheet">✕</button></div>' +
     '<form id="nodeForm" data-id="'+n.id+'" data-type="'+type+'">' +
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مركز صدفا"></label>' +
+    (type === 'village'
+      ? '<label class="f"><span>النوع</span><select name="kind">' +
+          '<option value="قرية"'+((n.kind||'قرية')!=='حي'?' selected':'')+'>قرية</option>' +
+          '<option value="حي"'+(n.kind==='حي'?' selected':'')+'>حي</option>' +
+        '</select></label>'
+      : '') +
     parentSel;
   if(type !== 'region'){
     html += '<div class="fsec">بيانات الكنيسة</div>' +
@@ -475,7 +481,7 @@ function saveNodeForm(form){
   }
   n.note = (fd.get('note')||'').trim();
   n.helpPriest = (fd.get('helpPriest')||'').trim();
-  if(type === 'village') n.kind = (n.kind === 'حي') ? 'حي' : 'قرية';
+  if(type === 'village') n.kind = (fd.get('kind') === 'حي') ? 'حي' : 'قرية';
   var pid = fd.get('parentId');
   if(type === 'region'){
     n.parentId = null;
@@ -1130,4 +1136,4 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-}
+      }
