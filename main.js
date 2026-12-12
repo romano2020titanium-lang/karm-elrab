@@ -248,7 +248,8 @@ function addNameSheet(type, parentId){
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
     (where ? '<div class="muted" style="margin-bottom:8px">'+where+'</div>' : '') +
     '<form id="addNameForm" data-type="'+type+'" data-parent="'+(parent ? parent.id : '')+'">' +
-    '<label class="f"><span>اسم '+t.label+'</span><input type="text" name="name" required autofocus placeholder="'+(type==='region'?'مثلاً: المنطقة الجنوبية':(type==='center'?'مثلاً: مركز صدفا':'مثلاً: قرية المثال'))+'"></label>' +
+    '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>' +
+    '<label class="f"><span>الاسم</span><input type="text" name="name" required autofocus placeholder="'+(type==='region'?'مثلاً: المنطقة الجنوبية':(type==='center'?'مثلاً: مركز صدفا':'مثلاً: قرية المثال'))+'"></label>' +
     '<div class="hint">الاسم بس. الأرقام والبيانات والخدمات تملأها بعدين من صفحة '+t.label+'.</div>' +
     '<button class="btn primary block" type="submit">أضف</button>' +
     '</form>');
@@ -281,6 +282,7 @@ function quickAddSheet(type, parentId){
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.plural+' بالاسم</h3><button data-act="close-sheet">✕</button></div>' +
     (parent ? '<div class="muted" style="margin-bottom:8px">هيتضافوا تحت: '+esc(parent.name)+'</div>' : '') +
     '<div class="muted" style="margin-bottom:8px">اسم في كل سطر، أو الصق قايمة كاملة مرة واحدة. الأرقام والبيانات تدخلها بعدين براحتك.</div>' +
+    '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>' +
     '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="8" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
     '<button class="btn primary block" data-act="do-quick-add" data-type="'+type+'" data-parent="'+(parentId||'')+'">أضفهم</button>');
 }
@@ -675,6 +677,12 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'share-backup'){ shareBackup(); return; }
+  if(act === 'toggle-church'){
+    if(!window.CH) window.CH = {};
+    window.CH[id] = !window.CH[id];
+    render();
+    return;
+  }
   if(act === 'rename'){
     var rn = byId(id); if(!rn) return;
     openSheet('<div class="grab"></div><div class="sheet-head"><h3>تغيير الاسم</h3><button data-act="close-sheet">✕</button></div>' +
