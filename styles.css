@@ -497,3 +497,12 @@ html[data-theme="dark"] .fsec{color:var(--gold2);border-color:#25333f}
 html[data-theme="dark"] .wc-name{color:var(--gold2)}
 .wc-list{margin:0;padding-inline-start:18px;font-size:13.5px;color:#8a4b00;line-height:1.7}
 html[data-theme="dark"] .wc-list{color:#f0c14b}
+
+/* ---------- شريط سفلي بـ6 تابات ---------- */
+#tabbar a{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabbar a .ic svg{width:20px;height:20px}
+@media(max-width:390px){#tabbar a{font-size:9px;padding:4px 1px}#tabbar a .ic svg{width:18px;height:18px}}
+.more-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);color:var(--text)}
+.more-row:last-child{border-bottom:0}
+.more-row .k{font-weight:600}
+.more-row .v{color:var(--muted);font-size:12.5px;white-space:nowrap}
