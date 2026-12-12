@@ -59,7 +59,7 @@ function newSeed(){
     svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. جرجس',served:45,youth:12,fixed:true}],
     services:{liturgies:'الأحد ٨ ص', sunday:'كل أحد بعد القداس', meetings:'', visitation:'افتقاد الأسر كل أسبوعين', social:''},
     lat:26.8100, lng:31.4200 });
-  return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', nodes:[r,c,v], lastBackup:null,
+  return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
     updatedAt:now, reportNo:0, log:[], snapshots:[],
     admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' } };
 }
@@ -124,6 +124,7 @@ function fix(d){
     return n;
   });
   if(!d.eparchy) d.eparchy = 'مطرانية أسيوط للأقباط الكاثوليك';
+  if(!d.subtitle) d.subtitle = 'إعداد الرعايا في مطرانية أسيوط';
   d.admin = Object.assign({ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' }, d.admin||{});
   d.log = Array.isArray(d.log) ? d.log : [];
   d.snapshots = Array.isArray(d.snapshots) ? d.snapshots : [];
