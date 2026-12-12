@@ -1331,7 +1331,8 @@ function vLock(){
       '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>' +
       '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
       '<button class="btn primary block" data-act="lic-activate">فعّل</button>' +
-    '</div>' + licContactBlock();
+    '</div>' + licContactBlock() +
+    '<div style="text-align:center;margin-top:14px"><button class="mini" data-act="own-open">أنا صاحب البرنامج</button></div>';
 }
 
 /* ---------- تعبئة الرعية (لينك الكاهن) ---------- */
