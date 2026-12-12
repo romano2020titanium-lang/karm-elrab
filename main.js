@@ -172,10 +172,16 @@ function nodeForm(n, type, parentId, kind){
         '<div class="row">' +
           '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="logo">'+ico('upload',15)+' لوجو الكنيسة</button>' +
           '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="seal">'+ico('upload',15)+' ختم الكنيسة</button>' +
+          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="photo">'+ico('upload',15)+' صورة واجهة الكنيسة</button>' +
+          '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="gallery">'+ico('upload',15)+' صور الكنيسة (متعددة)</button>' +
         '</div>' +
         (n.logoImg || n.sealImg ? '<div class="church-imgs" style="margin-top:8px">' +
           (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو">' : '') +
           (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
+        (n.photoImg ? '<div style="margin-top:8px"><img src="'+n.photoImg+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '') +
+        ((n.gallery||[]).length ? '<div class="gal-grid">' + n.gallery.map(function(g,i){
+            return '<div class="gal-item"><img src="'+g+'" alt="صورة"><button type="button" class="mini danger" data-act="del-gallery" data-id="'+n.id+'" data-idx="'+i+'">✕</button></div>';
+          }).join('') + '</div>' : '') +
         '<input type="file" id="nodeImgFile" accept="image/*" hidden>') +
 
       '<div class="fsec">الأعداد</div>' +
@@ -560,7 +566,7 @@ function findOrMake(type, name, parentId){
   var n = { id:uid(), type:type, name:name, parentId:parentId||null, church:'', priest:'', phone:'', email:'', address:'',
     helpPriest:'', committee:blankCommittee(), stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
     svcList:blankSvcList(), needsList:[], sched:[], fin:blankFin(), note:'', lat:null, lng:null,
-    logoImg:'', sealImg:'', approvedAt:null, updatedAt:Date.now() };
+    logoImg:'', sealImg:'', photoImg:'', gallery:[], approvedAt:null, updatedAt:Date.now() };
   if(type === 'village') n.kind = 'قرية';
   S.nodes.push(n);
   return n;
@@ -1040,6 +1046,11 @@ document.addEventListener('click', function(ev){
   if(act === 'excel'){ exportExcel(); return; }
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
+  if(act === 'del-gallery'){
+    var gn = byId(el.getAttribute('data-id')), gi = Number(el.getAttribute('data-idx'));
+    if(gn && gn.gallery && gn.gallery[gi] != null){ gn.gallery.splice(gi,1); saveData(); render(); }
+    return;
+  }
   if(act === 'import-csv'){ document.getElementById('csvFile').click(); return; }
   if(act === 'download-template'){
     download('كرم-الرب-تمبلت-الاستيراد.xlsx', buildTemplateXlsx(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -1090,7 +1101,14 @@ document.addEventListener('click', function(ev){
   if(act === 'clear-report-logo'){ S.admin.reportLogo = ''; saveData(); render(); return; }
   if(act === 'pick-node-img'){
     var inp = document.getElementById('nodeImgFile');
-    if(inp){ inp.setAttribute('data-nid', id); inp.setAttribute('data-kind', el.getAttribute('data-kind')); inp.click(); }
+    var kk = el.getAttribute('data-kind');
+    if(inp){
+      inp.setAttribute('data-nid', id);
+      inp.setAttribute('data-kind', kk);
+      if(kk === 'gallery'){ inp.setAttribute('multiple','multiple'); } else { inp.removeAttribute('multiple'); }
+      inp.value = '';
+      inp.click();
+    }
     return;
   }
   if(act === 'set-tpl'){ S.reportTemplate = Number(el.getAttribute('data-n'))||1; saveData(); render(); return; }
@@ -1135,7 +1153,9 @@ document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
   if(ev.target && ev.target.id === 'reportLogoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'reportLogo');
-  if(ev.target && ev.target.id === 'nodeImgFile' && ev.target.files && ev.target.files[0]) nodeImage(ev.target);
+  if(ev.target && ev.target.id === 'nodeImgFile' && ev.target.files && ev.target.files[0]){
+    if(ev.target.getAttribute('data-kind') === 'gallery') nodeGallery(ev.target); else nodeImage(ev.target);
+  }
 });
 function nodeImage(input){
   var nid = input.getAttribute('data-nid'), kind = input.getAttribute('data-kind');
@@ -1151,13 +1171,48 @@ function nodeImage(input){
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     var data = cv.toDataURL('image/jpeg', 0.72);
-    if(kind === 'seal') node.sealImg = data; else node.logoImg = data;
+    if(kind === 'seal') node.sealImg = data;
+    else if(kind === 'photo') node.photoImg = data;
+    else if(kind === 'gallery'){
+      node.gallery = node.gallery || [];
+      if(node.gallery.length >= 12){ alert('الحد الأقصى ١٢ صورة للكنيسة.'); }
+      else node.gallery.push(data);
+    }
+    else node.logoImg = data;
     URL.revokeObjectURL(url);
     try{ saveData(); }catch(e){}
     render();
   };
   img.onerror = function(){ alert('مش قادر أقرأ الصورة دي.'); };
   img.src = url;
+}
+function nodeGallery(input){
+  var nid = input.getAttribute('data-nid');
+  var node = byId(nid); if(!node) return;
+  var files = Array.prototype.slice.call(input.files || []);
+  if(!files.length) return;
+  node.gallery = node.gallery || [];
+  var room = 12 - node.gallery.length;
+  if(room <= 0){ alert('الحد الأقصى ١٢ صورة للكنيسة.'); return; }
+  files = files.slice(0, room);
+  var done = 0;
+  files.forEach(function(file){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 900, w = img.width, h = img.height, k = Math.min(1, max/Math.max(w,h));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(w*k); cv.height = Math.round(h*k);
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      node.gallery.push(cv.toDataURL('image/jpeg', 0.7));
+      URL.revokeObjectURL(url);
+      done++;
+      if(done === files.length){ try{ saveData(); }catch(e){} render(); }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); done++; };
+    img.src = url;
+  });
 }
 function shrinkPhoto(file, kind){
   var img = new Image();
