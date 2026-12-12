@@ -519,11 +519,20 @@ function bindFilterInputs(){
     if(!el) return;
     el.addEventListener('input', function(){
       window.F[map[elId]] = el.value;
-      var scroll = window.scrollY;
-      render();
-      window.scrollTo(0, scroll);
-      var again = document.getElementById(elId);
-      if(again && again.focus) again.focus();
+      // حفظ مؤجل + رسم مرة واحدة بعد ما يوقف كتابة (مش مع كل حرف)
+      if(window.__fTimer) clearTimeout(window.__fTimer);
+      window.__fTimer = setTimeout(function(){
+        var act = document.activeElement;
+        var actId = act && act.id ? act.id : null;
+        var selStart = act && act.selectionStart !== undefined ? act.selectionStart : null;
+        var scroll = window.scrollY;
+        render();
+        window.scrollTo(0, scroll);
+        if(actId){
+          var again = document.getElementById(actId);
+          if(again && again.focus){ again.focus(); try{ if(selStart !== null) again.setSelectionRange(selStart, selStart); }catch(e){} }
+        }
+      }, 220);
     });
   });
   [['noPriest','noPriest'],['stale','stale'],['unapproved','unapproved']].forEach(function(pair){
