@@ -987,6 +987,9 @@ function vBackup(){
     '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
     '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. النسخة اليومية بتتحفظ لوحدها كل يوم وأنت مش محتاج تعمل حاجة.</div>' +
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" data-act="import-csv">'+ico('upload',18)+' استيراد من Excel / CSV</button></div>' +
+    '<div class="muted" style="margin-top:6px">من Excel: File ← Save as ← CSV UTF-8. لازم يكون فيه أعمدة: المنطقة، المركز، القرية (أو الحي)، الكنيسة، الراعي، الأعداد.</div>' +
+    '<input type="file" id="csvFile" accept=".csv,text/csv" hidden>' +
   '</div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>رجوع لنسخة قديمة</h2><span class="count">'+S.snapshots.length+'</span></div><div class="card">' +
