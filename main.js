@@ -881,6 +881,7 @@ document.addEventListener('submit', function(ev){
     S.admin.name = (fd.get('name')||'').trim();
     S.admin.title = (fd.get('title')||'').trim();
     S.admin.phone = (fd.get('phone')||'').trim();
+    S.admin.signName = (fd.get('signName')||'').trim() || 'الأب شربل سمير';
     saveData(); render(); alert('تم الحفظ.');
   }
 });
