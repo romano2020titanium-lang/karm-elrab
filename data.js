@@ -105,6 +105,8 @@ function loadData(){
 }
 function fix(d){
   d.nodes = (d.nodes||[]).map(function(n){
+    if(!n.gallery) n.gallery = [];
+    if(!n.photoImg) n.photoImg = '';
     n.stats = Object.assign(blankStats(), n.stats||{});
     n.statsPrev = Object.assign(blankStats(), n.statsPrev||{});
     n.services = Object.assign(blankServices(), n.services||{});
@@ -361,4 +363,4 @@ function parseLatLng(txt){
 }
 function mapsLink(n){
   return 'https://www.google.com/maps/search/?api=1&query=' + n.lat + ',' + n.lng;
-}
+    }
