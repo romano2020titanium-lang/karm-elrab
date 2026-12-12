@@ -1,4 +1,4 @@
-var CACHE = 'karm-elrab-v45';
+var CACHE = 'karm-elrab-v46';
 var ASSETS = ['./','index.html','app.html','styles.css','data.js','views.js','i18n.js','main.js','manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
@@ -30,12 +30,13 @@ self.addEventListener('fetch', function(e){
     }));
     return;
   }
-  e.respondWith(caches.match(e.request).then(function(hit){
-    if(hit) return hit;
-    return fetch(e.request).then(function(res){
+  e.respondWith(fetch(e.request).then(function(res){
+    if(res && res.ok){
       var copy = res.clone();
       caches.open(CACHE).then(function(c){ c.put(e.request, copy); }).catch(function(){});
-      return res;
-    });
+    }
+    return res;
+  }).catch(function(){
+    return caches.match(e.request);
   }));
 });
