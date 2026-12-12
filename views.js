@@ -201,7 +201,7 @@ function vHome(){
     '</section>';
 
   if(demoCount()){
-    html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة عشان تشوف الشكل. امسحها لما تبدأ.</div>' +
+    html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
       '<button data-act="clear-demo">امسح بيانات التجربة</button></div>';
   }
 
@@ -218,7 +218,7 @@ function vHome(){
     '<button class="btn primary" data-act="add" data-type="region" data-parent="">'+ico('plus',17)+' أضف منطقة</button>' +
     '<button class="btn" data-act="quick-add" data-type="region" data-parent="">قايمة أسماء</button></div></div>';
 
-  html += '<div class="sec"><div class="sec-head"><h2>على السريع</h2></div>' +
+  html += '<div class="sec"><div class="sec-head"><h2>اختصارات</h2></div>' +
     '<div class="grid2 btns">' +
     '<a class="btn" href="#/search">'+ico('search')+' بحث وفلاتر</a>' +
     '<a class="btn" href="#/stats">'+ico('chart')+' إحصائيات</a>' +
@@ -497,7 +497,7 @@ function vCompare(){
 
   html += '<div class="sec"><div class="sec-head"><h2>نصيب كل منطقة من الأفراد</h2><span class="count">'+rows.length+'</span></div>';
   if(!rows.length){
-    html += '<div class="card"><div class="empty">ضيف مناطق الأول عشان تشوف المقارنة.</div></div>';
+    html += '<div class="card"><div class="empty">أضف منطقة أولًا لعرض المقارنة.</div></div>';
   } else {
     html += '<div class="card">';
     rows.forEach(function(x){
@@ -525,7 +525,7 @@ function vCompare(){
 
   var warns = allWarnings();
   html += '<div class="sec"><div class="sec-head"><h2>أرقام محتاجة مراجعة</h2><span class="count">'+warns.length+'</span></div>';
-  if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام مستحيلة. تمام.</div></div>';
+  if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام غير متوافقة. كل الأرقام سليمة.</div></div>';
   else {
     html += '<div class="card">';
     warns.forEach(function(w){
@@ -549,7 +549,7 @@ function vStats(){
   html += '<div class="sec"><div class="sec-head"><h2>كل الأرقام</h2></div>'+statsGrid(t)+'</div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الأفراد في كل منطقة</h2></div><div class="card">';
-  if(!rows.length) html += '<div class="empty">ضيف مناطق الأول.</div>';
+  if(!rows.length) html += '<div class="empty">أضف منطقة أولًا.</div>';
   else {
     var totInd = rows.reduce(function(s,x){ return s + x.t.individuals; }, 0) || 1;
     html += '<div class="cmpdonuts">' + rows.slice().sort(function(a,b){ return b.t.individuals - a.t.individuals; }).map(function(x){
@@ -664,7 +664,7 @@ function vAlerts(){
   var stale = staleNodes(), unap = unapprovedNodes();
   var warns = allWarnings();
   var html = '<div class="sec"><div class="sec-head"><h2>تنبيهات الأرقام</h2><span class="count">'+warns.length+'</span></div>';
-  if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام مستحيلة. تمام.</div></div>';
+  if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام غير متوافقة. كل الأرقام سليمة.</div></div>';
   else warns.forEach(function(x){
     html += '<div class="card warncard"><div class="wc-head"><a href="#/n/'+x.n.id+'" class="wc-name">'+esc(x.n.name)+'</a>' +
       '<span class="muted">'+esc(nWord(x.n))+'</span></div>' +
@@ -1067,4 +1067,4 @@ function vGuide(){
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
-    }
+}
