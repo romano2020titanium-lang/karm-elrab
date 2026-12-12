@@ -562,3 +562,14 @@ html[data-theme="dark"] .loc-msg.bad{background:#311a19;color:#f0b7b3;border-col
   #fillPrint th{color:#1d2d25;background:#e8f0eb}
   #fillPrint tr{break-inside:avoid}
 }
+
+.annual-year{border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
+.annual-year summary{font-weight:700;cursor:pointer;margin-bottom:8px}
+.annual-year input{width:100%;box-sizing:border-box}
+.annual-table{width:100%;min-width:0;table-layout:fixed;margin:10px 0 16px}
+.annual-table caption{text-align:right;font-size:1em;font-weight:700;padding:6px 4px}
+.annual-table th{text-align:right;white-space:normal;overflow-wrap:anywhere}
+.annual-table th:first-child{width:75%}
+.annual-table td{text-align:center}
+.annual-table small{font-weight:normal;white-space:nowrap}
+@media print{.annual-table tr{break-inside:avoid}.annual-table caption{break-after:avoid}}
