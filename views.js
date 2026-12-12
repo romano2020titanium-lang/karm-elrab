@@ -242,7 +242,8 @@ function vHome(){
     '<a class="btn" href="#/report">'+ico('doc')+' تقرير رسمي</a>' +
     '</div></div>';
 
-  html += '<div class="home-ver">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>' +
+  var _apk = (typeof apkVer==='function') ? apkVer() : '';
+  html += '<div class="home-ver">إصدار الموقع '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+(_apk?' · إصدار التطبيق '+_apk:'')+'</div>' +
     '<div class="home-credit"><div>تم الإعداد بواسطة الأب شربل سمير</div><div style="font-size:12px;opacity:.85;margin-top:2px">كاهن قبطي كاثوليكي</div></div>';
   return html;
 }
@@ -1103,7 +1104,7 @@ function vAdmin(){
       '<label class="f"><span>نص التوقيع</span><input type="text" name="signName" value="'+esc(a.signName || 'الأب شربل سمير')+'" placeholder="الأب شربل سمير"></label>' +
       '<button class="btn primary block" type="submit">حفظ</button>' +
     '</form></div>' +
-    '<div class="card"><div class="kv"><span class="k">الإصدار</span><span class="v" id="verLine">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'—')+'</span></div></div>' +
+    '<div class="card"><div class="kv"><span class="k">إصدار الموقع</span><span class="v" id="verLine">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'—')+((typeof apkVer==='function'&&apkVer())?' · التطبيق '+apkVer():'')+'</span></div></div>' +
     '<div class="card"><div class="kv"><span class="k">الوضع الليلي</span><span class="v"><button class="mini" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'شغّل النهاري':'شغّل الليلي')+'</button></span></div>' +
     '<div class="kv"><span class="k">اسم المطرانية</span><span class="v"><button class="mini" data-act="rename-eparchy">تغيير</button></span></div>' +
     '<div class="kv"><span class="k">شكل التقرير</span><span class="v">'+({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[(Number(S.reportTemplate)||1)])+'</span></div>' +
@@ -1113,7 +1114,7 @@ function vAdmin(){
           ({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[i])+'</button>';
       }).join('') +
     '</div></div>' +
-    '<div class="footer-credit">Fr.charbel · الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>';
+    '<div class="footer-credit">Fr.charbel · إصدار الموقع '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>';
 }
 function adminBlock(){
   var a = S.admin || {};
@@ -1203,7 +1204,8 @@ function vMore(){
     '<div class="row"><button class="btn sm danger" data-act="reset-sheet">تصفير البرنامج</button></div></div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>عن التطبيق</h2></div><div class="card">' +
-    '<div class="kv"><span class="k">الإصدار</span><span class="v">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</span></div>' +
+    '<div class="kv"><span class="k">إصدار الموقع</span><span class="v">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</span></div>' +
+    '<div class="kv"><span class="k">إصدار التطبيق</span><span class="v">'+((typeof apkVer==='function'&&apkVer())?(apkVer()+' ✓'):'— (مفتوح في المتصفح)')+'</span></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit"><div>تم الإعداد بواسطة الأب شربل سمير</div><div style="font-size:12px;opacity:.85;margin-top:2px">كاهن قبطي كاثوليكي</div></div></div>';
