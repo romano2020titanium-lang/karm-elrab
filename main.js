@@ -56,11 +56,16 @@ function topbar(r){
 function render(){
   var r = route();
   var app = document.getElementById('app');
-  if(typeof licLocked === 'function' && licLocked()){
-    app.innerHTML = vLock();
-    document.getElementById('topbar').innerHTML = '<div class="ttl">'+APP_NAME+'</div>';
-    document.title = APP_NAME + ' — تفعيل';
-    return;
+  if(typeof licLocked === 'function' && licLocked() && typeof vLock === 'function'){
+    try{
+      var lockHtml = vLock();
+      if(lockHtml && lockHtml.length > 50){
+        app.innerHTML = lockHtml;
+        document.getElementById('topbar').innerHTML = '<div class="ttl">'+APP_NAME+'</div>';
+        document.title = APP_NAME + ' — تفعيل';
+        return;
+      }
+    }catch(e){ /* لو شاشة التفعيل وقعت، منمنعش التطبيق */ }
   }
   if(r.name === 'node') app.innerHTML = vNode(r.id);
   else if(r.name === 'search') app.innerHTML = vSearch();
@@ -1720,4 +1725,4 @@ function copyText(t){
     navigator.clipboard.writeText(t).then(function(){ alert('اتنسخ. الصقه في واتساب أو في صفحة الاكتيفيشن.'); },
       function(){ alert(t); });
   } else alert(t);
-}
+        }
