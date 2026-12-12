@@ -89,6 +89,13 @@ function render(){
     var on = (r.name === 'home' && t === 'home') || t === r.name || (r.name==='node' && t==='home');
     tabs[i].className = on ? 'on' : '';
   }
+  var uf = document.getElementById('undoFab');
+  if(uf){
+    var uc = (typeof undoCount === 'function') ? undoCount() : 0;
+    uf.hidden = uc <= 0;
+    uf.textContent = '↶ تراجع';
+    if(uc > 0) uf.setAttribute('title', 'رجوع عن: ' + undoLabel());
+  }
   window.scrollTo(0,0);
   document.title = APP_NAME + ' — ' + APP_SUB;
   bindFilterInputs();
@@ -468,6 +475,8 @@ function saveNodeForm(form){
   var type = form.getAttribute('data-type');
   var fd = new FormData(form);
   var isNew = !id;
+  var undoTxt = (isNew ? 'إضافة ' : 'تعديل ') + ((TYPES[type] && TYPES[type].label) || '') + ': ' + ((fd.get('name')||'').trim() || 'بدون اسم');
+  pushUndo(undoTxt);
   var n = id ? byId(id) : null;
   if(!n){
     n = { id:uid(), type:type, parentId:null, name:'', priest:'', phone:'', stats:blankStats(),
@@ -635,6 +644,7 @@ function importCSV(file){
   fr.readAsText(file, 'utf-8');
 }
 function importText(rawTxt){
+    pushUndo('استيراد ملف');
     var txt = String(rawTxt||'').replace(/^\uFEFF/,'');
     var lines = txt.split(/\r?\n/).filter(function(l){ return l.trim(); });
     if(lines.length < 2){ alert('الملف فاضي أو مفيهوش صفوف بيانات.'); return; }
@@ -924,6 +934,7 @@ document.addEventListener('click', function(ev){
     var existing = {};
     S.nodes.forEach(function(x){ if((x.parentId||null) === (qPid||null) && x.type === qType) existing[norm(x.name)] = true; });
     var added = 0, dup = 0;
+    pushUndo('إضافة ' + names.length + ' اسم');
     names.forEach(function(nm){
       var key = norm(nm);
       if(!key || existing[key]){ if(key) dup++; return; }
@@ -934,7 +945,8 @@ document.addEventListener('click', function(ev){
       if(qType === 'village') node.kind = qKind;
       S.nodes.push(node);
     });
-    if(!added){ closeSheet(); render(); alert('كل الأسماء دي موجودة قبل كده — مفيش جديد اتضاف.'); return; }
+    if(!added){ UNDO_STACK.pop(); closeSheet(); render(); alert('كل الأسماء دي موجودة قبل كده — مفيش جديد اتضاف.'); return; }
+    if(UNDO_STACK.length) UNDO_STACK[UNDO_STACK.length-1].label = 'إضافة ' + added + ' ' + TYPES[qType].plural + (dup ? ' (اتجاهل ' + dup + ' مكرر)' : '');
     logAdd(qPid||'', 'إضافة سريعة', 'أضاف '+added+' '+TYPES[qType].label+' بالاسم' + (dup ? ' (اتجاهل '+dup+' مكرر)' : ''));
     saveData(); closeSheet(); render();
     alert('اتضافوا: ' + added + (dup ? '\nاتجاهل: ' + dup + ' اسم مكرر كان موجود قبل كده.' : ''));
@@ -945,6 +957,7 @@ document.addEventListener('click', function(ev){
   if(act === 'do-move'){
     var nn = byId(id); var to = document.getElementById('moveTo');
     if(nn && to && to.value){
+      pushUndo('نقل ' + nn.name);
       nn.parentId = to.value; nn.updatedAt = Date.now();
       logAdd(nn.id, 'نقل', 'نقل '+nn.name+' تحت '+((byId(to.value)||{}).name||''));
       saveData(); closeSheet(); render();
@@ -956,6 +969,7 @@ document.addEventListener('click', function(ev){
     var count = descendants(id).length;
     var msg = 'تحذف «' + d.name + '»؟' + (count ? '\nومعاه ' + count + ' سجل تاني تحته.' : '');
     if(confirm(msg)){
+      pushUndo('حذف ' + d.name);
       var doomed = descendants(id).map(function(x){ return x.id; });
       logAdd('', 'حذف', 'حذف '+d.name + (count?(' و'+count+' سجل تحته'):''));
       S.nodes = S.nodes.filter(function(x){ return x.id !== id && doomed.indexOf(x.id) === -1; });
@@ -965,13 +979,14 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'fix-stats'){
     var fs2 = byId(id);
-    if(fs2){ fs2.stats.individuals = catSum(fs2.stats); fs2.updatedAt = Date.now();
+    if(fs2){ pushUndo('تصحيح أفراد ' + fs2.name); fs2.stats.individuals = catSum(fs2.stats); fs2.updatedAt = Date.now();
       logAdd(fs2.id,'تصحيح','ظبط الأفراد على مجموع الفئات ('+fs2.stats.individuals+')');
       saveData(); render(); }
     return;
   }
   if(act === 'approve'){
     var a = byId(id); if(!a) return;
+    pushUndo((a.approvedAt ? 'إلغاء اعتماد ' : 'اعتماد ') + a.name);
     if(a.approvedAt){ a.approvedAt = null; logAdd(a.id,'إلغاء اعتماد','ألغى اعتماد '+a.name); }
     else { a.approvedAt = Date.now(); logAdd(a.id,'اعتماد','اعتمد بيانات '+a.name); }
     saveData(); render(); return;
@@ -1024,6 +1039,7 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'clear-demo'){
     if(!confirm('هيتمسح كل السجلات اللي اتضافت للتجربة. متأكد؟')) return;
+    pushUndo('مسح بيانات التجربة');
     S.nodes = S.nodes.filter(function(x){ return !x.demo; });
     saveData(); render(); return;
   }
@@ -1164,6 +1180,7 @@ document.addEventListener('click', function(ev){
     }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
     return;
   }
+  if(act === 'undo'){ undoLast(); return; }
   if(act === 'restore'){
     var idx = Number(el.getAttribute('data-idx'));
     if(confirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
@@ -1725,4 +1742,25 @@ function copyText(t){
     navigator.clipboard.writeText(t).then(function(){ alert('اتنسخ. الصقه في واتساب أو في صفحة الاكتيفيشن.'); },
       function(){ alert(t); });
   } else alert(t);
-        }
+}
+
+/* ---------- تراجع (Undo) ---------- */
+var UNDO_MAX = 10;
+var UNDO_STACK = [];
+function pushUndo(label){
+  try{
+    UNDO_STACK.push({ label: label || 'حركة', at: Date.now(), nodes: JSON.parse(JSON.stringify(S.nodes)) });
+    while(UNDO_STACK.length > UNDO_MAX) UNDO_STACK.shift();
+  }catch(e){}
+}
+function undoCount(){ return UNDO_STACK.length; }
+function undoLabel(){ return UNDO_STACK.length ? UNDO_STACK[UNDO_STACK.length-1].label : ''; }
+function undoLast(){
+  if(!UNDO_STACK.length){ alert('مفيش حركة ممكن ترجعها.'); return; }
+  var last = UNDO_STACK.pop();
+  S.nodes = last.nodes;
+  S.updatedAt = Date.now();
+  logAdd('', 'تراجع', 'رجع عن: ' + (last.label || 'حركة'));
+  saveData(); render();
+  alert('رجعت آخر حركة: ' + (last.label || 'حركة'));
+                   }
