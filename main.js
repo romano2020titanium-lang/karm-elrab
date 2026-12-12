@@ -506,7 +506,11 @@ function shareBackup(){
     if(navigator.canShare && navigator.canShare({ files:[file] })){
       navigator.share({ files:[file], title:'نسخة كرم الرب', text:'نسخة احتياطية — ' + stamp() })
         .then(function(){ S.lastBackup = Date.now(); logAdd('','نسخة','حفظ نسخة في الدرايف'); saveData(); render(); })
-        .catch(function(){});
+        .catch(function(err){
+          if(err && err.name === 'AbortError') return;
+          alert('المشاركة ما اشتغلتش على المتصفح ده. هنزّل الملف على الجهاز بدل منها، وبعدها ارفعه على الدرايف.');
+          exportData();
+        });
       return;
     }
   }catch(e){}
