@@ -371,3 +371,9 @@ html[data-theme="dark"] .rotype{background:#1b2a36;color:#cfe3f2}
 html[data-theme="dark"] .churchblock{background:#16232e}
 .ttype{display:inline-block;font-size:10.5px;font-weight:700;color:#4b6076;background:rgba(15,43,70,.08);border-radius:6px;padding:1px 6px;vertical-align:middle;margin-inline-start:4px}
 html[data-theme="dark"] .ttype{color:#cfe3f2;background:rgba(255,255,255,.12)}
+
+/* ---------- الواجهة الخارجية: لوجو + تحية ---------- */
+.ep-logo{display:block;margin:2px auto 10px;max-width:120px;max-height:120px;width:auto;height:auto;border-radius:12px;background:rgba(255,255,255,.08);padding:6px}
+.ep-logo-sm{max-width:110px;max-height:110px;border-radius:10px;border:1px solid var(--line);padding:4px;background:#fff}
+.hero .greet{font-size:22px;line-height:1.35;margin:2px 0 4px}
+html[data-theme="dark"] .ep-logo-sm{background:#16232e}
