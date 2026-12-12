@@ -40,6 +40,7 @@ function hasFin(f){
 var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
 var STALE_DAYS = 180;
 
+function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
 function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
 function blankServices(){ var o={}; SVC_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
 function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
@@ -80,13 +81,13 @@ function newSeed(){
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
     updatedAt:now, reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' } };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' } };
 }
 
 function newEmpty(){
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[],
     lastBackup:null, updatedAt:Date.now(), reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' } };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' } };
 }
 var S = loadData();
 
