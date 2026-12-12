@@ -113,6 +113,10 @@ function fix(d){
     if(n.logoImg === undefined) n.logoImg = '';
     if(n.sealImg === undefined) n.sealImg = '';
     n.fin = Object.assign(blankFin(), n.fin||{});
+    if(!Array.isArray(n.sched)) n.sched = [];
+    n.sched = n.sched.filter(function(x){ return x && typeof x === 'object'; }).map(function(x){
+      return { id: x.id || uid(), day: (Number(x.day)||0), name: String(x.name||''), time: String(x.time||'') };
+    });
     FIN_INCOME.forEach(function(k){ n.fin.income[k[0]] = Number(n.fin.income[k[0]])||0; });
     FIN_EXPENSE.forEach(function(k){ n.fin.expenses[k[0]] = Number(n.fin.expenses[k[0]])||0; });
     FIN_DUES.forEach(function(k){ n.fin.dues[k[0]] = Number(n.fin.dues[k[0]])||0; });
