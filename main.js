@@ -90,11 +90,16 @@ function closeSheet(){
 }
 
 function svcRowEdit(x){
-  return '<div class="neededit svcedit" data-sid="'+(x.id||'')+'">' +
-    '<input type="text" class="sv-name" value="'+esc(x.name||'')+'" placeholder="مثلاً: مدارس الأحد">' +
+  var fixed = !!x.fixed;
+  return '<div class="neededit svcedit" data-sid="'+(x.id||'')+'" data-fixed="'+(fixed?1:0)+'">' +
+    '<input type="text" class="sv-name" value="'+esc(x.name||'')+'" placeholder="اسم الخدمة"'+(fixed?' readonly':'')+'>' +
     '<div class="ne-row">' +
-      '<input type="number" min="0" class="sv-count" value="'+(Number(x.count)||0)+'" placeholder="العدد">' +
-      '<button type="button" class="mini danger" data-act="sv-del">حذف</button>' +
+      '<input type="text" class="sv-leader" value="'+esc(x.leader||'')+'" placeholder="المسؤول">' +
+    '</div>' +
+    '<div class="ne-row">' +
+      '<input type="number" min="0" class="sv-served" value="'+(Number(x.served)||0)+'" placeholder="عدد المخدومين">' +
+      '<input type="number" min="0" class="sv-youth" value="'+(Number(x.youth)||0)+'" placeholder="عدد الشباب">' +
+      (fixed ? '' : '<button type="button" class="mini danger" data-act="sv-del">حذف</button>') +
     '</div></div>';
 }
 function needRowEdit(x){
@@ -134,9 +139,10 @@ function nodeForm(n, type, parentId){
         '<label class="f"><span>رقم تليفون الراعي</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
         '<label class="f"><span>إيميل الراعي</span><input type="email" name="email" value="'+esc(n.email||'')+'" dir="ltr" placeholder="name@example.com"></label>' +
       '</div>' +
+      '<div class="hint">أسماء لجنة الكنيسة</div>' +
       '<div class="grid2">' +
-        TEAM_KEYS.map(function(k){
-          return '<label class="f"><span>'+k[1]+'</span><input type="text" name="tm_'+k[0]+'" value="'+esc((n.team||{})[k[0]]||'')+'"></label>';
+        [0,1,2,3,4,5].map(function(i){
+          return '<label class="f"><span>عضو '+(i+1)+'</span><input type="text" name="cm_'+i+'" value="'+esc((n.committee||[])[i]||'')+'"></label>';
         }).join('') +
       '</div>';
     html += '<div class="hint">الأعداد الحالية</div><div class="grid3">' +
@@ -246,8 +252,7 @@ function saveNodeForm(form){
     n.priest = (fd.get('priest')||'').trim();
     n.phone = (fd.get('phone')||'').trim();
     n.email = (fd.get('email')||'').trim();
-    n.team = n.team || blankTeam();
-    TEAM_KEYS.forEach(function(k){ n.team[k[0]] = (fd.get('tm_'+k[0])||'').trim(); });
+    n.committee = [0,1,2,3,4,5].map(function(i){ return (fd.get('cm_'+i)||'').trim(); });
     STAT_KEYS.forEach(function(k){
       n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
       n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
@@ -269,7 +274,10 @@ function saveNodeForm(form){
       var nm = (svRows[j].querySelector('.sv-name').value||'').trim();
       if(!nm) continue;
       svList.push({ id: svRows[j].getAttribute('data-sid') || uid(), name: nm,
-        count: Number(svRows[j].querySelector('.sv-count').value)||0 });
+        leader: (svRows[j].querySelector('.sv-leader').value||'').trim(),
+        served: Number(svRows[j].querySelector('.sv-served').value)||0,
+        youth: Number(svRows[j].querySelector('.sv-youth').value)||0,
+        fixed: svRows[j].getAttribute('data-fixed') === '1' });
     }
     n.svcList = svList;
     var locRaw = (fd.get('loc')||'').trim();
@@ -306,28 +314,28 @@ function exportData(){
   alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
 }
 function tableRows(){
-  var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أمين مدارس الأحد','مسؤول إعدادي','مسؤول ثانوي','مسؤول شباب','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
+  var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
   var rows = [head];
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     var rt = totals(r.id);
-    rows.push([r.name,'','','','','','','','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
+    rows.push([r.name,'','','','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
     kids(r.id).forEach(function(c){
       var cs = c.stats;
-      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, c.email||'', (c.team||{}).committee||'', (c.team||{}).sunday||'', (c.team||{}).prep||'', (c.team||{}).secondary||'', (c.team||{}).youth||'', cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, c.statsPrev.individuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
+      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, c.email||'', (c.committee||[]).filter(function(x){return x&&x.trim();}).join(' — '), cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, c.statsPrev.individuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
       kids(c.id).forEach(function(v){
         var vs = v.stats;
-        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, v.email||'', (v.team||{}).committee||'', (v.team||{}).sunday||'', (v.team||{}).prep||'', (v.team||{}).secondary||'', (v.team||{}).youth||'', vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, v.email||'', (v.committee||[]).filter(function(x){return x&&x.trim();}).join(' — '), vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
       });
     });
   });
   rows.push([]);
   rows.push(['خدمات الرعية (أعداد داخل الرعيّة، مش زيادة على الأفراد)']);
-  rows.push(['المنطقة','المركز','القرية','الخدمة','العدد']);
+  rows.push(['المنطقة','المركز','القرية','الخدمة','المسؤول','عدد المخدومين','عدد الشباب']);
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     kids(r.id).forEach(function(c){
-      (c.svcList||[]).forEach(function(x){ rows.push([r.name, c.name, '', x.name, x.count]); });
+      (c.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, '', x.name, x.leader||'', x.served||0, x.youth||0]); });
       kids(c.id).forEach(function(v){
-        (v.svcList||[]).forEach(function(x){ rows.push([r.name, c.name, v.name, x.name, x.count]); });
+        (v.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, v.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
       });
     });
   });
@@ -508,7 +516,7 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'svc-add'){
     var sbox = document.getElementById('svcRows');
-    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', count:0 }); sbox.appendChild(t2.firstChild); }
+    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', leader:'', served:0, youth:0, fixed:false }); sbox.appendChild(t2.firstChild); }
     return;
   }
   if(act === 'svc-del'){
