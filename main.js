@@ -56,6 +56,12 @@ function topbar(r){
 function render(){
   var r = route();
   var app = document.getElementById('app');
+  if(typeof licLocked === 'function' && licLocked()){
+    app.innerHTML = vLock();
+    document.getElementById('topbar').innerHTML = '<div class="ttl">'+APP_NAME+'</div>';
+    document.title = APP_NAME + ' — تفعيل';
+    return;
+  }
   if(r.name === 'node') app.innerHTML = vNode(r.id);
   else if(r.name === 'search') app.innerHTML = vSearch();
   else if(r.name === 'stats') app.innerHTML = vStats();
@@ -1080,6 +1086,14 @@ document.addEventListener('click', function(ev){
   if(act === 'excel'){ exportExcel(); return; }
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
+  if(act === 'go-more'){ go('#/more'); return; }
+  if(act === 'copy-req'){ copyText(licRequestCode()); return; }
+  if(act === 'lic-activate'){
+    var ci = document.getElementById('licCode');
+    var cv = ci ? ci.value : '';
+    if(!cv || cv.trim().length < 10){ alert('الصق كود التفعيل الأول.'); return; }
+    activateLicense(cv); return;
+  }
   if(act === 'archive-year'){
     var curY = String(new Date().getFullYear());
     openSheet('<div class="grab"></div><div class="sheet-head"><h3>أرشفة السنة</h3><button data-act="close-sheet">✕</button></div>' +
@@ -1591,3 +1605,111 @@ function bindArchiveSelects(){
   if(a) a.addEventListener('change', upd);
   if(b) b.addEventListener('change', upd);
 }
+
+/* ---------- الترخيص: Activation 3 ---------- */
+var A3_PUB = 'BBFOAvu1hpWAI7FM-U4h02RpqxPp9va_4NNV2uZxlOi3qggWUjY3HLlc9DATTJW8s2BaiGspksXMIh7VWGpokek';
+var A3_APP = 'KR';
+var A3_TRIAL_DAYS = 3;
+var A3LIB = (function(){
+  var AB = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", EPOCH = Date.UTC(2020,0,1), DAY = 86400000;
+  function enc(b){ var o="",bits=0,v=0; for(var i=0;i<b.length;i++){ v=(v<<8)|b[i]; bits+=8; while(bits>=5){ o+=AB[(v>>>(bits-5))&31]; bits-=5; } v&=(1<<bits)-1; } if(bits) o+=AB[(v<<(5-bits))&31]; return o; }
+  function dec(s){
+    s=String(s).toUpperCase().replace(/[^0-9A-Z]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1");
+    var o=[],bits=0,v=0;
+    for(var i=0;i<s.length;i++){ var idx=AB.indexOf(s[i]); if(idx<0) return null; v=(v<<5)|idx; bits+=5; if(bits>=8){ o.push((v>>>(bits-8))&255); bits-=8; v&=(1<<bits)-1; } }
+    return new Uint8Array(o);
+  }
+  function grp(s,n){ var r=[]; for(var i=0;i<s.length;i+=n) r.push(s.substr(i,n)); return r.join('-'); }
+  function chk(app,dev){ var h=7; for(var i=0;i<(app+dev).length;i++){ var c=(app+dev)[i]; h=(h*31+AB.indexOf(c)+c.charCodeAt(0))%1024; } return AB[h>>5]+AB[h&31]; }
+  function b64u(b){ var s=''; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  function unb64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var raw=atob(s), o=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++) o[i]=raw.charCodeAt(i); return o; }
+  function ascii(s){ var o=new Uint8Array(s.length); for(var i=0;i<s.length;i++) o[i]=s.charCodeAt(i); return o; }
+  function cat(){ var n=0,i,j; for(i=0;i<arguments.length;i++) n+=arguments[i].length; var o=new Uint8Array(n),p=0; for(i=0;i<arguments.length;i++){ o.set(arguments[i],p); p+=arguments[i].length; } return o; }
+  var ECDSA={name:"ECDSA",namedCurve:"P-256"}, SIG={name:"ECDSA",hash:"SHA-256"};
+  function makeRequest(app,devBytes){ var d=enc(devBytes); return app+"-"+grp(d,4)+"-"+chk(app,d); }
+  function devOf(key){
+    var s=null;
+    try{ s=localStorage.getItem(key); }catch(e){}
+    var b=s?dec(s):null;
+    if(!b || b.length<10){ var a=new Uint8Array(10); crypto.getRandomValues(a); b=a; try{ localStorage.setItem(key, enc(a)); }catch(e){} }
+    return b.slice(0,10);
+  }
+  function expMs(days){ if(days===0xFFFF) return 0; var d=new Date(EPOCH+days*DAY); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()+1).getTime(); }
+  function pubKey(pub){ return crypto.subtle.importKey("raw", unb64u(pub), ECDSA, false, ["verify"]); }
+  function verifyActivation(code, app, pub, devBytes){
+    return new Promise(function(resolve){
+      try{
+        var s=String(code||'').trim();
+        if(!/^ACT-/i.test(s)){ resolve({ok:false,reason:"format"}); return; }
+        var b=dec(s.slice(4));
+        if(!b || b.length!==82){ resolve({ok:false,reason:"format"}); return; }
+        var p=b.slice(0,18), sig=b.slice(18);
+        if(p[0]!==1){ resolve({ok:false,reason:"format"}); return; }
+        var a=String.fromCharCode(p[1],p[2]);
+        if(a!==app){ resolve({ok:false,reason:"wrongapp",app:a}); return; }
+        pubKey(pub).then(function(k){
+          return crypto.subtle.verify(SIG, k, sig, cat(ascii("A3A"), p));
+        }).then(function(good){
+          if(!good){ resolve({ok:false,reason:"badsig"}); return; }
+          var dev=p.slice(3,13), same=dev.length===devBytes.length;
+          for(var i=0;i<dev.length && same;i++){ if(dev[i]!==devBytes[i]) same=false; }
+          if(!same){ resolve({ok:false,reason:"wrongdevice"}); return; }
+          var serial=(p[13]<<16)|(p[14]<<8)|p[15], days=(p[16]<<8)|p[17];
+          resolve({ok:true, serial:serial, exp:expMs(days), days:days});
+        }).catch(function(){ resolve({ok:false,reason:"crypto"}); });
+      }catch(e){ resolve({ok:false,reason:"format"}); }
+    });
+  }
+  return { enc:enc, dec:dec, makeRequest:makeRequest, devOf:devOf, expMs:expMs, verifyActivation:verifyActivation, b64u:b64u, unb64u:unb64u };
+})();
+function licRequestCode(){ return A3LIB.makeRequest(A3_APP, A3LIB.devOf('karm_a3dev')); }
+function licEnsure(){
+  if(!S.lic) S.lic = {};
+  if(!S.lic.trialStart){ S.lic.trialStart = Date.now(); saveData(); }
+}
+function licTrialDaysLeft(){
+  licEnsure();
+  var end = Number(S.lic.trialStart) + A3_TRIAL_DAYS*86400000;
+  var left = end - Date.now();
+  return left > 0 ? Math.ceil(left/86400000) : 0;
+}
+function licActive(){ return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now(); }
+function licLocked(){ return !licActive() && licTrialDaysLeft() <= 0; }
+function licStatusText(){
+  if(licActive()){
+    var exp = Number(S.lic.exp);
+    if(!exp) return 'مفعّل';
+    return 'مفعّل لحد ' + arDate(exp);
+  }
+  var d = licTrialDaysLeft();
+  return d > 0 ? ('تجربة — باقي ' + d + ' يوم') : 'مش مفعّل';
+}
+function activateLicense(code){
+  return A3LIB.verifyActivation(code, A3_APP, A3_PUB, A3LIB.devOf('karm_a3dev')).then(function(r){
+    if(!r.ok){
+      var msg = {
+        format: 'الكود مش مظبوط. اتأكد إنه متلصق كامل ويبدأ بـ ACT-.',
+        wrongapp: 'الكود ده لتطبيق تاني، مش لكرم الرب.',
+        badsig: 'الكود مش صالح (التوقيع غلط).',
+        wrongdevice: 'الكود ده لجهاز تاني. لازم يتعمل كود للجهاز ده بكود الطلب بتاعه.',
+        crypto: 'المتصفح مش بيدعم التحقق. جرّب Chrome أو Safari حديث.'
+      }[r.reason] || 'الكود مش صالح.';
+      alert(msg); return false;
+    }
+    S.lic = S.lic || {};
+    S.lic.act = String(code).trim().toUpperCase();
+    S.lic.exp = r.exp;   // 0 = مدى الحياة
+    S.lic.serial = r.serial;
+    if(r.exp === 0){ S.lic.exp = Date.UTC(2099,0,1); }
+    saveData(); render();
+    alert('تم التفعيل. شكرًا!');
+    return true;
+  });
+}
+
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ alert('اتنسخ. الصقه في واتساب أو في صفحة الاكتيفيشن.'); },
+      function(){ alert(t); });
+  } else alert(t);
+     }
