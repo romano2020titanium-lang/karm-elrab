@@ -1585,4 +1585,37 @@ function fillPrintHtml(place,d){
     section('الحسابات بالجنيه المصري',['البند','القيمة'],finance)+
     section('الاحتياجات والمشاريع',['الاحتياج','النوع'],(d.nd||[]).map(function(x){var t=NEED_TYPES.find(function(k){return k[0]===x.type;});return [x.text,t?t[1]:''];}))+
     (d.nt?'<section><h2>ملاحظات</h2><p>'+esc(d.nt)+'</p></section>':'')+'</article>';
-  }
+}
+
+function annualYearEditor(year,values,opened,fields){
+  return '<details class="annual-year" data-annual-year="'+esc(year)+'"'+(opened?' open':'')+'><summary>سنة '+esc(year)+'</summary><div class="grid2">'+fields.map(function(k){
+    return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" max="999999999" step="1" inputmode="numeric" name="an_'+year+'_'+k[0]+'" value="'+(annualValidNum(values[k[0]])?values[k[0]]:'')+'"></label>';
+  }).join('')+'</div></details>';
+}
+function annualEditor(n,census){
+  var y=annualYear(), rows=annualFixed(n.annual), fields=census?ANNUAL_CENSUS:ANNUAL_FIELDS;
+  var kind=census?'census':'sacraments';
+  if(!rows[y]) rows[y]={};
+  return '<div class="fsec">'+(census?'التعداد: بيانات سنوية إضافية':'الأسرار')+'</div><div class="hint">سيب الخانة فاضية لو العدد مش معروف. اكتب ٠ لو العدد صفر فعلًا.'+(census?'':' الإجمالي بيتحسب لو سجلت كل التفاصيل وسبت خانته فاضية.')+'</div><div id="annualRows-'+kind+'">'+Object.keys(rows).sort().reverse().map(function(k){return annualYearEditor(k,rows[k],k===y,fields);}).join('')+'</div><div class="grid2"><label class="f"><span>أضف سنة</span><input id="annualNewYear-'+kind+'" type="number" min="1900" max="'+(Number(y)+1)+'" inputmode="numeric" placeholder="'+(Number(y)-1)+'"></label><button type="button" class="btn sm" data-kind="'+kind+'" data-act="annual-add-year">أضف السنة</button></div>';
+}
+function readAnnualForm(form,fd){
+  var out={};
+  var groups=[['bap','bap0','bap1','bap8'],['mar','marCC','marCO']];
+  var years=Array.from(new Set(Array.from(form.querySelectorAll('[data-annual-year]'),function(el){return el.dataset.annualYear;})));
+  years.forEach(function(y){
+    var row={};
+    if(!annualValidYear(y)) return;
+    ANNUAL_ALL.forEach(function(k){
+      var value=fd.get('an_'+y+'_'+k[0]);
+      if(value!==null&&value!==''&&annualValidNum(Number(value))) row[k[0]]=Number(value);
+    });
+    groups.forEach(function(g){
+      if(!annualValidNum(row[g[0]])) return;
+      var kids=g.slice(1).filter(function(k){return annualValidNum(row[k]);});
+      var subtotal=kids.reduce(function(a,k){return a+row[k];},0);
+      if(subtotal>row[g[0]]||(kids.length===g.length-1&&subtotal!==row[g[0]])) throw new Error('إجمالي '+(g[0]==='bap'?'المعموديات':'الزيجات')+' لسنة '+y+' مش مطابق للتفاصيل. راجع الأعداد قبل الحفظ.');
+    });
+    if(Object.keys(row).length) out[y]=row;
+  });
+  return out;
+      }
