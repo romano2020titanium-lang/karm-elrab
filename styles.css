@@ -411,3 +411,6 @@ html[data-theme="dark"] .ep-logo-sm{background:#16232e}
 .ch-sec{margin:14px 0 6px;font-size:12px;font-weight:800;color:#0f2b46;border-bottom:1px solid var(--line);padding-bottom:4px}
 html[data-theme="dark"] .ch-sec{color:#ffe9a8}
 .eparchy-line{font-size:13.5px;font-weight:700;color:#ffe9a8;margin:2px 0 8px}
+.church-imgs{display:flex;gap:10px;margin:8px 0}
+.ch-img{max-width:84px;max-height:84px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:3px;object-fit:contain}
+.ch-img.seal{border-radius:50%}
