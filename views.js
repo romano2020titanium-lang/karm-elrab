@@ -230,6 +230,9 @@ function vNode(id){
       '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
       '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
       '<div class="kv"><span class="k">إيميل الراعي</span><span class="v" dir="ltr">'+esc(n.email || '—')+'</span></div>' +
+      ((n.committee||[]).filter(function(x){return x && x.trim();}).length
+        ? '<div class="kv"><span class="k">لجنة الكنيسة</span><span class="v">'+esc((n.committee||[]).filter(function(x){return x && x.trim();}).join(' — '))+'</span></div>'
+        : '') +
       '<div class="row" style="margin-top:10px">' +
         (n.phone ? '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
                    '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a>' : '') +
@@ -262,10 +265,13 @@ function vNode(id){
 
   if(n.type !== 'region'){
     var sv = n.svcList || [];
-    html += '<div class="sec"><div class="sec-head"><h2>خدمات الرعية (بأعداد)</h2><span class="count">'+sv.length+'</span></div><div class="card">' +
-      '<div class="muted" style="margin-bottom:8px">كل خدمة عددها من <b>داخل</b> الرعيّة — مش زيادة على الأفراد ولا على إجمالي الكنيسة.</div>' +
+    html += '<div class="sec"><div class="sec-head"><h2>الخدمات والمسؤولون</h2><span class="count">'+sv.length+' خدمة</span></div><div class="card">' +
+      '<div class="muted" style="margin-bottom:8px">عدد المخدومين وعدد الشباب <b>جوّه</b> الرعيّة — مش زيادة على الأفراد ولا على إجمالي الكنيسة.</div>' +
       (sv.length
-        ? sv.map(function(x){ return '<div class="kv"><span class="k">'+esc(x.name)+'</span><span class="v">'+fmt(x.count)+'</span></div>'; }).join('')
+        ? '<table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+          sv.map(function(x){
+            return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.served)+'</td><td>'+fmt(x.youth)+'</td></tr>';
+          }).join('') + '</table>'
         : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
       '</div></div>';
   }
@@ -543,19 +549,34 @@ function vReport(){
     html += '</table>';
     var svcRows = [];
     kids(r.id).forEach(function(c){
-      (c.svcList||[]).forEach(function(x){ svcRows.push([c.name, x.name, x.count]); });
+      (c.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
       kids(c.id).forEach(function(v){
-        (v.svcList||[]).forEach(function(x){ svcRows.push([c.name+' › '+v.name, x.name, x.count]); });
+        (v.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name+' › '+v.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
       });
     });
+    var cmRows = [];
+    kids(r.id).forEach(function(c){
+      var names = (c.committee||[]).filter(function(x){ return x && x.trim(); });
+      if(names.length) cmRows.push([c.name, names.join(' — ')]);
+      kids(c.id).forEach(function(v){
+        var vn = (v.committee||[]).filter(function(x){ return x && x.trim(); });
+        if(vn.length) cmRows.push([c.name+' › '+v.name, vn.join(' — ')]);
+      });
+    });
+    if(cmRows.length){
+      html += '<div class="svchead">لجان الكنائس في '+esc(r.name)+'</div>';
+      html += '<table><tr><th>المكان</th><th>أعضاء اللجنة</th></tr>' +
+        cmRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join('') +
+        '</table>';
+    }
     if(svcRows.length){
       html += '<div class="svchead">خدمات الرعية في '+esc(r.name)+' (أعداد داخل الرعيّة)</div>';
-      html += '<table><tr><th>المكان</th><th>الخدمة</th><th>العدد</th></tr>' +
-        svcRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+fmt(x[2])+'</td></tr>'; }).join('') +
+      html += '<table><tr><th>المكان</th><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+        svcRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+fmt(x[3])+'</td><td>'+fmt(x[4])+'</td></tr>'; }).join('') +
         '</table>';
     }
   });
-  html += '<div class="repfoot">* الشمامسة وخدمات الرعية أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
+  html += '<div class="repfoot">* الشمامسة وأعداد المخدومين والشباب في الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
   html += '<div class="signrow"><div class="sign">توقيع المسؤول</div><div class="sign">ختم المطرانية</div></div>';
   html += '<div class="footer-credit">Fr.charbel</div></div>';
   return html;
