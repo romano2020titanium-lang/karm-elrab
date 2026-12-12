@@ -990,6 +990,7 @@ function vAdmin(){
       '<label class="f"><span>نص التوقيع</span><input type="text" name="signName" value="'+esc(a.signName || 'الأب شربل سمير')+'" placeholder="الأب شربل سمير"></label>' +
       '<button class="btn primary block" type="submit">حفظ</button>' +
     '</form></div>' +
+    '<div class="card"><div class="kv"><span class="k">الإصدار</span><span class="v" id="verLine">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'—')+'</span></div></div>' +
     '<div class="card"><div class="kv"><span class="k">الوضع الليلي</span><span class="v"><button class="mini" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'شغّل النهاري':'شغّل الليلي')+'</button></span></div>' +
     '<div class="kv"><span class="k">اسم المطرانية</span><span class="v"><button class="mini" data-act="rename-eparchy">تغيير</button></span></div>' +
     '<div class="kv"><span class="k">شكل التقرير</span><span class="v">'+({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[(Number(S.reportTemplate)||1)])+'</span></div>' +
@@ -999,7 +1000,7 @@ function vAdmin(){
           ({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[i])+'</button>';
       }).join('') +
     '</div></div>' +
-    '<div class="footer-credit">Fr.charbel</div>';
+    '<div class="footer-credit">Fr.charbel · الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>';
 }
 function adminBlock(){
   var a = S.admin || {};
