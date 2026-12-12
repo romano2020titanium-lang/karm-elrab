@@ -120,17 +120,23 @@ function treeRow(n, depth){
   var t = totals(n.id);
   var ch = kids(n.id);
   var childType = n.type === 'region' ? 'center' : (n.type === 'center' ? 'village' : null);
-  var open = (n.type === 'region') ? (window.EXP[n.id] !== false) : !!window.EXP[n.id];
+  var open = (n.type === 'village') ? false : (window.EXP[n.id] !== false);
   var hasKids = ch.length > 0;
   var pad = depth * 16;
   var col = regionHex(n);
+  var sub = '';
+  if(n.type === 'region'){
+    sub = '<div class="tnums"><b>'+fmt(t.families)+'</b> أسرة · <b>'+fmt(t.individuals)+'</b> فرد · '+t.centers+' مركز · '+t.villages+' قرية</div>';
+  } else if(n.type === 'center'){
+    sub = '<div class="tch2">'+(n.church ? esc(n.church)+' • ' : '')+t.villages+' قرية</div>';
+  } else {
+    sub = '<div class="tch2">'+esc(n.church || '')+'</div>';
+  }
   var html = '<div class="trow" style="margin-right:'+pad+'px;border-right:4px solid '+col+';background:'+depthTint(n)+'">' +
     '<button class="tchev'+(open?' open':'')+'" data-act="toggle" data-id="'+n.id+'" style="color:'+col+'">' + (hasKids ? (open?'▾':'▸') : '·') + '</button>' +
     '<a class="tmain" href="#/n/'+n.id+'">' +
       '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+'</div>' +
-      (n.church ? '<div class="tch">'+esc(n.church)+'</div>' : '') +
-      '<div class="tnums"><b>'+fmt(t.families)+'</b> أسرة · <b>'+fmt(t.individuals)+'</b> فرد' +
-        (childType ? ' · '+(n.type==='region' ? t.centers+' مركز' : t.villages+' قرية') : '') + '</div>' +
+      sub +
     '</a>' +
     (n.demo ? '<span class="chip demo">مثال</span>' : '') +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
@@ -218,14 +224,17 @@ function vNode(id){
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
-  if(n.priest || n.phone || n.church){
+  if(n.type !== 'region' && (n.priest || n.phone || n.church || n.email)){
     html += '<div class="sec"><div class="card">' +
-      '<div class="kv"><span class="k">الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
-      '<div class="kv"><span class="k">الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
-      (n.phone ? '<div class="kv"><span class="k">التليفون</span><span class="v" dir="ltr">'+esc(n.phone)+'</span></div>' +
-        '<div class="row" style="margin-top:10px">' +
-        '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
-        '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a></div>' : '') +
+      '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
+      '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
+      '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
+      '<div class="kv"><span class="k">إيميل الراعي</span><span class="v" dir="ltr">'+esc(n.email || '—')+'</span></div>' +
+      '<div class="row" style="margin-top:10px">' +
+        (n.phone ? '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
+                   '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a>' : '') +
+        (n.email ? '<a class="btn sm" href="mailto:'+esc(n.email)+'">'+ico('doc',17)+' إيميل</a>' : '') +
+      '</div>' +
       '</div></div>';
   }
 
@@ -243,7 +252,7 @@ function vNode(id){
   }
 
   var hasSvc = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
-  html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">';
+  if(n.type !== 'region') html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">';
   if(!hasSvc) html += '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>';
   else SVC_KEYS.forEach(function(k){
     var v = (n.services[k[0]]||'').trim(); if(!v) return;
@@ -268,7 +277,7 @@ function vNode(id){
   else n.needsList.forEach(function(x){ html += needRow(n, x, true); });
   html += '</div></div>';
 
-  html += '<div class="sec"><div class="card">' +
+  if(n.type !== 'region') html += '<div class="sec"><div class="card">' +
     '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
     '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
     (n.lat !== null && n.lat !== undefined && n.lat !== ''
