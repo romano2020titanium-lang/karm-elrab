@@ -1,5 +1,5 @@
-var CACHE = 'karm-elrab-v43';
-var ASSETS = ['./','index.html','styles.css','data.js','views.js','i18n.js','main.js','manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
+var CACHE = 'karm-elrab-v44';
+var ASSETS = ['./','index.html','app.html','styles.css','data.js','views.js','i18n.js','main.js','manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
     return Promise.all(ASSETS.map(function(u){
@@ -20,9 +20,14 @@ self.addEventListener('fetch', function(e){
   if(isDoc){
     e.respondWith(fetch(e.request).then(function(res){
       var copy = res.clone();
-      caches.open(CACHE).then(function(c){ c.put('index.html', copy); }).catch(function(){});
+      var req = e.request;
+      caches.open(CACHE).then(function(c){ c.put(req, copy); }).catch(function(){});
       return res;
-    }).catch(function(){ return caches.match('index.html'); }));
+    }).catch(function(){
+      return caches.match(e.request).then(function(hit){
+        return hit || caches.match('index.html');
+      });
+    }));
     return;
   }
   e.respondWith(caches.match(e.request).then(function(hit){
