@@ -1230,30 +1230,46 @@ document.addEventListener('click', async function(ev){
   if(act === 'fill-link'){ fillCreateLink(el.getAttribute('data-id'), Number(el.getAttribute('data-days'))||FILL_DAYS_DEFAULT); return; }
   if(act === 'fill-links-all'){ fillAllLinks(); return; }
   if(act === 'fill-save'){
-    var ts0 = el.getAttribute('data-tk');
-    fillSaveDraft(ts0, fillCollectForm());
-    alert('اتحفظت على جهازك. تقدر ترجع تكمل بعدين من نفس اللينك.');
+    var tkv0 = el.getAttribute('data-tk') || '';
+    var pay0 = fillReadPayload(tkv0);
+    if(!pay0){ alert('اللينك مش مظبوط.'); return; }
+    var okSave = fillSaveDraft(pay0.v, fillCollectForm());
+    fillSetMsg(okSave ? 'اتحفظ على جهازك. تقدر تقفل وترجع تكمل من نفس اللينك.' : 'المساحة على جهازك مليت — نزّل نسخة من البيانات.', okSave ? '' : 'err');
     return;
   }
   if(act === 'fill-submit'){
     var tkv = el.getAttribute('data-tk') || '';
-    var parts = tkv.split('|');
-    var pay = fillReadPayload(parts[0]);
+    var pay = fillReadPayload(tkv);
     if(!pay){ alert('اللينك مش مظبوط.'); return; }
-    fillSubmit(parts[1] || pay.tk, pay);
+    fillSubmit(pay.v, pay);
     return;
   }
-  if(act === 'fill-download'){
-    var tkv2 = el.getAttribute('data-tk') || '';
-    var parts2 = tkv2.split('|');
-    var pay2 = fillReadPayload(parts2[0]);
-    if(!pay2){ alert('اللينك مش مظبوط.'); return; }
-    fillDownload(parts2[1] || pay2.tk, pay2);
+  if(act === 'fill-addmon'){
+    var box = document.getElementById('fillMon');
+    if(box){
+      var d = document.createElement('div');
+      d.className = 'frow';
+      d.innerHTML = '<input class="f-mn" placeholder="اسم الرهبنة"><button class="btn sm ghost" data-act="fill-delmon" type="button">حذف</button>';
+      box.appendChild(d);
+    }
     return;
   }
-  if(act === 'inbox-read'){ inboxReadCode(); return; }
-  if(act === 'inbox-apply'){ inboxApply(el.getAttribute('data-key')); return; }
-  if(act === 'inbox-reject'){ inboxReject(el.getAttribute('data-key')); return; }
+  if(act === 'fill-delmon'){
+    var rw = el.closest ? el.closest('.frow') : null;
+    if(rw && rw.parentNode) rw.parentNode.removeChild(rw);
+    return;
+  }
+  if(act === 'fill-copy'){
+    var ce = document.getElementById('fillCode');
+    if(ce){ ce.focus(); ce.select(); copyText(ce.value); }
+    return;
+  }
+  if(act === 'inbox-fetch'){ inboxFetch(); return; }
+  if(act === 'inbox-apply'){ inboxApply(Number(el.getAttribute('data-row'))); return; }
+  if(act === 'inbox-reject'){ inboxReject(Number(el.getAttribute('data-row'))); return; }
+  if(act === 'links-refresh'){ linksRefresh(); return; }
+  if(act === 'link-copy'){ var ln = el.getAttribute('data-link') || ''; if(ln) copyText(ln); return; }
+  if(act === 'link-new'){ fillCreateLink(el.getAttribute('data-id'), FILL_DAYS_DEFAULT); return; }
   if(act === 'undo'){ undoLast(); return; }
   if(act === 'reset-sheet'){ resetSheet(); return; }
   if(act === 'save-reset-pass'){ saveResetPass(); return; }
@@ -1938,8 +1954,10 @@ window.alert = function(m){ try{ uiAlert(m); }catch(e){} };
 window.confirm = function(){ return false; };   /* أي نداء قديم لـconfirm يتلغي بأمان */
 
 /* ---------- لينكات تعبئة الرعايا ---------- */
+/* ===== تدفق اللينكات بدون أكواد — Apps Script Web App ===== */
+var FILL_API = 'https://script.google.com/macros/s/AKfycbwHWxDkyYzMyo4DBvjE2UiiH2es9jkuw9Jmy0P9YCA6ixK6h-EQwZQbrvxtD2HR4sKa/exec';
 var FILL_DAYS_DEFAULT = 10;
-var FILL_GRACE_DAYS = 2;
+var FILL_GRACE_HOURS = 12;
 function enc64(s){
   var b = new TextEncoder().encode(s), o = '';
   for(var i=0;i<b.length;i++) o += String.fromCharCode(b[i]);
@@ -1952,70 +1970,73 @@ function dec64(s){
   for(var i=0;i<raw.length;i++) u[i] = raw.charCodeAt(i);
   return new TextDecoder().decode(u);
 }
+function fillApi(params){
+  if(typeof fetch !== 'function') return Promise.reject(new Error('no-fetch'));
+  return fetch(FILL_API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(params) })
+    .then(function(r){ return r.json(); });
+}
+function fillNames(n){
+  var c = n && n.parentId ? byId(n.parentId) : null;
+  var r = c && c.parentId ? byId(c.parentId) : null;
+  return { center: c ? c.name : '', region: r ? r.name : '' };
+}
 function fillPayload(n, days){
-  return { v:1, id:n.id, nm:n.name, tp:n.type, kd:n.kind||'', ch:n.church||'', pr:n.priest||'', ph:n.phone||'',
-    em:n.email||'', ad:n.address||'', hp:n.helpPriest||'', cm:(n.committee||[]).filter(function(x){return x;}),
-    st:n.stats||{}, sl:(n.svcList||[]).filter(function(x){return x && x.name;}), sc:n.sched||[],
-    fn:n.fin||{}, nd:(n.needsList||[]).filter(function(x){return x && x.text;}), nt:n.note||'',
-    tk:uid(), ex: Date.now() + (Number(days)||FILL_DAYS_DEFAULT)*86400000 };
+  var nm = fillNames(n);
+  return { v:n.id, name:n.name, center:nm.center, region:nm.region, tp:n.type, kd:n.kind||'',
+    ex: Date.now() + (Number(days)||FILL_DAYS_DEFAULT)*86400000 };
 }
 function fillLink(n, days){
   var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
   return base + '#/fill/' + enc64(JSON.stringify(fillPayload(n, days)));
 }
+function fillRec(n, days){
+  S.links = S.links || [];
+  var pay = fillPayload(n, days);
+  var rec = S.links.filter(function(x){ return x.id === n.id; })[0];
+  if(!rec){ rec = { id:n.id, name:n.name, at:Date.now(), exp:pay.ex, sentAt:0, replied:0, st:'' }; S.links.push(rec); }
+  else { rec.at = Date.now(); rec.exp = pay.ex; rec.st = ''; }
+  return rec;
+}
 function fillCreateLink(id, days){
   var n = byId(id); if(!n) return;
+  var rec = fillRec(n, days);
   var link = fillLink(n, days);
-  S.links = S.links || [];
-  var rec = S.links.filter(function(x){ return x.id === id; })[0];
-  var payload = JSON.parse(dec64(link.split('#/fill/')[1]));
-  if(!rec){ rec = { id:id, name:n.name, tok:payload.tk, at:Date.now(), exp:payload.ex, sentAt:0, replied:0 }; S.links.push(rec); }
-  else { rec.tok = payload.tk; rec.at = Date.now(); rec.exp = payload.ex; rec.replied = 0; }
-  saveData();
   copyText(link);
-  alert('اتعمل لينك تعبئة لـ«' + n.name + '» صالح ' + (days||FILL_DAYS_DEFAULT) + ' يوم.\nاتنسخ — ابعته للكاهن على واتساب.');
-  if(rec) { rec.sentAt = Date.now(); saveData(); }
+  rec.sentAt = Date.now();
+  saveData();
+  alert('اتعمل لينك تعبئة لـ«' + n.name + '» صالح ' + (days||FILL_DAYS_DEFAULT) + ' يوم، واتنسخ. ابعته للكاهن على واتساب.');
   render();
 }
 function fillAllLinks(){
   var nodes = S.nodes.filter(function(n){ return n.type !== 'region'; });
   if(!nodes.length){ alert('مفيش قرى أو مراكز لسه.'); return; }
-  S.links = S.links || [];
-  var lines = nodes.map(function(n){
-    var link = fillLink(n, FILL_DAYS_DEFAULT);
-    var payload = JSON.parse(dec64(link.split('#/fill/')[1]));
-    var rec = S.links.filter(function(x){ return x.id === n.id; })[0];
-    if(!rec){ rec = { id:n.id, name:n.name, tok:payload.tk, at:Date.now(), exp:payload.ex, sentAt:0, replied:0 }; S.links.push(rec); }
-    else { rec.tok = payload.tk; rec.at = Date.now(); rec.exp = payload.ex; rec.replied = 0; }
-    return n.name + ': ' + link;
-  });
+  var lines = nodes.map(function(n){ fillRec(n, FILL_DAYS_DEFAULT); return n.name + ': ' + fillLink(n, FILL_DAYS_DEFAULT); });
   saveData();
   copyText(lines.join('\n'));
-  alert('اتعمل ' + nodes.length + ' لينك (صالحين ' + FILL_DAYS_DEFAULT + ' يوم) واتنسخوا كلهم — الصقهم في واتساب.');
+  alert('اتعمل ' + nodes.length + ' لينك صالحين ' + FILL_DAYS_DEFAULT + ' يوم واتنسخوا كلهم.');
   render();
 }
 function fillReadPayload(b64){
   try{
     var o = JSON.parse(dec64(b64));
-    if(!o || !o.id) return null;
+    if(!o || !o.v) return null;
     return o;
   }catch(e){ return null; }
 }
 function fillExpired(o){
   if(!o || !o.ex) return false;
   var now = Date.now();
-  var grace = FILL_GRACE_DAYS * 86400000;
-  // لو تاريخ الانتهاء بعيد جدًا عن ساعة الجهاز، نعتبر ساعة الجهاز مش مضبوطة ونتسامح
   if(o.ex - now > 400 * 86400000) return false;
-  return now > (o.ex + grace);
+  return now > (o.ex + FILL_GRACE_HOURS * 3600000);
 }
-function fillDraftKey(tk){ return 'karm_fill_' + tk; }
-function fillLoadDraft(tk){
-  try{ return JSON.parse(localStorage.getItem(fillDraftKey(tk)) || 'null') || {}; }catch(e){ return {}; }
+function fillDraftKey(vid){ return 'karm_fill_' + vid; }
+function fillLoadDraft(vid){
+  try{ return JSON.parse(localStorage.getItem(fillDraftKey(vid)) || 'null') || {}; }catch(e){ return {}; }
 }
-function fillSaveDraft(tk, data){
-  try{ localStorage.setItem(fillDraftKey(tk), JSON.stringify(data)); }catch(e){}
+function fillSaveDraft(vid, data){
+  try{ localStorage.setItem(fillDraftKey(vid), JSON.stringify(data)); return true; }catch(e){ return false; }
 }
+function fillDraftClear(vid){ try{ localStorage.removeItem(fillDraftKey(vid)); }catch(e){} }
 function fillCollectForm(){
   function val(id){ var e = document.getElementById(id); return e ? e.value : ''; }
   function num(id){ var v = Number(val(id)); return isFinite(v) ? v : 0; }
@@ -2040,70 +2061,160 @@ function fillCollectForm(){
     if(!t) return;
     needs.push({ id: row.getAttribute('data-id')||uid(), text: t, type:'other', status:'open' });
   });
+  var mon = [];
+  document.querySelectorAll('#fillMon .frow').forEach(function(row){
+    var t = (row.querySelector('.f-mn').value||'').trim();
+    if(t) mon.push(t);
+  });
+  var cons = String(val('fConsecrated')||'').split('\n').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
   return {
+    who: val('fWho').trim(),
     ch: val('fChurch').trim(), pr: val('fPriest').trim(), ph: val('fPhone').trim(), em: val('fEmail').trim(),
     ad: val('fAddress').trim(), nt: val('fNote').trim(),
+    monasteries: mon, consecrated: cons,
     st: { families:num('fFamilies'), individuals:num('fIndividuals'), men:num('fMen'), women:num('fWomen'),
           children:num('fChildren'), youth:num('fYouth'), deacons:num('fDeacons') },
     sl: svc, sc: sched, nd: needs,
     fn: { income:{donations:num('fiDonations'), tithes:num('fiTithes')}, expenses:{utilities:num('feUtilities'), maintenance:num('feMaintenance')}, balance:num('fBalance'), budget:num('fBudget'), year: val('fFinYear').trim() }
   };
 }
-function fillSubmit(tk, payload){
-  var data = fillCollectForm();
-  fillSaveDraft(tk, data);
-  var code = 'KARM-' + enc64(JSON.stringify({ v:1, id: payload.id, nm: payload.nm, tk: tk, at: Date.now(), d: data }));
-  copyText(code);
-  alert('جاهز! الكود اتنسخ — ابعته لأبونا على واتساب.\n(كمان تقدر تنزّله كملف من الزرار اللي تحت.)');
-  return code;
+function fillSetMsg(txt, kind){
+  var el = document.getElementById('fillMsg');
+  if(!el) return;
+  el.className = 'card' + (kind === 'err' ? ' danger' : '');
+  el.innerHTML = '<div style="font-weight:700;margin-bottom:4px">' + (kind === 'err' ? 'مش تم' : 'تم') + '</div><div class="muted">' + esc(txt) + '</div>';
+  el.style.display = 'block';
 }
-function fillDownload(tk, payload){
+function fillWaHref(txt){
+  var ph = String((S.admin && S.admin.phone) || '').replace(/[^0-9]/g,'');
+  var base = ph ? ('https://wa.me/' + ph) : 'https://wa.me/';
+  return base + '?text=' + encodeURIComponent(txt);
+}
+function fillMakeCode(vid, nm, data){
+  return 'KARM-' + enc64(JSON.stringify({ v:1, id:vid, nm:nm, at:Date.now(), d:data }));
+}
+function fillSubmit(vid, payload){
   var data = fillCollectForm();
-  var body = JSON.stringify({ v:1, id: payload.id, nm: payload.nm, tk: tk, at: Date.now(), d: data }, null, 2);
-  download('karm-fill-' + (payload.nm||'village') + '.json', body, 'application/json');
+  var saved = fillSaveDraft(vid, data);
+  if(!data.who){ fillSetMsg('اكتب اسمك في أول خانة قبل الإرسال.', 'err'); return; }
+  var code = fillMakeCode(vid, payload.name || '', data);
+  if(S.autoLink){
+    fillSetMsg('بنبعت لأبونا…');
+    fillApi({ a:'submit', d: enc64(JSON.stringify(payload)), n: data, who: data.who })
+      .then(function(r){
+        if(r && r.ok){ fillDraftClear(vid); markReplied(vid); fillSetMsg('وصلت لأبونا على طول. هيراجعها ويعتمدها.'); hideBtns(); }
+        else if(r && r.err === 'expired'){ fillSetMsg('اللينك ده خلص. اطلب من أبونا لينك جديد.', 'err'); }
+        else { fillShowCode(code); }
+      })
+      .catch(function(){ fillShowCode(code); });
+    return;
+  }
+  fillShowCode(code);
+}
+function markReplied(vid){
+  (S.links||[]).forEach(function(l){ if(l.id === vid) l.replied = Date.now(); });
+  saveData();
+}
+function hideBtns(){ var b = document.getElementById('fillBtns'); if(b) b.style.display = 'none'; }
+function fillShowCode(code){
+  var el = document.getElementById('fillResult');
+  if(!el) return;
+  el.style.display = 'block';
+  el.innerHTML = '<div style="font-weight:700;margin-bottom:4px">الرسالة جاهزة</div>' +
+    '<div class="muted">انسخها وابعتها لأبونا على واتساب. هو هيلزقها في التطبيق ويعتمدها.</div>' +
+    '<textarea id="fillCode" readonly rows="5" dir="ltr" style="margin-top:8px;font-size:12px">' + esc(code) + '</textarea>' +
+    '<div class="row" style="margin-top:8px">' +
+    '<button class="btn primary sm" data-act="fill-copy" type="button">انسخ الكود</button>' +
+    '<a class="btn sm" href="' + esc(fillWaHref(code)) + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
+    '</div>';
+  var b = document.getElementById('fillBtns');
+  if(b) b.style.display = 'none';
+  markReplied();
 }
 function inboxReadCode(){
   var ta = document.getElementById('inboxCode');
   var raw = (ta && ta.value || '').trim();
   if(!raw){ alert('الصق الكود اللي وصلك من الكاهن.'); return; }
-  var b64 = raw.replace(/^KARM-/i,'').trim();
+  var b64 = raw.replace(/^KARM-/i,'').trim().replace(/\s+/g,'');
   var obj = null;
   try{ obj = JSON.parse(dec64(b64)); }catch(e){ obj = null; }
   if(!obj || !obj.id || !obj.d){ alert('الكود مش مفهوم. اتأكد إنه متلصق كامل.'); return; }
   S.inbox = S.inbox || [];
-  S.inbox.unshift({ key: obj.id + '_' + (obj.at||Date.now()), at: obj.at||Date.now(), id: obj.id, nm: obj.nm||'', tk: obj.tk||'', data: obj.d });
-  saveData(); render();
-  alert('اتقرأ كود «' + (obj.nm||'') + '». راجعه تحت واضغط اعتماد.');
+  if(S.inbox.some(function(x){ return Number(x.row) === Number(obj.at); })){ alert('الكود ده متقرا قبل كده.'); return; }
+  S.inbox.unshift({ row: obj.at || Date.now(), vid: obj.id, nm: obj.nm || '', who: (obj.d && obj.d.who) || '', at: obj.at || Date.now(), nums: obj.d });
+  (S.links||[]).forEach(function(l){ if(l.id === obj.id) l.replied = obj.at || Date.now(); });
+  saveData();
+  if(ta) ta.value = '';
+  render();
+  alert('اتقرأ رد «' + (obj.nm || '') + '». راجعه تحت واضغط اعتماد.');
 }
-function inboxApply(key){
-  var item = (S.inbox||[]).filter(function(x){ return x.key === key; })[0];
+function inboxFetch(){
+  var el = document.getElementById('inboxState');
+  if(el) el.textContent = 'بنحدّث…';
+  fillApi({ a:'pending' })
+    .then(function(r){
+      if(!r || !r.ok) throw new Error('bad');
+      S.inbox = (r.items||[]).map(function(x){ return { row:x.row, vid:x.vid, nm:x.name, center:x.center, region:x.region, who:x.who, at:x.ts, nums:x.nums }; });
+      S.inboxAt = Date.now();
+      saveData();
+      render();
+    })
+    .catch(function(){
+      if(el) el.textContent = 'مفيش نت أو السيرفر مش متاح. اللي تحته آخر حاجة معروفة.';
+    });
+}
+function inboxApply(row){
+  var item = (S.inbox||[]).filter(function(x){ return Number(x.row) === Number(row); })[0];
   if(!item) return;
-  var n = byId(item.id);
-  if(!n){ alert('القرية مش موجودة في التطبيق. ممكن تكون اتمسحت أو الاسم اتغير — لازم تتضاف الأول.'); return; }
+  var n = byId(item.vid);
+  if(!n){ alert('القرية مش موجودة في التطبيق. ممكن تكون اتمسحت أو الاسم اتغير.'); return; }
   pushUndo('اعتماد رد ' + (item.nm || n.name));
-  var d = item.data || {};
+  var d = item.nums || {};
   if(d.ch) n.church = d.ch;
   if(d.pr) n.priest = d.pr;
   if(d.ph) n.phone = d.ph;
   if(d.em) n.email = d.em;
   if(d.ad) n.address = d.ad;
   if(typeof d.nt === 'string') n.note = d.nt;
-  if(d.st){ ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){ n.stats[k] = Number(d.st[k])||0; }); }
+  if(d.who) n.fillWho = d.who;
+  if(d.monasteries) n.monasteries = d.monasteries.slice();
+  if(d.consecrated) n.consecrated = d.consecrated.slice();
+  if(d.st){ STAT_KEYS.forEach(function(k){ n.stats[k[0]] = Number(d.st[k[0]])||0; }); }
   if(d.sl && d.sl.length) n.svcList = d.sl;
   if(d.sc && d.sc.length) n.sched = d.sc;
   if(d.nd && d.nd.length) n.needsList = d.nd;
   if(d.fn){ n.fin = n.fin || blankFin(); n.fin.balance = Number(d.fn.balance)||0; n.fin.budget = Number(d.fn.budget)||0; n.fin.year = d.fn.year||'';
     if(d.fn.income){ Object.keys(d.fn.income).forEach(function(k){ n.fin.income[k] = Number(d.fn.income[k])||0; }); }
     if(d.fn.expenses){ Object.keys(d.fn.expenses).forEach(function(k){ n.fin.expenses[k] = Number(d.fn.expenses[k])||0; }); } }
-  n.approvedAt = null;
   n.updatedAt = Date.now();
-  S.inbox = (S.inbox||[]).filter(function(x){ return x.key !== key; });
-  (S.links||[]).forEach(function(l){ if(l.id === item.id) l.replied = Date.now(); });
-  logAdd(n.id, 'اعتماد رد', 'اعتمد رد الكاهن على ' + (item.nm||n.name));
-  saveData(); render();
-  alert('اتعتمدت بيانات «' + (item.nm||n.name) + '». راجع الأرقام في صفحة القرية.');
+  S.inbox = (S.inbox||[]).filter(function(x){ return Number(x.row) !== Number(row); });
+  (S.links||[]).forEach(function(l){ if(l.id === item.vid){ l.replied = Date.now(); l.st = 'معتمد'; } });
+  logAdd(n.id, 'اعتماد رد', 'اعتمد رد ' + (item.who||'الكاهن') + ' على ' + (item.nm||n.name));
+  saveData();
+  render();
+  if(S.autoLink) fillApi({ a:'decide', row: row, st:'معتمد' }).catch(function(){});
 }
-function inboxReject(key){
-  S.inbox = (S.inbox||[]).filter(function(x){ return x.key !== key; });
-  saveData(); render();
-                 }
+function inboxReject(row){
+  var item = (S.inbox||[]).filter(function(x){ return Number(x.row) === Number(row); })[0];
+  S.inbox = (S.inbox||[]).filter(function(x){ return Number(x.row) !== Number(row); });
+  if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
+  saveData();
+  render();
+  if(S.autoLink) fillApi({ a:'decide', row: row, st:'مرفوض' }).catch(function(){});
+}
+function linksRefresh(){
+  var ids = (S.links||[]).map(function(l){ return l.id; });
+  if(!ids.length) return;
+  var el = document.getElementById('linksState');
+  if(el) el.textContent = 'بنحدّث…';
+  fillApi({ a:'status', ids: ids })
+    .then(function(r){
+      if(!r || !r.ok) throw new Error('bad');
+      var m = r.map || {};
+      (S.links||[]).forEach(function(l){ if(m[l.id]) l.st = m[l.id].status || ''; });
+      S.linksAt = Date.now();
+      saveData();
+      render();
+    })
+    .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
+      }
