@@ -200,6 +200,11 @@ function vHome(){
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
 
+  if(backupOverdue()){
+    html += '<div class="banner warn"><div class="b-txt">عدّى أسبوع من غير نسخة احتياطية. خد نسخة واحفظها في الدرايف.</div>' +
+      '<button data-act="share-backup">نسخة للدرايف</button></div>';
+  }
+
   if(demoCount()){
     html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
       '<button data-act="clear-demo">امسح بيانات التجربة</button></div>';
@@ -915,7 +920,8 @@ function vReport(){
     '</div>' +
     '<div class="row" style="margin-top:12px"><button class="btn primary sm" data-act="print">'+ico('print',18)+' طباعة / PDF</button>' +
       '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button>' +
-      '<button class="btn sm" data-act="copy-table">نسخ الجدول</button></div>' +
+      '<button class="btn sm" data-act="copy-table">نسخ الجدول</button>' +
+      '<button class="btn sm" data-act="share-report">ابعت التقرير (PDF)</button></div>' +
     '<div class="muted" style="margin-top:8px">العددي = جدول أرقام مختصر. المفصل = كل حاجة: الأعداد والخدمات والمواعيد والحسابات والاحتياجات واللجان وبيانات الكنيسة والراعي والملاحظات.</div></div>';
 
   html += '<div class="printsheet tpl'+tpl+'">';
