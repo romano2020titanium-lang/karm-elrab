@@ -35,7 +35,7 @@ function route(){
   if(p[0] === 'needs') return { name:'needs' };
   return { name:'home' };
 }
-var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'المخطط', report:'تقرير رسمي',
+var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
   backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات' };
 
 function topbar(r){
@@ -498,6 +498,11 @@ function download(name, text, mime){
   a.href = url; a.download = name; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
 }
+function driveBackup(){
+  saveLocalBackup();
+  render();
+  flushBackupQueue(false);
+}
 function shareBackup(){
   var txt = JSON.stringify(S, null, 2);
   var name = 'karm-elrab-' + stamp() + '.json';
@@ -590,6 +595,42 @@ function importCSV(file){
   };
   fr.readAsText(file, 'utf-8');
 }
+
+/* ---------- طابور الرفع على الدرايف ---------- */
+var QKEY = 'karm_upload_queue_v1';
+function qRead(){ try{ return JSON.parse(localStorage.getItem(QKEY)||'null'); }catch(e){ return null; } }
+function qWrite(v){ try{ if(v) localStorage.setItem(QKEY, JSON.stringify(v)); else localStorage.removeItem(QKEY); }catch(e){} }
+function backupPending(){ return !!qRead(); }
+function saveLocalBackup(){
+  var txt = JSON.stringify(S);
+  var item = { at: Date.now(), name: 'karm-elrab-' + stamp() + '.json', data: txt };
+  qWrite(item);
+  S.lastBackup = Date.now();
+  saveData();
+  return item;
+}
+function uploadBackup(item){
+  return new Promise(function(resolve, reject){
+    if(!window.KARM_DRIVE || !window.KARM_DRIVE.upload){ reject(new Error('no-upload-endpoint')); return; }
+    Promise.resolve(window.KARM_DRIVE.upload(item.name, item.data)).then(resolve, reject);
+  });
+}
+function flushBackupQueue(silent){
+  var item = qRead();
+  if(!item) return;
+  if(!navigator.onLine){ if(!silent) alert('مفيش نت دلوقتي. النسخة محفوظة على الموبايل وهتترفع لوحدها أول ما النت يرجع.'); render(); return; }
+  uploadBackup(item).then(function(){
+    qWrite(null);
+    S.lastBackup = Date.now();
+    logAdd('','نسخة','رفع نسخة على الدرايف');
+    saveData(); render();
+    if(!silent) alert('النسخة اترفعت على الدرايف.');
+  }).catch(function(err){
+    render();
+    if(!silent) alert('النسخة محفوظة على الموبايل، لكن الرفع على الدرايف محتاج تسجيل دخول جوجل مرة واحدة. (تفاصيل: ' + (err && err.message ? err.message : 'غير معروف') + ')');
+  });
+}
+window.addEventListener('online', function(){ flushBackupQueue(true); });
 function exportData(){
   download('karm-elrab-' + stamp() + '.json', JSON.stringify(S, null, 2), 'application/json');
   S.lastBackup = Date.now(); saveData(); render();
@@ -890,7 +931,7 @@ document.addEventListener('click', function(ev){
     if(val){ S.eparchy = val; logAdd('','اسم','غيّر اسم المطرانية إلى '+val); saveData(); closeSheet(); render(); }
     return;
   }
-  if(act === 'share-backup'){ shareBackup(); return; }
+  if(act === 'share-backup'){ driveBackup(); return; }
   if(act === 'toggle-church'){
     if(!window.CH) window.CH = {};
     window.CH[id] = !window.CH[id];
@@ -1044,6 +1085,7 @@ window.addEventListener('hashchange', render);
 applyTheme();
 autoSnapshot();
 render();
+try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-}
+                          }
