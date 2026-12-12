@@ -211,12 +211,12 @@ function nodeForm(n, type, parentId, kind){
           '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="photo">'+ico('upload',15)+' صورة واجهة الكنيسة</button>' +
           '<button type="button" class="btn sm" data-act="pick-node-img" data-id="'+n.id+'" data-kind="gallery">'+ico('upload',15)+' صور الكنيسة (متعددة)</button>' +
         '</div>' +
-        (n.logoImg || n.sealImg ? '<div class="church-imgs" style="margin-top:8px">' +
-          (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو">' : '') +
-          (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
-        (n.photoImg ? '<div style="margin-top:8px"><img src="'+n.photoImg+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '') +
+        (photoSrc(n.logoImg) || photoSrc(n.sealImg) ? '<div class="church-imgs" style="margin-top:8px">' +
+          (photoSrc(n.logoImg) ? '<img src="'+photoSrc(n.logoImg)+'" class="ch-img" alt="لوجو">' : '') +
+          (photoSrc(n.sealImg) ? '<img src="'+photoSrc(n.sealImg)+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
+        (photoSrc(n.photoImg) ? '<div style="margin-top:8px"><img src="'+photoSrc(n.photoImg)+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '') +
         ((n.gallery||[]).length ? '<div class="gal-grid">' + n.gallery.map(function(g,i){
-            return '<div class="gal-item"><img src="'+g+'" alt="صورة"><button type="button" class="mini danger" data-act="del-gallery" data-id="'+n.id+'" data-idx="'+i+'">✕</button></div>';
+            return '<div class="gal-item"><img src="'+photoSrc(g)+'" alt="صورة"><button type="button" class="mini danger" data-act="del-gallery" data-id="'+n.id+'" data-idx="'+i+'">✕</button></div>';
           }).join('') + '</div>' : '') +
         '<input type="file" id="nodeImgFile" accept="image/*" hidden>') +
 
@@ -802,8 +802,24 @@ function driveAutoCheck(){
   }catch(e){}
 }
 setTimeout(driveAutoCheck, 2500);
+function withPhotos(o){
+  var copy = JSON.parse(JSON.stringify(o));
+  function put(ref){ return photoSrc(ref) || ''; }
+  (copy.nodes||[]).forEach(function(n){
+    if(n.logoImg) n.logoImg = put(n.logoImg);
+    if(n.sealImg) n.sealImg = put(n.sealImg);
+    if(n.photoImg) n.photoImg = put(n.photoImg);
+    if(Array.isArray(n.gallery)) n.gallery = n.gallery.map(put).filter(function(x){ return !!x; });
+  });
+  if(copy.admin){
+    if(copy.admin.photo) copy.admin.photo = put(copy.admin.photo);
+    if(copy.admin.logo) copy.admin.logo = put(copy.admin.logo);
+    if(copy.admin.reportLogo) copy.admin.reportLogo = put(copy.admin.reportLogo);
+  }
+  return copy;
+}
 function exportData(){
-  download('karm-elrab-' + stamp() + '.json', JSON.stringify(S, null, 2), 'application/json');
+  download('karm-elrab-' + stamp() + '.json', JSON.stringify(withPhotos(S), null, 2), 'application/json');
   S.lastBackup = Date.now(); saveData(); render();
   alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
 }
@@ -872,7 +888,8 @@ function importData(file){
       if(!d || !d.nodes || !d.nodes.length) throw new Error('الملف مش فيه بيانات');
       if(!(await uiConfirm('هيتم استبدال كل البيانات الحالية باللي في الملف. متأكد؟'))) return;
       snapshot('قبل الاسترجاع');
-      S = fix(d); saveData(); render();
+      S = fix(d); saveData();
+      photosLoadAll().then(photosMigrate).then(function(){ render(); }).catch(function(){ render(); });
       alert('تم الاسترجاع: ' + S.nodes.length + ' سجل.');
     }catch(e){ alert('مش قادر أقرأ الملف: ' + e.message); }
   };
@@ -1218,7 +1235,11 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'del-gallery'){
     var gn = byId(el.getAttribute('data-id')), gi = Number(el.getAttribute('data-idx'));
-    if(gn && gn.gallery && gn.gallery[gi] != null){ gn.gallery.splice(gi,1); saveData(); render(); }
+    if(gn && gn.gallery && gn.gallery[gi] != null){
+      var old = gn.gallery.splice(gi,1)[0];
+      if(photoIsRef(old)) photoDel(String(old).slice(2)).catch(function(){});
+      saveData(); render();
+    }
     return;
   }
   if(act === 'import-csv'){ document.getElementById('csvFile').click(); return; }
@@ -1381,25 +1402,27 @@ function nodeImage(input){
   var file = input.files[0];
   var img = new Image(); var url = URL.createObjectURL(file);
   img.onload = function(){
-    var max = 512, w = img.width, h = img.height;
+    var max = 800, w = img.width, h = img.height;
     var k = Math.min(1, max/Math.max(w,h));
     var cv = document.createElement('canvas');
     cv.width = Math.round(w*k); cv.height = Math.round(h*k);
     var ctx = cv.getContext('2d');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    var data = cv.toDataURL('image/jpeg', 0.72);
-    if(kind === 'seal') node.sealImg = data;
-    else if(kind === 'photo') node.photoImg = data;
-    else if(kind === 'gallery'){
-      node.gallery = node.gallery || [];
-      if(node.gallery.length >= 12){ alert('الحد الأقصى ١٢ صورة للكنيسة.'); }
-      else node.gallery.push(data);
-    }
-    else node.logoImg = data;
+    var data = cv.toDataURL('image/jpeg', 0.6);
     URL.revokeObjectURL(url);
-    try{ saveData(); }catch(e){}
-    render();
+    if(kind === 'gallery'){
+      node.gallery = node.gallery || [];
+      if(node.gallery.length >= 12){ alert('الحد الأقصى ١٢ صورة للكنيسة.'); return; }
+    }
+    photoSave(data).then(function(ref){
+      if(kind === 'seal') node.sealImg = ref;
+      else if(kind === 'photo') node.photoImg = ref;
+      else if(kind === 'gallery') node.gallery.push(ref);
+      else node.logoImg = ref;
+      try{ saveData(); }catch(e){}
+      render();
+    }).catch(function(){ photoStoreErr(); });
   };
   img.onerror = function(){ alert('مش قادر أقرأ الصورة دي.'); };
   img.src = url;
@@ -1417,16 +1440,20 @@ function nodeGallery(input){
   files.forEach(function(file){
     var img = new Image(), url = URL.createObjectURL(file);
     img.onload = function(){
-      var max = 900, w = img.width, h = img.height, k = Math.min(1, max/Math.max(w,h));
+      var max = 800, w = img.width, h = img.height, k = Math.min(1, max/Math.max(w,h));
       var cv = document.createElement('canvas');
       cv.width = Math.round(w*k); cv.height = Math.round(h*k);
       var ctx = cv.getContext('2d');
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
       ctx.drawImage(img, 0, 0, cv.width, cv.height);
-      node.gallery.push(cv.toDataURL('image/jpeg', 0.7));
+      var durl = cv.toDataURL('image/jpeg', 0.6);
       URL.revokeObjectURL(url);
-      done++;
-      if(done === files.length){ try{ saveData(); }catch(e){} render(); }
+      photoSave(durl).then(function(ref){
+        node.gallery.push(ref);
+      }).catch(function(){ photoStoreErr(); }).then(function(){
+        done++;
+        if(done === files.length){ try{ saveData(); }catch(e){} render(); }
+      });
     };
     img.onerror = function(){ URL.revokeObjectURL(url); done++; };
     img.src = url;
@@ -1436,17 +1463,20 @@ function shrinkPhoto(file, kind){
   var img = new Image();
   var url = URL.createObjectURL(file);
   img.onload = function(){
-    var max = kind === 'logo' ? 520 : 360, w = img.width, h = img.height;
+    var max = kind === 'logo' ? 600 : 800, w = img.width, h = img.height;
     var k = Math.min(1, max/Math.max(w,h));
     var cv = document.createElement('canvas');
     cv.width = Math.round(w*k); cv.height = Math.round(h*k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    var data = cv.toDataURL('image/png');
-    if(kind === 'logo'){ S.admin.logo = data; }
-    else if(kind === 'reportLogo'){ S.admin.reportLogo = data; }
-    else { S.admin.photo = cv.toDataURL('image/jpeg', 0.82); }
+    var data = (kind === 'logo' || kind === 'reportLogo') ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.62);
     URL.revokeObjectURL(url);
-    saveData(); render();
+    photoSave(data).then(function(ref){
+      if(kind === 'logo'){ S.admin.logo = ref; }
+      else if(kind === 'reportLogo'){ S.admin.reportLogo = ref; }
+      else { S.admin.photo = ref; }
+      try{ saveData(); }catch(e){}
+      render();
+    }).catch(function(){ photoStoreErr(); });
   };
   img.onerror = function(){ alert('مش قادر أقرأ الصورة دي. جرّب صورة تانية.'); };
   img.src = url;
@@ -1458,6 +1488,8 @@ window.addEventListener('hashchange', render);
 
 applyTheme();
 autoSnapshot();
+/* الصور: تحميل من IndexedDB + نقل القديم من البيانات، وبعدها رسم */
+photosLoadAll().then(function(){ return photosMigrate(); }).then(function(){ try{ render(); }catch(e){} }).catch(function(){ try{ render(); }catch(e){} });
 render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
@@ -2253,4 +2285,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-     }
+         }
