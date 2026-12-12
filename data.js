@@ -42,6 +42,7 @@ var STALE_DAYS = 180;
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
 var APP_VERSION = '1.5';
+function priestNames(){ var out=[]; (S.nodes||[]).forEach(function(n){ var p=(n.priest||'').trim(); if(p && out.indexOf(p)<0) out.push(p); }); return out.sort(); }
 function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
 function blankServices(){ var o={}; SVC_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
 function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
@@ -120,6 +121,7 @@ function fix(d){
     delete n.needs;
     if(n.church === undefined) n.church = '';
     if(n.email === undefined) n.email = '';
+    if(n.helpPriest === undefined) n.helpPriest = '';
     if(n.address === undefined) n.address = '';
     if(n.logoImg === undefined) n.logoImg = '';
     if(n.sealImg === undefined) n.sealImg = '';
