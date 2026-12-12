@@ -33,7 +33,7 @@ function route(){
   if(p[0] === 'needs') return { name:'needs' };
   return { name:'home' };
 }
-var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', map:'الخريطة', report:'تقرير رسمي',
+var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', map:'المخطط', report:'تقرير رسمي',
   backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات' };
 
 function topbar(r){
