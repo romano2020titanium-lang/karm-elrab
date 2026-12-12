@@ -1157,6 +1157,10 @@ function vMore(){
     '<button class="btn" data-act="theme">☾ الوضع الليلي</button>' +
   '</div></div>';
 
+  html += '<div class="sec"><div class="sec-head"><h2>تصفير</h2></div><div class="card">' +
+    '<div class="muted" style="margin-bottom:8px">يرجّع البرنامج للصفر ويمسح كل البيانات (بنسخة احتياطية قبلها). محمي بكلمة سر.</div>' +
+    '<div class="row"><button class="btn sm danger" data-act="reset-sheet">تصفير البرنامج</button></div></div></div>';
+
   html += '<div class="sec"><div class="sec-head"><h2>عن التطبيق</h2></div><div class="card">' +
     '<div class="kv"><span class="k">الإصدار</span><span class="v">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</span></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
