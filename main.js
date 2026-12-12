@@ -160,8 +160,8 @@ function svcRowEdit(x){
       '<label class="svf"><span>المسؤول</span><input type="text" class="sv-leader" value="'+esc(x.leader||'')+'"></label>' +
     '</div>' +
     '<div class="ne-row">' +
-      '<label class="svf"><span>عدد الخدام</span><input type="number" min="0" inputmode="numeric" class="sv-servants" value="'+(Number(x.servants)||0)+'"></label>' +
-      '<label class="svf"><span>عدد المخدومين</span><input type="number" min="0" inputmode="numeric" class="sv-served" value="'+(Number(x.served)||0)+'"></label>' +
+      '<label class="svf"><span>عدد الخدام</span><input type="number" min="0" inputmode="numeric" class="sv-servants" value="'+(Number(x.servants)||'')+'" placeholder="0"></label>' +
+      '<label class="svf"><span>عدد المخدومين</span><input type="number" min="0" inputmode="numeric" class="sv-served" value="'+(Number(x.served)||'')+'" placeholder="0"></label>' +
       (fixed ? '' : '<button type="button" class="mini danger svdel" data-act="sv-del">حذف</button>') +
     '</div>' +
     '<input type="hidden" class="sv-youth" value="'+(Number(x.youth)||0)+'">' +
@@ -216,6 +216,7 @@ function nodeForm(n, type, parentId, kind){
         '<label class="f"><span>إيميل الراعي</span><input type="email" name="email" value="'+esc(n.email||'')+'" dir="ltr"></label>' +
       '</div>' +
       '<label class="f"><span>مساعدة الراعي في رعايا أخرى</span><input type="text" name="helpPriest" value="'+esc(n.helpPriest||'')+'" placeholder="اسم الرعيّة أو الكنيسة اللي بيخدمها"></label>' +
+      '<label class="f"><span>راعي مساعد</span><input type="text" name="assistPriest" value="'+esc(n.assistPriest||'')+'" placeholder="اسم الكاهن المساعد — اختياري"></label>' +
       '<div class="hint">أسماء لجنة الكنيسة</div>' +
       '<div class="grid2">' +
         [0,1,2,3,4,5].map(function(i){
@@ -245,12 +246,12 @@ function nodeForm(n, type, parentId, kind){
       '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
       '<div class="grid3" style="border:2px solid #2e7d5b;border-radius:12px;padding:8px">' +
       STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||'')+'" placeholder="0"></label>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin-top:14px;font-weight:700">أرقام السنة اللي فاتت — للمقارنة بس، مش بتظهر في التقارير</div>' +
       '<div class="grid3" style="border:1px dashed #9bb0c2;border-radius:12px;padding:8px;opacity:.9">' +
       STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||0)+'"></label>';
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||'')+'" placeholder="0"></label>';
       }).join('') + '</div>' +
       '<div class="hint">الخدمات</div>' +
       SVC_SHOW.map(function(k){
@@ -607,6 +608,7 @@ function saveNodeForm(form){
   }
   n.note = (fd.get('note')||'').trim();
   n.helpPriest = (fd.get('helpPriest')||'').trim();
+  n.assistPriest = (fd.get('assistPriest')||'').trim();
   if(type === 'village') n.kind = (fd.get('kind') === 'حي') ? 'حي' : 'قرية';
   var pid = fd.get('parentId');
   if(type === 'region'){
@@ -710,7 +712,7 @@ function findOrMake(type, name, parentId){
   var hit = S.nodes.filter(function(n){ return n.type === type && n.name === name && (parentId ? n.parentId === parentId : true); })[0];
   if(hit) return hit;
   var n = { id:uid(), type:type, name:name, parentId:parentId||null, church:'', priest:'', phone:'', email:'', address:'',
-    helpPriest:'', committee:blankCommittee(), stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
+    helpPriest:'', assistPriest:'', committee:blankCommittee(), stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
     svcList:blankSvcList(), needsList:[], sched:[], fin:blankFin(), note:'', lat:null, lng:null,
     logoImg:'', sealImg:'', photoImg:'', gallery:[], approvedAt:null, updatedAt:Date.now() };
   if(type === 'village') n.kind = 'قرية';
@@ -1432,8 +1434,8 @@ document.addEventListener('click', async function(ev){
       d.className = 'frow';
       d.innerHTML = '<input class="f-nm" placeholder="اسم الخدمة"><div class="ne-row">' +
         '<label class="svf"><span>المسؤول</span><input class="f-ld"></label>' +
-        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="0"></label>' +
-        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="0"></label></div>' +
+        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" placeholder="0"></label>' +
+        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" placeholder="0"></label></div>' +
         '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button>';
       box.appendChild(d);
     }
@@ -2417,7 +2419,7 @@ function fillCollectForm(){
   FIN_DUES.forEach(function(k){ fin.dues[k[0]] = num('fd_'+k[0]); });
   return {
     who: val('fWho').trim(),
-    ch: val('fChurch').trim(), pr: val('fPriest').trim(), hp: val('fHelp').trim(),
+    ch: val('fChurch').trim(), pr: val('fPriest').trim(), hp: val('fHelp').trim(), ap: val('fAssist').trim(),
     ph: val('fPhone').trim(), em: val('fEmail').trim(), ad: val('fAddress').trim(), nt: val('fNote').trim(),
     monasteries: mon, consecrated: cons, cm: cm,
     st: st, pv: pv, sv: sv, sl: svc, sc: sched, nd: needs, fn: fin
@@ -2552,6 +2554,7 @@ function inboxApply(row){
   if(d.ch) n.church = d.ch;
   if(d.pr) n.priest = d.pr;
   if(typeof d.hp === 'string') n.helpPriest = d.hp;
+  if(typeof d.ap === 'string') n.assistPriest = d.ap;
   if(d.ph) n.phone = d.ph;
   if(d.em) n.email = d.em;
   if(d.ad) n.address = d.ad;
@@ -2604,4 +2607,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-     }
+                                                                                                                                }
