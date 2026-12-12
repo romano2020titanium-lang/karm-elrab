@@ -530,3 +530,19 @@ html[data-theme="dark"] .wc-list{color:#f0c14b}
 .ui-modal-row{display:flex;gap:10px;justify-content:flex-start}
 .ui-modal-row .btn{flex:1}
 html[data-theme="dark"] .ui-modal-card{background:#16232e;color:var(--text)}
+
+/* ---------- مؤشر الانتظار ورسالة الموقع ---------- */
+.busy-wrap{position:fixed;inset:0;z-index:9999;background:rgba(9,26,38,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+.busy-box{background:#fff;border-radius:16px;padding:18px 20px;max-width:320px;text-align:center;box-shadow:0 12px 30px rgba(9,26,38,.28)}
+.busy-t{font-weight:800;color:#0f2b46;font-size:16px;margin-top:10px}
+.busy-s{font-size:12.5px;color:#5a6b7a;margin-top:6px;line-height:1.7}
+.busy-spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:4px solid #dfe8ee;border-top-color:#2e7d5b;animation:busySpin .8s linear infinite}
+@keyframes busySpin{to{transform:rotate(360deg)}}
+html[data-theme="dark"] .busy-box{background:#16232e}
+html[data-theme="dark"] .busy-t{color:#ffe9a8}
+.loc-msg{margin:2px 0 10px;font-size:12.5px;line-height:1.7;border-radius:10px;padding:7px 10px}
+.loc-msg.ok{background:#e9f6ee;color:#1f6b46;border:1px solid #bfe3cd}
+.loc-msg.bad{background:#fdeeee;color:#8f2b26;border:1px solid #f2c9c6}
+html[data-theme="dark"] .loc-msg.ok{background:#16311f;color:#a8e6c0;border-color:#27543a}
+html[data-theme="dark"] .loc-msg.bad{background:#311a19;color:#f0b7b3;border-color:#5a2b28}
+@media print{.busy-wrap{display:none!important}}
