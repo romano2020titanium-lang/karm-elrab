@@ -46,7 +46,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.8';
+var APP_VERSION = '1.6.9';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
@@ -91,7 +91,7 @@ function newSeed(){
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
     updatedAt:now, reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false, lastDriveUpload:0, archive:[], lic:{}, links:[], inbox:[], autoLink:false };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false, lastDriveUpload:0, archive:[], lic:{}, links:[], inbox:[] };
 }
 
 function newEmpty(){
@@ -113,7 +113,6 @@ function fix(d){
   if(!d.links) d.links = [];
   if(!d.inbox) d.inbox = [];
   if(!d.lic) d.lic = {};
-  if(typeof d.autoLink === 'undefined') d.autoLink = false;
   if(!d.inboxAt) d.inboxAt = 0;
   if(!d.linksAt) d.linksAt = 0;
   d.nodes = (d.nodes||[]).map(function(n){
@@ -537,4 +536,4 @@ function photosMigrate(){
     if(changed){ try{ saveData(); }catch(e){} }
     return changed;
   });
-  }
+                }
