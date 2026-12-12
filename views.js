@@ -1149,4 +1149,4 @@ function vMore(){
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit">Powered by Fr. Charbel Samir</div></div>';
   return html;
-      }
+}
