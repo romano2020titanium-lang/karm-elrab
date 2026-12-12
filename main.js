@@ -1973,6 +1973,8 @@ function bindArchiveSelects(){
 var A3_PUB = 'BBFOAvu1hpWAI7FM-U4h02RpqxPp9va_4NNV2uZxlOi3qggWUjY3HLlc9DATTJW8s2BaiGspksXMIh7VWGpokek';
 var A3_APP = 'KR';
 var A3_TRIAL_DAYS = 3;
+/* جهاز صاحب البرنامج: كود الطلب بتاعه — بيفتح من غير كود ومش بيتقفل أبدًا */
+var A3_OWNER_REQ = 'KR-ET6F-PR47-893Q-36F2-KA';
 var A3LIB = (function(){
   var AB = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", EPOCH = Date.UTC(2020,0,1), DAY = 86400000;
   function enc(b){ var o="",bits=0,v=0; for(var i=0;i<b.length;i++){ v=(v<<8)|b[i]; bits+=8; while(bits>=5){ o+=AB[(v>>>(bits-5))&31]; bits-=5; } v&=(1<<bits)-1; } if(bits) o+=AB[(v<<(5-bits))&31]; return o; }
@@ -2039,7 +2041,18 @@ function licTrialDaysLeft(){
     return left > 0 ? Math.ceil(left/86400000) : 0;
   }catch(e){ return 3; }
 }
-function licActive(){ return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now(); }
+function licIsOwner(){
+  try{
+    if(typeof A3LIB === 'undefined' || !A3_OWNER_REQ) return false;
+    var body = String(A3_OWNER_REQ).replace(/[^0-9A-Za-z]/g,'').replace(/^[A-Za-z]{2}/, '').slice(0, 16);
+    var want = A3LIB.dec(body);
+    if(!want || want.length < 10) return false;
+    var mine = A3LIB.devOf('karm_a3dev');
+    for(var i=0;i<10;i++){ if(want[i] !== mine[i]) return false; }
+    return true;
+  }catch(e){ return false; }
+}
+function licActive(){ if(licIsOwner()) return true; return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now(); }
 /* مفتاح القفل: بيتفعّل بعد ما نتأكد إن كود التفعيل الحقيقي بيشتغل على جهاز أبونا.
    طالما false: التجربة بتظهر في بانر، وشاشة التفعيل شغالة، لكن مفيش قفل بيقفل البرنامج.
    وأي حال، لو مكتبة التفعيل مش متحمّلة، البرنامج بيفضل مفتوح. */
@@ -2052,6 +2065,7 @@ function licLocked(){
   }catch(e){ return false; }
 }
 function licStatusText(){
+  if(licIsOwner()) return 'مفعّل — جهاز صاحب البرنامج';
   if(licActive()){
     var exp = Number(S.lic.exp);
     if(!exp) return 'مفعّل';
@@ -2533,4 +2547,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-                                                                                                                                   }
+}
