@@ -564,9 +564,27 @@ function findOrMake(type, name, parentId){
   return n;
 }
 function importCSV(file){
+  var nm = (file && file.name) || '';
+  if(/\.(xlsx|xlsm)$/i.test(nm)){
+    var rb = new FileReader();
+    rb.onload = function(){
+      xlsxReadRows(rb.result).then(function(rows){
+        var t = rowsToCsv(rows);
+        if(!t.trim()){ alert('الملف فاضي أو مفيهوش صفوف بيانات.'); return; }
+        importText(t);
+      }).catch(function(){
+        alert('مش عارف أقرا ملف Excel ده.\nافتحه في Excel واعمله: File ← Save as ← CSV UTF-8، وارفع ملف الـCSV.');
+      });
+    };
+    rb.readAsArrayBuffer(file);
+    return;
+  }
   var fr = new FileReader();
-  fr.onload = function(){
-    var txt = String(fr.result||'').replace(/^\uFEFF/,'');
+  fr.onload = function(){ importText(String(fr.result||'')); };
+  fr.readAsText(file, 'utf-8');
+}
+function importText(rawTxt){
+    var txt = String(rawTxt||'').replace(/^\uFEFF/,'');
     var lines = txt.split(/\r?\n/).filter(function(l){ return l.trim(); });
     if(lines.length < 2){ alert('الملف فاضي أو مفيهوش صفوف بيانات.'); return; }
     var head = csvSplit(lines[0]);
@@ -611,8 +629,6 @@ function importCSV(file){
     logAdd('', 'استيراد', 'استورد ملف Excel/CSV — ' + added + ' صف فيه أرقام جديدة');
     render();
     alert('تم الاستيراد.\nصفوف فيها أرقام: ' + added + '\nصفوف اتقرأت: ' + (lines.length-1) + '\nراجع الأرقام في الشجرة قبل ما تعتمدها.');
-  };
-  fr.readAsText(file, 'utf-8');
 }
 
 /* ---------- طابور الرفع على الدرايف ---------- */
@@ -991,6 +1007,10 @@ document.addEventListener('click', function(ev){
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
   if(act === 'import-csv'){ document.getElementById('csvFile').click(); return; }
+  if(act === 'download-template'){
+    download('كرم-الرب-تمبلت-الاستيراد.xlsx', buildTemplateXlsx(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    return;
+  }
   if(act === 'my-loc'){
     var btn = document.getElementById('locBtn');
     if(!navigator.geolocation){ alert('المتصفح ده مش بيدعم تحديد الموقع.'); return; }
@@ -1200,3 +1220,169 @@ window.KARM_DRIVE = (function(){
   }
   return { link: link, upload: upload };
 })();
+
+/* ---------- قراءة Excel (.xlsx) وكتابة تمبلت — بدون مكتبات ---------- */
+function decodeXmlEnt(s){
+  return String(s||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,function(m,d){return String.fromCharCode(Number(d));}).replace(/&amp;/g,'&');
+}
+function escXmlEnt(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function xlsxZipEntries(u8){
+  function u16(o){ return u8[o] | (u8[o+1]<<8); }
+  function u32(o){ return (u8[o] | (u8[o+1]<<8) | (u8[o+2]<<16) | (u8[o+3]<<24)) >>> 0; }
+  var eocd = -1;
+  for(var i=u8.length-22; i>=0 && i>u8.length-70000; i--){ if(u32(i)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('bad-zip');
+  var count = u16(eocd+10), cdOff = u32(eocd+16), o = cdOff, entries = {};
+  for(var k=0;k<count;k++){
+    if(u32(o)!==0x02014b50) break;
+    var method = u16(o+10), csize = u32(o+20), nameLen = u16(o+28), extraLen = u16(o+30), commLen = u16(o+32), lho = u32(o+42);
+    var name = '';
+    for(var n=0;n<nameLen;n++) name += String.fromCharCode(u8[o+46+n]);
+    entries[name] = { method: method, csize: csize, lho: lho };
+    o += 46 + nameLen + extraLen + commLen;
+  }
+  function raw(name){
+    var e = entries[name]; if(!e) return null;
+    var p = e.lho, nl = u16(p+26), el = u16(p+28), start = p + 30 + nl + el;
+    return u8.subarray(start, start + e.csize);
+  }
+  function text(name){
+    var d = raw(name);
+    if(!d) return Promise.resolve(null);
+    if(entries[name].method === 0) return Promise.resolve(new TextDecoder('utf-8').decode(d));
+    if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('no-inflate'));
+    var stream = new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(stream).text();
+  }
+  return { text: text };
+}
+function xlsxSheetRows(sheetXml, shared){
+  var rows = [], rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g, m;
+  while((m = rowRe.exec(sheetXml))){
+    var cells = [], cellRe = /<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, cm;
+    while((cm = cellRe.exec(m[1]))){
+      var attrs = cm[1] || '', inner = cm[2] || '';
+      var ref = (attrs.match(/r="([A-Z]+)\d+"/) || [])[1] || '';
+      var col = 0;
+      for(var i=0;i<ref.length;i++) col = col * 26 + (ref.charCodeAt(i) - 64);
+      col = col - 1; if(col < 0) col = cells.length;
+      var txt = '';
+      var v = (inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+      if(/t="s"/.test(attrs) && v != null) txt = shared[Number(v)] || '';
+      else if(/t="inlineStr"/.test(attrs)) txt = (inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || '';
+      else if(v != null) txt = v;
+      cells[col] = decodeXmlEnt(txt);
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+function xlsxReadRows(buf){
+  var u8 = new Uint8Array(buf);
+  var z;
+  try { z = xlsxZipEntries(u8); } catch(e){ return Promise.reject(e); }
+  var sharedP = z.text('xl/sharedStrings.xml').then(function(xml){
+    var arr = [];
+    if(!xml) return arr;
+    var re = /<si>([\s\S]*?)<\/si>/g, m;
+    while((m = re.exec(xml))){
+      var parts = [], tre = /<t[^>]*>([\s\S]*?)<\/t>/g, tm;
+      while((tm = tre.exec(m[1]))) parts.push(tm[1]);
+      arr.push(decodeXmlEnt(parts.join('')));
+    }
+    return arr;
+  });
+  return sharedP.then(function(shared){
+    return z.text('xl/worksheets/sheet1.xml').then(function(xml){
+      if(!xml) throw new Error('no-sheet');
+      return xlsxSheetRows(xml, shared);
+    });
+  });
+}
+function rowsToCsv(rows){
+  function cell(v){
+    var s = (v == null ? '' : String(v));
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }
+  return rows.filter(function(r){ return r && r.join('').trim(); }).map(function(r){ return r.map(cell).join(','); }).join('\n');
+}
+
+/* ---------- توليد تمبلت .xlsx ---------- */
+function zipStore(files){
+  var t = zipStore._t || (zipStore._t = (function(){ var a=[],c,n,k; for(n=0;n<256;n++){ c=n; for(k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); a[n]=c>>>0; } return a; })());
+  function crc32(d){ var c = 0xFFFFFFFF; for(var i=0;i<d.length;i++) c = (c>>>8) ^ t[(c ^ d[i]) & 0xFF]; return (c ^ 0xFFFFFFFF) >>> 0; }
+  var parts = [], central = [], offset = 0;
+  files.forEach(function(f){
+    var nb = new TextEncoder().encode(f.name), d = f.data, crc = crc32(d);
+    var lh = new Uint8Array(30 + nb.length), dv = new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0,true); dv.setUint16(8,0,true);
+    dv.setUint16(10,0,true); dv.setUint16(12,0,true); dv.setUint32(14,crc,true);
+    dv.setUint32(18,d.length,true); dv.setUint32(22,d.length,true); dv.setUint16(26,nb.length,true); dv.setUint16(28,0,true);
+    lh.set(nb,30);
+    parts.push(lh, d);
+    var cd = new Uint8Array(46 + nb.length), cv = new DataView(cd.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0,true);
+    cv.setUint16(10,0,true); cv.setUint16(12,0,true); cv.setUint16(14,0,true); cv.setUint32(16,crc,true);
+    cv.setUint32(20,d.length,true); cv.setUint32(24,d.length,true); cv.setUint16(28,nb.length,true);
+    cv.setUint16(30,0,true); cv.setUint16(32,0,true); cv.setUint16(34,0,true); cv.setUint16(36,0,true);
+    cv.setUint32(38,0,true); cv.setUint32(42,offset,true);
+    cd.set(nb,46);
+    central.push(cd);
+    offset += lh.length + d.length;
+  });
+  var cdSize = central.reduce(function(a,c){ return a + c.length; }, 0);
+  var ev = new Uint8Array(22), edv = new DataView(ev.buffer);
+  edv.setUint32(0,0x06054b50,true); edv.setUint16(8,files.length,true); edv.setUint16(10,files.length,true);
+  edv.setUint32(12,cdSize,true); edv.setUint32(16,offset,true);
+  var all = parts.concat(central, [ev]), total = all.reduce(function(a,c){ return a + c.length; }, 0);
+  var out = new Uint8Array(total), p = 0;
+  all.forEach(function(c){ out.set(c,p); p += c.length; });
+  return out;
+}
+function colName(i){ var s = ''; i = i + 1; while(i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function sheetXml(rows){
+  var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  rows.forEach(function(row, ri){
+    out += '<row r="' + (ri + 1) + '">';
+    (row || []).forEach(function(v, ci){
+      if(v === '' || v == null) return;
+      var ref = colName(ci) + (ri + 1);
+      if(typeof v === 'number' && isFinite(v)) out += '<c r="' + ref + '"><v>' + v + '</v></c>';
+      else out += '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + escXmlEnt(v) + '</t></is></c>';
+    });
+    out += '</row>';
+  });
+  return out + '</sheetData></worksheet>';
+}
+function buildTemplateXlsx(){
+  var head = ['المنطقة','المركز','القرية / الحي','الكنيسة','الراعي','التليفون','إيميل الراعي','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة'];
+  var r1 = ['منطقة للتجربة','مركز للتجربة','قرية للتجربة','كنيسة للتجربة','أبونا للتجربة','01000000000','test@example.com',20,100,30,35,20,15,4];
+  var r2 = ['منطقة للتجربة','مركز للتجربة','حي للتجربة','كنيسة الحي للتجربة','أبونا للتجربة','','',10,50,15,18,10,7,2];
+  var notes = [
+    'طريقة استخدام ملف الاستيراد — كرم الرب',
+    '',
+    '١) امسح صفوف «للتجربة» اللي تحت العناوين، واكتب بياناتك مكانها.',
+    '٢) كل صف = قرية أو حي واحد. المنطقة والمركز مطلوبين في كل صف.',
+    '٣) الأعداد بالأرقام بس (من غير حروف ولا مسافات). سيب الخانة فاضية لو مش عارف.',
+    '٤) التليفون والإيميل اختياريين.',
+    '٥) متغيرش أسماء الأعمدة في أول صف، ومتشيلش صف العناوين.',
+    '٦) لو عايز تضيف أعمدة زيادة، حطها في الآخر — التطبيق بيتجاهل الأعمدة اللي مش عارفها.',
+    '٧) بعد ما تخلص: احفظ الملف زي ما هو (Excel)، وبعدين من التطبيق: «المزيد» ← «استيراد Excel / CSV» واختار الملف.',
+    '',
+    'الأعمدة: المنطقة، المركز، القرية / الحي، الكنيسة، الراعي، التليفون، إيميل الراعي، أسر، أفراد، رجال، نساء، أطفال، شباب، شمامسة.',
+    '',
+    'ملاحظة: «أفراد» لازم تساوي رجال + نساء + أطفال + شباب، والشمامسة والخدام أعداد داخل الرعيّة مش زيادة عليها.'
+  ].map(function(t){ return [t]; });
+  var enc = function(s){ return new TextEncoder().encode(s); };
+  var files = [
+    { name: '[Content_Types].xml', data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') },
+    { name: '_rels/.rels', data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { name: 'xl/workbook.xml', data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="البيانات" sheetId="1" r:id="rId1"/><sheet name="طريقة الاستخدام" sheetId="2" r:id="rId2"/></sheets></workbook>') },
+    { name: 'xl/_rels/workbook.xml.rels', data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>') },
+    { name: 'xl/worksheets/sheet1.xml', data: enc(sheetXml([head, r1, r2])) },
+    { name: 'xl/worksheets/sheet2.xml', data: enc(sheetXml(notes)) }
+  ];
+  return zipStore(files);
+  }
