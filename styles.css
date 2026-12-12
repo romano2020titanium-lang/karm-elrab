@@ -408,3 +408,5 @@ html[data-theme="dark"] .ep-logo-sm{background:#16232e}
   h2,.svchead{page-break-after:avoid}
   .signrow{page-break-inside:avoid}
 }
+.ch-sec{margin:14px 0 6px;font-size:12px;font-weight:800;color:#0f2b46;border-bottom:1px solid var(--line);padding-bottom:4px}
+html[data-theme="dark"] .ch-sec{color:#ffe9a8}
