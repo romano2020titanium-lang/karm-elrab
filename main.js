@@ -223,11 +223,10 @@ function nodeForm(n, type, parentId, kind){
   }
   if(type !== 'region'){
     html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>' +
-      '<label class="f"><span>الموقع الجغرافي (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
-      '<input type="text" name="loc" id="locInput" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'" placeholder="26.855, 31.360"></label>' +
+      '<label class="f"><span>الموقع الجغرافي</span>' +
+      '<input type="text" name="loc" id="locInput" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'"></label>' +
       '<div class="row" style="margin:-4px 0 8px">' +
-        '<button type="button" class="btn sm" data-act="open-maps">'+ico('pin',15)+' افتح على جوجل ماب</button>' +
-        '<button type="button" class="btn sm" data-act="my-loc">'+ico('pin',15)+' موقعي الحالي</button>' +
+        '<button type="button" class="btn primary" id="locBtn" data-act="my-loc">'+ico('pin',15)+' موقعي الحالي</button>' +
       '</div>';
   }
   html += '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
@@ -987,25 +986,20 @@ document.addEventListener('click', function(ev){
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
   if(act === 'import-csv'){ document.getElementById('csvFile').click(); return; }
-  if(act === 'open-maps'){
-    var lv = (document.getElementById('locInput')||{}).value || '';
-    var ll0 = parseLatLng(lv);
-    if(!ll0){ alert('اكتب الإحداثيات أو الصق رابط جوجل ماب الأول.'); return; }
-    window.open('https://www.google.com/maps/search/?api=1&query=' + ll0.lat + ',' + ll0.lng, '_blank');
-    return;
-  }
   if(act === 'my-loc'){
+    var btn = document.getElementById('locBtn');
     if(!navigator.geolocation){ alert('المتصفح ده مش بيدعم تحديد الموقع.'); return; }
-    alert('هيطلب منك إذن الموقع. وافق عشان ناخد مكان الكنيسة.');
+    if(btn){ btn.disabled = true; btn.textContent = 'بيحدد موقعك...'; }
     navigator.geolocation.getCurrentPosition(function(pos){
       var la = pos.coords.latitude.toFixed(6), ln = pos.coords.longitude.toFixed(6);
       var inp = document.getElementById('locInput');
       if(inp) inp.value = la + ', ' + ln;
       var f = document.getElementById('nodeForm');
       if(f && f.requestSubmit) f.requestSubmit(); else if(f) f.dispatchEvent(new Event('submit', {cancelable:true}));
-    }, function(err){
-      alert('مش قادر أجيب الموقع: ' + (err && err.message ? err.message : 'الرفض أو إن الجي بي إس مقفول') + '.\nممكن تلصق رابط المكان من جوجل مابس في الخانة.');
-    }, { enableHighAccuracy:true, timeout:15000, maximumAge:0 });
+    }, function(){
+      if(btn){ btn.disabled = false; btn.innerHTML = 'حاول تاني'; }
+      alert('لازم تسمح للتطبيق بالوصول لموقعك عشان نسجّله. اضغط «حاول تاني».');
+    }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
     return;
   }
   if(act === 'restore'){
@@ -1136,4 +1130,4 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-      }
+  }
