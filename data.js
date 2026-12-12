@@ -46,7 +46,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.5';
+var APP_VERSION = '1.6';
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
 function priestNames(){ var out=[]; (S.nodes||[]).forEach(function(n){ var p=(n.priest||'').trim(); if(p && out.indexOf(p)<0) out.push(p); }); return out.sort(); }
 function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
