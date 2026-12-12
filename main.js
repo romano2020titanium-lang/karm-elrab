@@ -836,11 +836,11 @@ function copyTable(){
 }
 function importData(file){
   var rd = new FileReader();
-  rd.onload = function(){
+  rd.onload = async function(){
     try{
       var d = JSON.parse(rd.result);
       if(!d || !d.nodes || !d.nodes.length) throw new Error('الملف مش فيه بيانات');
-      if(!confirm('هيتم استبدال كل البيانات الحالية باللي في الملف. متأكد؟')) return;
+      if(!(await uiConfirm('هيتم استبدال كل البيانات الحالية باللي في الملف. متأكد؟'))) return;
       snapshot('قبل الاسترجاع');
       S = fix(d); saveData(); render();
       alert('تم الاسترجاع: ' + S.nodes.length + ' سجل.');
@@ -908,7 +908,7 @@ function setupVoice(){
 }
 
 /* ---------- الأحداث ---------- */
-document.addEventListener('click', function(ev){
+document.addEventListener('click', async function(ev){
   var el = ev.target.closest('[data-act]');
   if(!el) return;
   var act = el.getAttribute('data-act');
@@ -1000,7 +1000,7 @@ document.addEventListener('click', function(ev){
     var d = byId(id); if(!d) return;
     var count = descendants(id).length;
     var msg = 'تحذف «' + d.name + '»؟' + (count ? '\nومعاه ' + count + ' سجل تاني تحته.' : '');
-    if(confirm(msg)){
+    if(await uiConfirm(msg)){
       pushUndo('حذف ' + d.name);
       var doomed = descendants(id).map(function(x){ return x.id; });
       logAdd('', 'حذف', 'حذف '+d.name + (count?(' و'+count+' سجل تحته'):''));
@@ -1070,7 +1070,7 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'clear-demo'){
-    if(!confirm('هيتمسح كل السجلات اللي اتضافت للتجربة. متأكد؟')) return;
+    if(!(await uiConfirm('هيتمسح كل السجلات اللي اتضافت للتجربة. متأكد؟'))) return;
     pushUndo('مسح بيانات التجربة');
     S.nodes = S.nodes.filter(function(x){ return !x.demo; });
     saveData(); render(); return;
@@ -1161,7 +1161,7 @@ document.addEventListener('click', function(ev){
     if(!/^\d{4}$/.test(yr)){ alert('اكتب سنة صح (٤ أرقام).'); return; }
     S.archive = S.archive || [];
     var existing = S.archive.filter(function(a){ return a.year === yr; })[0];
-    if(existing && !confirm('السنة '+yr+' متأرشفة قبل كده. تحب تستبدلها بالأرقام الحالية؟')) return;
+    if(existing && !(await uiConfirm('السنة '+yr+' متأرشفة قبل كده. تحب تستبدلها بالأرقام الحالية؟'))) return;
     var snap = { year: yr, at: Date.now(), totals: { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0 }, nodes: [] };
     S.nodes.filter(function(n){ return n.type === 'region'; }).forEach(function(r){
       var t = totals(r.id);
@@ -1182,7 +1182,7 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'archive-del'){
     var dy = el.getAttribute('data-year');
-    if(!confirm('تحذف أرشيف سنة ' + dy + '؟')) return;
+    if(!(await uiConfirm('تحذف أرشيف سنة ' + dy + '؟'))) return;
     S.archive = (S.archive||[]).filter(function(a){ return a.year !== dy; });
     saveData(); render(); return;
   }
@@ -1218,7 +1218,7 @@ document.addEventListener('click', function(ev){
   if(act === 'do-reset'){ doReset(); return; }
   if(act === 'restore'){
     var idx = Number(el.getAttribute('data-idx'));
-    if(confirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
+    if(await uiConfirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
     return;
   }
   if(act === 'print'){
@@ -1839,9 +1839,9 @@ function doReset(){
   var pw = document.getElementById('rpPass'), wd = document.getElementById('rpWord');
   var word = ((wd && wd.value) || '').trim();
   if(word !== 'امسح'){ alert('لازم تكتب كلمة «امسح» في الخانة للتأكيد.'); return; }
-  sha256hex((pw && pw.value) || '').then(function(h){
+  sha256hex((pw && pw.value) || '').then(async function(h){
     if(!S.admin || S.admin.resetPass !== h){ alert('كلمة السر غلط.'); return; }
-    if(!confirm('تأكيد أخير: كل البيانات هتتمسح نهائيًا. تحب نكمل؟')) return;
+    if(!(await uiConfirm('تأكيد أخير: كل البيانات هتتمسح نهائيًا. تحب نكمل؟'))) return;
     var bk = saveLocalBackup();   // نسخة احتياطية قبل المسح
     var keptAdmin = JSON.parse(JSON.stringify(S.admin || {}));
     var keptLic = JSON.parse(JSON.stringify(S.lic || {}));
@@ -1867,3 +1867,30 @@ function doReset(){
     });
   }
 })();
+
+/* ---------- نوافذ التطبيق بدل alert/confirm ---------- */
+function uiModal(opts){
+  return new Promise(function(resolve){
+    var wrap = document.createElement('div');
+    wrap.className = 'ui-modal';
+    wrap.innerHTML = '<div class="ui-modal-card">' +
+      '<div class="ui-modal-txt"></div>' +
+      '<div class="ui-modal-row">' +
+        (opts.cancel ? '<button class="btn" data-r="0">'+esc(opts.cancel)+'</button>' : '') +
+        '<button class="btn primary" data-r="1">'+esc(opts.ok || 'تمام')+'</button>' +
+      '</div></div>';
+    wrap.querySelector('.ui-modal-txt').textContent = String(opts.text == null ? '' : opts.text);
+    document.body.appendChild(wrap);
+    function done(v){ try{ wrap.remove(); }catch(e){} resolve(v); }
+    wrap.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-r]');
+      if(b) done(b.getAttribute('data-r') === '1');
+      else if(ev.target === wrap) done(false);
+    });
+    setTimeout(function(){ var k = wrap.querySelector('[data-r="1"]'); if(k) k.focus(); }, 30);
+  });
+}
+function uiAlert(msg){ return uiModal({ text: msg, ok: 'تمام' }); }
+function uiConfirm(msg){ return uiModal({ text: msg, ok: 'موافق', cancel: 'إلغاء' }); }
+window.alert = function(m){ try{ uiAlert(m); }catch(e){} };
+window.confirm = function(){ return false; };   /* أي نداء قديم لـconfirm يتلغي بأمان */
