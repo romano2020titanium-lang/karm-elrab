@@ -855,6 +855,16 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'set-tpl'){ S.reportTemplate = Number(el.getAttribute('data-n'))||1; saveData(); render(); return; }
+  if(act === 'set-scope-type'){
+    S.reportScopeType = el.getAttribute('data-n') || 'eparchy';
+    if(S.reportScopeType !== 'eparchy'){
+      var first = S.nodes.filter(function(n){ return n.type === S.reportScopeType; })[0];
+      var cur = byId(S.reportScopeId);
+      if(!cur || cur.type !== S.reportScopeType) S.reportScopeId = first ? first.id : '';
+    }
+    saveData(); render(); return;
+  }
+  if(act === 'set-report-mode'){ S.reportMode = (el.getAttribute('data-n') === 'numbers') ? 'numbers' : 'full'; saveData(); render(); return; }
   if(act === 'reset-filters'){
     window.EXP = {};
 window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
@@ -875,6 +885,7 @@ document.addEventListener('submit', function(ev){
   }
 });
 document.addEventListener('change', function(ev){
+  if(ev.target && ev.target.id === 'repScopeSel'){ S.reportScopeId = ev.target.value; saveData(); render(); return; }
   if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
