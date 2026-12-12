@@ -298,6 +298,14 @@ html[data-theme="dark"] .tchev.open{color:#cfe3f2}
 .tnums b{color:var(--navy);font-size:13px}
 html[data-theme="dark"] .tnums b{color:#cfe3f2}
 .tadd{width:30px;height:30px;flex:none;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--navy);font-size:17px;line-height:1;font-weight:700}
+/* زر «أضف زي دي» (نفس النوع، جنب الصف) — دائرة متقطعة */
+.tadd.sib{width:28px;height:28px;border-radius:50%;background:transparent;border:1.5px dashed currentColor;opacity:.75;font-size:15px}
+.tadd.sib:active{opacity:1;transform:scale(.94)}
+html[data-theme="dark"] .tadd.sib{background:transparent}
+/* زر «أضف جوّه» في صفحة العقدة */
+.addchild{border-width:1px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.subedit{display:inline-block;cursor:pointer;border-bottom:1px dashed rgba(255,255,255,.45);padding-bottom:1px}
+.subedit .ico{opacity:.7;margin-inline-start:2px}
 html[data-theme="dark"] .tadd{background:#16232e;color:#cfe3f2}
 
 /* ---------- ألوان المناطق ---------- */
