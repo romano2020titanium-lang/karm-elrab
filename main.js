@@ -437,9 +437,10 @@ function fillQuickParents(prefId){
     sel.innerHTML = '<option value="">— مفيش '+(t==='center'?'مناطق':'مراكز')+' لسه —</option>';
     return;
   }
-  sel.innerHTML = opts.map(function(o){
-    return '<option value="'+o.id+'"'+(prefId && o.id===prefId?' selected':'')+'>'+esc(o.name)+'</option>';
+  sel.innerHTML = '<option value="">— اختار —</option>' + opts.map(function(o){
+    return '<option value="'+o.id+'">'+esc(o.name)+'</option>';
   }).join('');
+  sel.value = (prefId && byId(prefId)) ? prefId : '';
 }
 function quickAddSheet(type, parentId){
   var sel = (type === 'village') ? 'village' : (type || 'region');
@@ -1763,4 +1764,4 @@ function undoLast(){
   logAdd('', 'تراجع', 'رجع عن: ' + (last.label || 'حركة'));
   saveData(); render();
   alert('رجعت آخر حركة: ' + (last.label || 'حركة'));
-                   }
+                            }
