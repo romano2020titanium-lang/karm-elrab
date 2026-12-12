@@ -355,7 +355,9 @@ function addNameSheet(type, parentId, kind){
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
     (where ? '<div class="muted" style="margin-bottom:8px">'+where+'</div>' : '') +
     '<form id="addNameForm" data-type="'+type+'" data-parent="'+(parent ? parent.id : '')+'">' +
-    '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>' +
+    (type === 'village'
+      ? '<label class="f"><span>النوع</span><select name="kind"><option value="قرية">قرية</option><option value="حي">حي</option></select></label>'
+      : '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>') +
     '<label class="f"><span>الاسم</span><input type="text" name="name" required autofocus placeholder="'+(type==='region'?'المنطقة الجنوبية':(type==='center'?'مركز صدفا':'قرية النصر'))+'"></label>' +
     '<div class="hint">الاسم بس. الأرقام والبيانات والخدمات تملأها بعدين من صفحة '+t.label+'.</div>' +
     '<button class="btn primary block" type="submit">أضف</button>' +
@@ -374,6 +376,7 @@ function saveAddName(form){
     return;
   }
   var n = { id:uid(), type:type, parentId: parent ? parent.id : null, name:name,
+    kind: (type === 'village' ? ((fd.get('kind') === 'حي') ? 'حي' : 'قرية') : undefined),
     church:'', priest:'', phone:'', email:'', committee:blankCommittee(),
     stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
     needsList:[], svcList:blankSvcList(), note:'', lat:null, lng:null, approvedAt:null,
@@ -1130,4 +1133,4 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-  }
+}
