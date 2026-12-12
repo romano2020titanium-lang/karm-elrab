@@ -1,5 +1,5 @@
-var CACHE = 'karm-elrab-v54';
-var VERSION = '124';
+var CACHE = 'karm-elrab-v55';
+var VERSION = '125';
 var ASSETS = ['./','index.html','app.html','demo.html','styles.css?v='+VERSION,'data.js?v='+VERSION,'views.js?v='+VERSION,'i18n.js?v='+VERSION,'main.js?v='+VERSION,'manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
