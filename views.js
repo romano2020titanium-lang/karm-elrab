@@ -69,7 +69,7 @@ function nodeCard(n){
   return '<a class="nodecard" href="#/n/'+n.id+'">' +
     '<div class="nc-main">' +
       '<div class="nc-name">'+esc(n.name)+flags+'</div>' +
-      '<div class="nc-sub">'+esc(sub || TYPES[n.type].label)+'</div>' +
+      '<div class="nc-sub">'+esc(sub || nWord(n))+'</div>' +
     '</div>' +
     '<div class="nc-nums"><b>'+fmt(t.families)+'</b><span>أسرة</span></div>' +
     '<div class="nc-nums"><b>'+fmt(t.individuals)+'</b><span>فرد</span></div>' +
@@ -168,7 +168,7 @@ function treeRow(n, depth){
   var html = '<div class="trow" style="margin-right:'+pad+'px;border-right:4px solid '+col+';background:'+depthTint(n)+'">' +
     '<button class="tchev'+(open?' open':'')+'" data-act="toggle" data-id="'+n.id+'" style="color:'+col+'">' + (hasKids ? (open?'▾':'▸') : '·') + '</button>' +
     '<a class="tmain" href="#/n/'+n.id+'">' +
-      '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+' <span class="ttype">'+esc(TYPES[n.type].label)+'</span></div>' +
+      '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+' <span class="ttype">'+esc(nWord(n))+'</span></div>' +
       sub +
     '</a>' +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
@@ -238,7 +238,7 @@ function vNode(id){
   var html = '';
 
   html += '<section class="hero"><h1>'+esc(n.name)+'</h1>' +
-    '<div class="sub">'+(n.type === 'region' ? esc(TYPES[n.type].label) : esc(pathOf(n.id)))+'</div>' +
+    '<div class="sub">'+(n.type === 'region' ? esc(nWord(n)) : esc(pathOf(n.id)))+'</div>' +
     (n.church ? '<div class="churchline">'+esc(n.church)+'</div>' : '') +
     (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
@@ -265,7 +265,7 @@ function vNode(id){
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
   if(n.type !== 'region'){
-    html += '<div class="sec"><div class="sec-head"><h2>'+(n.type === 'center' ? 'إجمالي المركز' : 'أرقام القرية')+'</h2><span class="count">مع كل اللي تحته</span></div>' + statsGrid(t) + '</div>';
+    html += '<div class="sec"><div class="sec-head"><h2>'+(n.type === 'center' ? 'إجمالي المركز' : 'أرقام '+nWord(n))+'</h2><span class="count">مع كل اللي تحته</span></div>' + statsGrid(t) + '</div>';
   }
 
   if(n.type !== 'region'){
@@ -392,7 +392,7 @@ function vNode(id){
     if(!ch.length) html += '<div class="card"><div class="empty">مفيش '+TYPES[childType].plural+' لسه.</div></div>';
     else html += treeOf(ch);
     html += '<div class="row" style="margin-top:8px">' +
-      '<button class="btn primary addchild" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+TYPES[childType].label+'</button>' +
+      '<button class="btn primary addchild" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+(childType === 'village' ? 'قرية أو حي' : TYPES[childType].label)+'</button>' +
       '<button class="btn" data-act="quick-add" data-type="'+childType+'" data-parent="'+n.id+'">قايمة أسماء</button></div></div>';
   }
   html += '<div class="footer-credit">Fr.charbel</div>';
@@ -650,7 +650,7 @@ function vAlerts(){
   if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام مستحيلة. تمام.</div></div>';
   else warns.forEach(function(x){
     html += '<div class="card warncard"><div class="wc-head"><a href="#/n/'+x.n.id+'" class="wc-name">'+esc(x.n.name)+'</a>' +
-      '<span class="muted">'+esc(TYPES[x.n.type].label)+'</span></div>' +
+      '<span class="muted">'+esc(nWord(x.n))+'</span></div>' +
       '<ul class="wc-list">'+x.list.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
   });
   html += '</div>';
@@ -757,7 +757,7 @@ function unitPlace(u){
   var s = [];
   if(u.region) s.push(u.region);
   if(u.center) s.push(u.center);
-  if(u.n.type === 'village') s.push(u.n.name);
+  if(u.n.type === 'village') s.push((u.n.kind === 'حي' && u.n.name.indexOf('حي') !== 0 ? 'حي ' : '') + u.n.name);
   return s.join(' / ');
 }
 function unitSums(n){
@@ -794,7 +794,7 @@ function unitBlock(u){
   h += '<div class="rep-id">' +
       '<div><b>الكنيسة:</b> '+esc(n.church || '—')+'</div>' +
       '<div><b>الراعي:</b> '+esc(n.priest || '—')+'</div>' +
-      '<div><b>المنطقة / المركز / القرية:</b> '+esc(unitPlace(u) || '—')+'</div>' +
+      '<div><b>المنطقة / المركز / القرية أو الحي:</b> '+esc(unitPlace(u) || '—')+'</div>' +
       '<div><b>التليفون:</b> <span dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
       '<div><b>الإيميل:</b> <span dir="ltr">'+esc(n.email || '—')+'</span></div>' +
       '<div><b>العنوان:</b> '+esc(n.address || '—')+'</div>' +
@@ -1050,4 +1050,4 @@ function vGuide(){
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
-}
+          }
