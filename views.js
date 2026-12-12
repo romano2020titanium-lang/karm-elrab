@@ -313,10 +313,10 @@ function vNode(id){
       html += '<div class="churchbody">' +
         '<div class="ch-sec">النسخ الاحتياطي والمزامنة</div>' +
         '<div class="drivecard-in"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
-          '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
-          '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+          '<span class="chip '+((typeof driveBound==='function'&&driveBound()) ? 'ok' : 'wait')+'">'+((typeof driveBound==='function'&&driveBound()) ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+          '<div class="muted" data-drive-state style="margin:4px 0 8px">'+driveStateText()+'</div>' +
           '<div class="row">' +
-            '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button>' +
+            '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+((window.KARM_DRIVE&&KARM_DRIVE.bound()) ? 'أعد ربط حساب جوجل' : 'اربط حساب جوجل')+'</button>' +
             (typeof backupPending === 'function' && backupPending() ? '<button class="btn sm" data-act="share-backup">ارفع النسخة المستنية</button>' : '') +
             '<button class="btn sm" data-act="share-backup">نسخة على الموبايل</button>' +
           '</div></div>' +
@@ -765,13 +765,12 @@ function vLog(){
 }
 
 function driveStateText(){
-  var pend = (typeof backupPending === 'function') && backupPending();
-  if(S.driveLinked){
-    return pend ? 'مربوط — فيه نسخة محفوظة على الموبايل مستنية الرفع، هتترفع لوحدها أول ما النت يرجع.'
-                : ('مربوط — آخر نسخة: ' + (S.lastBackup ? arDate(S.lastBackup) : 'لسه مفيش'));
-  }
-  return pend ? 'مش مربوط — فيه نسخة محفوظة على الموبايل مستنية الرفع. اضغط «اربط الدرايف» عشان تترفع.'
-              : 'مش مربوط. اضغط «اربط الدرايف» مرة واحدة، وبعدها النسخ هتترفع لوحدها.';
+  var g=window.KARM_DRIVE, linked=g&&g.bound(), ready=g&&g.isLinked();
+  var pend=typeof backupPending==='function' && backupPending();
+  if(pend) return 'اتحفظ على الجهاز. '+ (navigator.onLine===false?'الرفع مستني رجوع النت.':ready?'مستني الرفع للدرايف.':'اربط حساب جوجل من «المزيد» عشان يتم الرفع.');
+  var last=typeof persistedStamp==='function' && persistedStamp('drive-last-ok');
+  if(last) return 'اترفع للدرايف · '+arDateTime(last);
+  return linked ? (ready?'حساب جوجل مربوط.':'أعد ربط نفس حساب جوجل من «المزيد».') : 'مش مربوط. اضغط «اربط حساب جوجل» من «المزيد».';
 }
 /* ---------- التقرير الرسمي ---------- */
 function reportNo(){
@@ -1052,16 +1051,16 @@ function vBackup(){
     '<div class="muted" style="margin-top:10px">النسخة بتيجي ملف صغير على موبايلك. احتفظ بيه في الدرايف أو ابعته لنفسك على واتساب.</div>' +
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="share-backup">'+ico('save',18)+' احفظ نسخة في الدرايف</button></div>' +
     '<div class="drivecard-in" style="margin-top:12px"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
-      '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
-      '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
-      '<div class="row"><button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button></div></div>' +
+      '<span class="chip '+((typeof driveBound==='function'&&driveBound()) ? 'ok' : 'wait')+'">'+((typeof driveBound==='function'&&driveBound()) ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+      '<div class="muted" data-drive-state style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+      '<div class="row"><button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+((window.KARM_DRIVE&&KARM_DRIVE.bound()) ? 'أعد ربط حساب جوجل' : 'اربط حساب جوجل')+'</button></div></div>' +
     '<div class="drivecard-in" style="margin-top:12px"><div class="drivecard-h"><b>استرجاع من الدرايف</b></div>' +
       '<div class="muted" style="margin:4px 0 8px">بيعرض نسخك اللي على الدرايف بتواريخها، وتختار اللي ترجعها. مفيش استرجاع بيحصل لوحده.</div>' +
       '<div class="row"><button class="btn sm" data-act="drive-list">اعرض النسخ</button></div>' +
       driveListHtml() + '</div>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
     '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
-    '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. النسخة اليومية بتتحفظ لوحدها كل يوم وأنت مش محتاج تعمل حاجة.</div>' +
+    '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. تابع حالة الحفظ على الجهاز والرفع من «المزيد».</div>' +
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="import-csv">'+ico('upload',18)+' استيراد من Excel / CSV</button></div>' +
     '<div class="muted" style="margin-top:6px">من Excel: File ← Save as ← CSV UTF-8. لازم يكون فيه أعمدة: المنطقة، المركز، القرية (أو الحي)، الكنيسة، الراعي، الأعداد.</div>' +
@@ -1182,10 +1181,10 @@ function vMore(){
 
   html += '<div class="sec"><div class="sec-head"><h2>المزامنة والنسخ الاحتياطي</h2></div>' +
     '<div class="card"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
-      '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
-      '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+      '<span class="chip '+((typeof driveBound==='function'&&driveBound()) ? 'ok' : 'wait')+'">'+((typeof driveBound==='function'&&driveBound()) ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+      '<div class="muted" data-drive-state style="margin:4px 0 8px">'+driveStateText()+'</div>' +
       '<div class="row">' +
-        '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button>' +
+        '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+((window.KARM_DRIVE&&KARM_DRIVE.bound()) ? 'أعد ربط حساب جوجل' : 'اربط حساب جوجل')+'</button>' +
         '<button class="btn sm" data-act="share-backup">'+ico('save',15)+' نسخة على الموبايل</button>' +
       '</div></div>' +
     '<div class="grid2 btns" style="margin-top:8px">' +
