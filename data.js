@@ -53,9 +53,9 @@ function newSeed(){
     for(var k in o) base[k]=o[k];
     return base;
   }
-  var r = mk({ type:'region', name:'المنطقة الجنوبية (مثال)', demo:true });
-  var c = mk({ type:'center', parentId:r.id, name:'مركز صدفا (مثال)', demo:true,
-    church:'كنيسة مار جرجس', priest:'الأب …', phone:'', email:'', note:'ده مثال بس — امسحه وابدأ ببياناتك.',
+  var r = mk({ type:'region', name:'المنطقة الجنوبية', demo:true });
+  var c = mk({ type:'center', parentId:r.id, name:'مركز صدفا', demo:true,
+    church:'كنيسة مار جرجس', priest:'الأب …', phone:'', email:'', note:'امسحه وابدأ ببياناتك.',
     stats:{families:120,individuals:528,men:150,women:175,children:145,youth:58,deacons:12},
     statsPrev:{families:110,individuals:495,men:145,women:165,children:135,youth:50,deacons:10},
     committee:['م. مينا فهميم','أ. بيتر سمير','أ. ماريان فؤاد','أ. مينا صفوت','',''],
@@ -69,7 +69,7 @@ function newSeed(){
     needsList:[{id:uid(),text:'مبنى لكنيسة جديدة',type:'restore',status:'open'},
                {id:uid(),text:'مساعدات لأسر محتاجة',type:'help',status:'done'}],
     lat:26.8550, lng:31.3600 });
-  var v = mk({ type:'village', parentId:c.id, name:'قرية المثال (مثال)', demo:true,
+  var v = mk({ type:'village', parentId:c.id, name:'قرية النصر', demo:true,
     church:'كنيسة السيدة العذراء',
     stats:{families:45,individuals:186,men:52,women:60,children:55,youth:19,deacons:4},
     statsPrev:{families:42,individuals:177,men:50,women:58,children:52,youth:17,deacons:4},
@@ -102,6 +102,8 @@ function fix(d){
     });
     if(!n.id) n.id = uid();
     if(!n.updatedAt) n.updatedAt = Date.now();
+    if(n.name) n.name = String(n.name).replace(/\s*[\(（]\s*مثال\s*[\)）]/g,'').trim();
+    if(n.church) n.church = String(n.church).replace(/\s*[\(（]\s*مثال\s*[\)）]/g,'').trim();
     if(!Array.isArray(n.needsList)){
       n.needsList = String(n.needs||'').split(/\n+/).map(function(t){ return t.trim(); })
         .filter(Boolean).map(function(t){ return { id:uid(), text:t, type:'other', status:'open' }; });
