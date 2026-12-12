@@ -1346,6 +1346,47 @@ document.addEventListener('click', async function(ev){
     if(ce){ ce.focus(); ce.select(); copyText(ce.value); }
     return;
   }
+  if(act === 'fill-svc-add'){
+    var box = document.getElementById('fillSvc');
+    if(box){
+      var d = document.createElement('div');
+      d.className = 'frow';
+      d.innerHTML = '<input class="f-nm" placeholder="اسم الخدمة"><div class="ne-row">' +
+        '<label class="svf"><span>المسؤول</span><input class="f-ld"></label>' +
+        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="0"></label>' +
+        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="0"></label></div>' +
+        '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button>';
+      box.appendChild(d);
+    }
+    return;
+  }
+  if(act === 'fill-svc-del'){ var r1 = el.closest ? el.closest('.frow') : null; if(r1 && r1.parentNode) r1.parentNode.removeChild(r1); return; }
+  if(act === 'fill-sch-add'){
+    var day = el.closest ? el.closest('.schday') : null;
+    if(day){
+      var rows = day.querySelector('.schrows');
+      var r = document.createElement('div');
+      r.className = 'frow';
+      r.innerHTML = '<label class="svf"><span>الساعة</span><input class="f-tm" type="time" value="18:00"></label>' +
+        '<input class="f-nm" placeholder="اسم الموعد"><button type="button" class="mini danger" data-act="fill-sch-del">✕</button>';
+      rows.appendChild(r);
+    }
+    return;
+  }
+  if(act === 'fill-sch-del'){ var r2 = el.closest ? el.closest('.frow') : null; if(r2 && r2.parentNode) r2.parentNode.removeChild(r2); return; }
+  if(act === 'fill-ne-add'){
+    var nb = document.getElementById('fillNeeds');
+    if(nb){
+      var r3 = document.createElement('div');
+      r3.className = 'frow';
+      r3.innerHTML = '<input class="f-nt" placeholder="احتياج أو مشروع"><select class="f-ty">' +
+        NEED_TYPES.map(function(t){ return '<option value="'+t[0]+'">'+t[1]+'</option>'; }).join('') +
+        '</select><button type="button" class="mini danger" data-act="fill-ne-del">✕</button>';
+      nb.appendChild(r3);
+    }
+    return;
+  }
+  if(act === 'fill-ne-del'){ var r4 = el.closest ? el.closest('.frow') : null; if(r4 && r4.parentNode) r4.parentNode.removeChild(r4); return; }
   if(act === 'inbox-read'){ inboxReadCode(); return; }
   if(act === 'inbox-fetch'){ inboxFetch(); return; }
   if(act === 'inbox-apply'){ inboxApply(Number(el.getAttribute('data-row'))); return; }
@@ -2209,16 +2250,20 @@ function fillCollectForm(){
       served: Number(row.querySelector('.f-sd').value)||0, youth:0, fixed:false });
   });
   var sched = [];
-  document.querySelectorAll('#fillSched .frow').forEach(function(row){
-    var nm = (row.querySelector('.f-nm').value||'').trim();
-    if(!nm) return;
-    sched.push({ id: row.getAttribute('data-id')||uid(), day: Number(row.getAttribute('data-day'))||0, name: nm, time: row.querySelector('.f-tm').value||'' });
+  document.querySelectorAll('#fillSched .schday').forEach(function(day){
+    var di = Number(day.getAttribute('data-day'))||0;
+    day.querySelectorAll('.schrows .frow').forEach(function(row){
+      var nm = (row.querySelector('.f-nm').value||'').trim();
+      if(!nm) return;
+      sched.push({ id: uid(), day: di, name: nm, time: (row.querySelector('.f-tm').value||'') });
+    });
   });
   var needs = [];
   document.querySelectorAll('#fillNeeds .frow').forEach(function(row){
     var t = (row.querySelector('.f-nt').value||'').trim();
     if(!t) return;
-    needs.push({ id: row.getAttribute('data-id')||uid(), text: t, type:'other', status:'open' });
+    var ty = row.querySelector('.f-ty') ? row.querySelector('.f-ty').value : 'other';
+    needs.push({ id: uid(), text: t, type: ty || 'other', status:'open' });
   });
   var mon = [];
   document.querySelectorAll('#fillMon .frow').forEach(function(row){
@@ -2226,15 +2271,24 @@ function fillCollectForm(){
     if(t) mon.push(t);
   });
   var cons = String(val('fConsecrated')||'').split('\n').map(function(x){ return x.trim(); }).filter(function(x){ return x; });
+  var cm = [0,1,2,3,4,5].map(function(i){
+    var e = document.querySelector('.f-cm[data-i="'+i+'"]');
+    return e ? String(e.value||'').trim() : '';
+  });
+  var sv = {};
+  SVC_SHOW.forEach(function(k){ sv[k[0]] = String(val('sv_'+k[0])||''); });
+  var st = {}, pv = {};
+  STAT_KEYS.forEach(function(k){ st[k[0]] = num('f_'+k[0]); pv[k[0]] = num('p_'+k[0]); });
+  var fin = { income:{}, expenses:{}, dues:{}, balance:num('fin_balance'), budget:num('fin_budget'), year: val('fin_year').trim() };
+  FIN_INCOME.forEach(function(k){ fin.income[k[0]] = num('fi_'+k[0]); });
+  FIN_EXPENSE.forEach(function(k){ fin.expenses[k[0]] = num('fe_'+k[0]); });
+  FIN_DUES.forEach(function(k){ fin.dues[k[0]] = num('fd_'+k[0]); });
   return {
     who: val('fWho').trim(),
-    ch: val('fChurch').trim(), pr: val('fPriest').trim(), ph: val('fPhone').trim(), em: val('fEmail').trim(),
-    ad: val('fAddress').trim(), nt: val('fNote').trim(),
-    monasteries: mon, consecrated: cons,
-    st: { families:num('fFamilies'), individuals:num('fIndividuals'), men:num('fMen'), women:num('fWomen'),
-          children:num('fChildren'), youth:num('fYouth'), deacons:num('fDeacons') },
-    sl: svc, sc: sched, nd: needs,
-    fn: { income:{donations:num('fiDonations'), tithes:num('fiTithes')}, expenses:{utilities:num('feUtilities'), maintenance:num('feMaintenance')}, balance:num('fBalance'), budget:num('fBudget'), year: val('fFinYear').trim() }
+    ch: val('fChurch').trim(), pr: val('fPriest').trim(), hp: val('fHelp').trim(),
+    ph: val('fPhone').trim(), em: val('fEmail').trim(), ad: val('fAddress').trim(), nt: val('fNote').trim(),
+    monasteries: mon, consecrated: cons, cm: cm,
+    st: st, pv: pv, sv: sv, sl: svc, sc: sched, nd: needs, fn: fin
   };
 }
 function fillSetMsg(txt, kind){
@@ -2331,10 +2385,14 @@ function inboxApply(row){
   var d = item.nums || {};
   if(d.ch) n.church = d.ch;
   if(d.pr) n.priest = d.pr;
+  if(typeof d.hp === 'string') n.helpPriest = d.hp;
   if(d.ph) n.phone = d.ph;
   if(d.em) n.email = d.em;
   if(d.ad) n.address = d.ad;
   if(typeof d.nt === 'string') n.note = d.nt;
+  if(Array.isArray(d.cm)) n.committee = d.cm.slice(0,6);
+  if(d.sv && typeof d.sv === 'object'){ n.services = n.services || blankServices(); Object.keys(d.sv).forEach(function(k){ n.services[k] = String(d.sv[k]||''); }); }
+  if(d.pv && typeof d.pv === 'object'){ n.statsPrev = Object.assign(blankStats(), n.statsPrev||{}); STAT_KEYS.forEach(function(k){ n.statsPrev[k[0]] = Number(d.pv[k[0]])||0; }); }
   if(d.who) n.fillWho = d.who;
   if(d.monasteries) n.monasteries = d.monasteries.slice();
   if(d.consecrated) n.consecrated = d.consecrated.slice();
@@ -2342,9 +2400,13 @@ function inboxApply(row){
   if(d.sl && d.sl.length) n.svcList = d.sl;
   if(d.sc && d.sc.length) n.sched = d.sc;
   if(d.nd && d.nd.length) n.needsList = d.nd;
-  if(d.fn){ n.fin = n.fin || blankFin(); n.fin.balance = Number(d.fn.balance)||0; n.fin.budget = Number(d.fn.budget)||0; n.fin.year = d.fn.year||'';
+  if(d.fn){
+    n.fin = n.fin || blankFin();
+    n.fin.balance = Number(d.fn.balance)||0; n.fin.budget = Number(d.fn.budget)||0; n.fin.year = d.fn.year||'';
     if(d.fn.income){ Object.keys(d.fn.income).forEach(function(k){ n.fin.income[k] = Number(d.fn.income[k])||0; }); }
-    if(d.fn.expenses){ Object.keys(d.fn.expenses).forEach(function(k){ n.fin.expenses[k] = Number(d.fn.expenses[k])||0; }); } }
+    if(d.fn.expenses){ Object.keys(d.fn.expenses).forEach(function(k){ n.fin.expenses[k] = Number(d.fn.expenses[k])||0; }); }
+    if(d.fn.dues){ n.fin.dues = n.fin.dues || {}; Object.keys(d.fn.dues).forEach(function(k){ n.fin.dues[k] = Number(d.fn.dues[k])||0; }); }
+  }
   n.updatedAt = Date.now();
   S.inbox = (S.inbox||[]).filter(function(x){ return Number(x.row) !== Number(row); });
   (S.links||[]).forEach(function(l){ if(l.id === item.vid){ l.replied = Date.now(); l.st = 'معتمد'; } });
@@ -2376,4 +2438,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-        }
+     }
