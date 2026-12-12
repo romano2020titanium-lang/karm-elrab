@@ -305,6 +305,27 @@ function vNode(id){
           ? '<div class="empty">مفيش احتياجات مسجلة.</div>'
           : n.needsList.map(function(x){ return needRow(n, x, true); }).join('')) +
 
+        '<div class="ch-sec">حسابات الكنيسة</div>' +
+        (function(){
+          var f = n.fin || blankFin();
+          if(!hasFin(f)) return '<div class="empty">مفيش حسابات مسجلة. اضغط تعديل واكتبها.</div>';
+          var rows = function(list, obj){
+            return list.map(function(k){
+              var v = Number((obj||{})[k[0]])||0;
+              return '<div class="kv"><span class="k">'+k[1]+'</span><span class="v">'+fmt(v)+' ج.م</span></div>';
+            }).join('');
+          };
+          return rows(FIN_INCOME, f.income) +
+            '<div class="kv tot"><span class="k">إجمالي الدخل</span><span class="v">'+fmt(finIncome(f))+' ج.م</span></div>' +
+            rows(FIN_EXPENSE, f.expenses) +
+            '<div class="kv tot"><span class="k">إجمالي المصاريف</span><span class="v">'+fmt(finExpense(f))+' ج.م</span></div>' +
+            '<div class="kv tot"><span class="k">الفارق (الدخل − المصاريف)</span><span class="v" style="color:'+(finDiff(f)>=0?'#1f7a32':'#b3261e')+'">'+fmt(finDiff(f))+' ج.م</span></div>' +
+            '<div class="kv"><span class="k">الرصيد الموجود حاليًا</span><span class="v">'+fmt(f.balance)+' ج.م</span></div>' +
+            '<div class="kv"><span class="k">الميزانية السنوية المعتمدة</span><span class="v">'+fmt(f.budget)+' ج.م</span></div>' +
+            rows(FIN_DUES, f.dues) +
+            '<div class="kv tot"><span class="k">إجمالي المستحقات</span><span class="v">'+fmt(finDues(f))+' ج.م</span></div>' +
+            (String(f.year||'').trim() ? '<div class="kv"><span class="k">السنة المالية</span><span class="v">'+esc(f.year)+'</span></div>' : '');
+        })() +
         '<div class="ch-sec">ملاحظات</div>' +
         '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
         '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
@@ -693,6 +714,19 @@ function vReport(){
       html += '<table><tr><th>المكان</th><th>أعضاء اللجنة</th></tr>' +
         cmRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join('') +
         '</table>';
+    }
+    var finRows = [];
+    kids(r.id).forEach(function(c){
+      if(hasFin(c.fin)) finRows.push([c.name, c.fin]);
+      kids(c.id).forEach(function(v){ if(hasFin(v.fin)) finRows.push([c.name+' › '+v.name, v.fin]); });
+    });
+    if(finRows.length){
+      html += '<div class="svchead">حسابات الكنائس في '+esc(r.name)+' (بالجنيه المصري)</div>';
+      html += '<table><tr><th>الكنيسة</th><th>إجمالي الدخل</th><th>إجمالي المصاريف</th><th>الفارق</th><th>الرصيد</th><th>الميزانية</th><th>المستحقات</th><th>السنة</th></tr>' +
+        finRows.map(function(x){
+          var f = x[1];
+          return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(finIncome(f))+'</td><td>'+fmt(finExpense(f))+'</td><td>'+fmt(finDiff(f))+'</td><td>'+fmt(f.balance)+'</td><td>'+fmt(f.budget)+'</td><td>'+fmt(finDues(f))+'</td><td>'+esc(f.year||'—')+'</td></tr>';
+        }).join('') + '</table>';
     }
     if(svcRows.length){
       html += '<div class="svchead">خدمات الرعية في '+esc(r.name)+' (أعداد داخل الرعيّة)</div>';
