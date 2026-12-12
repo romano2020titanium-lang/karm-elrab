@@ -718,6 +718,8 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'pick-photo'){ document.getElementById('photoFile').click(); return; }
   if(act === 'clear-photo'){ S.admin.photo = ''; saveData(); render(); return; }
+  if(act === 'pick-logo'){ document.getElementById('logoFile').click(); return; }
+  if(act === 'clear-logo'){ S.admin.logo = ''; saveData(); render(); return; }
   if(act === 'reset-filters'){
     window.EXP = {};
 window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
@@ -740,17 +742,20 @@ document.addEventListener('submit', function(ev){
 document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
+  if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
 });
-function shrinkPhoto(file){
+function shrinkPhoto(file, kind){
   var img = new Image();
   var url = URL.createObjectURL(file);
   img.onload = function(){
-    var max = 360, w = img.width, h = img.height;
+    var max = kind === 'logo' ? 520 : 360, w = img.width, h = img.height;
     var k = Math.min(1, max/Math.max(w,h));
     var cv = document.createElement('canvas');
     cv.width = Math.round(w*k); cv.height = Math.round(h*k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    S.admin.photo = cv.toDataURL('image/jpeg', 0.82);
+    var data = cv.toDataURL('image/png');
+    if(kind === 'logo'){ S.admin.logo = data; }
+    else { S.admin.photo = cv.toDataURL('image/jpeg', 0.82); }
     URL.revokeObjectURL(url);
     saveData(); render();
   };
