@@ -1137,6 +1137,7 @@ function vMore(){
 
   html += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="grid2 btns">' +
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
+    '<a class="btn" href="#/archive">'+ico('save')+' أرشيف السنين</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
     '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
     '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
@@ -1148,5 +1149,65 @@ function vMore(){
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit">Powered by Fr. Charbel Samir</div></div>';
+  return html;
+}
+
+/* ---------- أرشيف السنين ---------- */
+function vArchive(){
+  var ar = (S.archive || []).slice().sort(function(a,b){ return a.year < b.year ? 1 : -1; });
+  var html = '<div class="sec"><div class="sec-head"><h2>أرشيف السنين</h2><span class="count">'+ar.length+'</span></div>' +
+    '<div class="card"><div class="muted" style="margin-bottom:8px">بيحفظ صورة من أعداد كل الأماكن في سنة معينة، وتقدر ترجع تشوفها وتقارن بين السنين.</div>' +
+    '<div class="row"><button class="btn primary sm" data-act="archive-year">'+ico('save',16)+' أرشفة السنة</button></div></div>';
+  if(!ar.length){
+    html += '<div class="card"><div class="empty">لسه مفيش سنين مؤرشفة. اضغط «أرشفة السنة» بعد ما تخلص أرقام السنة.</div></div></div>';
+    return html;
+  }
+  html += '<div class="card">' + ar.map(function(a){
+    return '<div class="kv"><span class="k">'+esc(a.year)+' <span class="chip">'+a.nodes.length+' مكان</span></span>' +
+      '<span class="v">'+fmt(a.totals.individuals)+' فرد · '+fmt(a.totals.families)+' أسرة ' +
+      '<button class="mini danger" data-act="archive-del" data-year="'+esc(a.year)+'">حذف</button></span></div>';
+  }).join('') + '</div></div>';
+
+  var years = ar.map(function(a){ return a.year; });
+  var yA = (S.archiveCmpA && years.indexOf(S.archiveCmpA) >= 0) ? S.archiveCmpA : years[0];
+  var yB = (S.archiveCmpB && years.indexOf(S.archiveCmpB) >= 0) ? S.archiveCmpB : (years[1] || years[0]);
+  var A = ar.filter(function(x){ return x.year === yA; })[0];
+  var B = ar.filter(function(x){ return x.year === yB; })[0];
+  var KEYS = [['families','أسر'],['individuals','أفراد'],['men','رجال'],['women','نساء'],['children','أطفال'],['youth','شباب'],['deacons','شمامسة']];
+
+  html += '<div class="sec"><div class="sec-head"><h2>مقارنة السنين</h2></div><div class="card">' +
+    '<div class="row" style="margin-bottom:10px">' +
+      '<select id="cmpA" class="rep-scope-sel">' + years.map(function(y){ return '<option value="'+y+'"'+(y===yA?' selected':'')+'>'+y+'</option>'; }).join('') + '</select>' +
+      '<select id="cmpB" class="rep-scope-sel">' + years.map(function(y){ return '<option value="'+y+'"'+(y===yB?' selected':'')+'>'+y+'</option>'; }).join('') + '</select>' +
+    '</div>' +
+    '<div class="tscroll"><table><tr><th>البند</th><th>'+esc(yA)+'</th><th>'+esc(yB)+'</th><th>الفرق</th></tr>' +
+    KEYS.map(function(k){
+      var a = Number(A.totals[k[0]])||0, b = Number(B.totals[k[0]])||0, d = b - a;
+      var cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'flat');
+      var dtxt = d === 0 ? '—' : ((d > 0 ? '+' : '') + fmt(d));
+      return '<tr><td class="name">'+k[1]+'</td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td class="'+cls+'">'+dtxt+'</td></tr>';
+    }).join('') +
+    '</table></div>' +
+    '<div class="muted" style="margin-top:8px">الفرق = '+esc(yB)+' ناقص '+esc(yA)+'.</div></div></div>';
+
+  // per-place comparison for the biggest movers
+  var byId = {};
+  (A.nodes||[]).forEach(function(n){ byId[n.id] = n; });
+  var rows = [];
+  (B.nodes||[]).forEach(function(nb){
+    var na = byId[nb.id];
+    if(!na || nb.type === 'region') return;
+    var d = (Number(nb.stats.individuals)||0) - (Number(na.stats.individuals)||0);
+    if(d !== 0) rows.push({ name: nb.name, church: nb.church, a: Number(na.stats.individuals)||0, b: Number(nb.stats.individuals)||0, d: d });
+  });
+  rows.sort(function(x,y){ return Math.abs(y.d) - Math.abs(x.d); });
+  if(rows.length){
+    html += '<div class="sec"><div class="sec-head"><h2>أكبر الفروق في الأفراد</h2></div><div class="card"><div class="tscroll"><table>' +
+      '<tr><th>المكان</th><th>'+esc(yA)+'</th><th>'+esc(yB)+'</th><th>الفرق</th></tr>' +
+      rows.slice(0,15).map(function(r){
+        var cls = r.d > 0 ? 'up' : 'down';
+        return '<tr><td class="name">'+esc(r.name)+(r.church?' — '+esc(r.church):'')+'</td><td>'+fmt(r.a)+'</td><td>'+fmt(r.b)+'</td><td class="'+cls+'">'+((r.d>0?'+':'')+fmt(r.d))+'</td></tr>';
+      }).join('') + '</table></div></div></div>';
+  }
   return html;
 }
