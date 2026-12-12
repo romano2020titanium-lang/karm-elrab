@@ -92,6 +92,8 @@ function fix(d){
     if(n.church === undefined) n.church = '';
     if(n.email === undefined) n.email = '';
     if(n.address === undefined) n.address = '';
+    if(n.logoImg === undefined) n.logoImg = '';
+    if(n.sealImg === undefined) n.sealImg = '';
     if(!Array.isArray(n.committee)){
       n.committee = blankCommittee();
       if(n.team && n.team.committee) n.committee[0] = n.team.committee;
