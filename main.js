@@ -151,6 +151,7 @@ function nodeForm(n, type, parentId){
         '<label class="f"><span>رقم تليفون الراعي</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
         '<label class="f"><span>إيميل الراعي</span><input type="email" name="email" value="'+esc(n.email||'')+'" dir="ltr"></label>' +
       '</div>' +
+      '<label class="f"><span>مساعدة الراعي في رعايا أخرى</span><input type="text" name="helpPriest" value="'+esc(n.helpPriest||'')+'" placeholder="اسم الرعيّة أو الكنيسة اللي بيخدمها"></label>' +
       '<div class="hint">أسماء لجنة الكنيسة</div>' +
       '<div class="grid2">' +
         [0,1,2,3,4,5].map(function(i){
@@ -458,6 +459,7 @@ function saveNodeForm(form){
     n.approvedAt = null;
   }
   n.note = (fd.get('note')||'').trim();
+  n.helpPriest = (fd.get('helpPriest')||'').trim();
   var pid = fd.get('parentId');
   if(type === 'region'){
     n.parentId = null;
@@ -857,7 +859,10 @@ document.addEventListener('click', function(ev){
   if(act === 'set-tpl'){ S.reportTemplate = Number(el.getAttribute('data-n'))||1; saveData(); render(); return; }
   if(act === 'set-scope-type'){
     S.reportScopeType = el.getAttribute('data-n') || 'eparchy';
-    if(S.reportScopeType !== 'eparchy'){
+    if(S.reportScopeType === 'priest'){
+      var prs = priestNames();
+      if(!S.reportScopePriest || prs.indexOf(S.reportScopePriest) < 0) S.reportScopePriest = prs[0] || '';
+    } else if(S.reportScopeType !== 'eparchy'){
       var first = S.nodes.filter(function(n){ return n.type === S.reportScopeType; })[0];
       var cur = byId(S.reportScopeId);
       if(!cur || cur.type !== S.reportScopeType) S.reportScopeId = first ? first.id : '';
@@ -887,6 +892,7 @@ document.addEventListener('submit', function(ev){
 });
 document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'repScopeSel'){ S.reportScopeId = ev.target.value; saveData(); render(); return; }
+  if(ev.target && ev.target.id === 'repPriestSel'){ S.reportScopePriest = ev.target.value; saveData(); render(); return; }
   if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
