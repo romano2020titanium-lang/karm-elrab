@@ -434,3 +434,19 @@ html[data-theme="dark"] .kv.tot{background:#16232e}
 .schname{flex:1;font-weight:600}
 .schtime{color:var(--teal);font-weight:700;min-width:74px;text-align:left}
 .sch-empty{color:var(--muted);font-size:13px}
+
+/* ---------- جداول بتتمرر أفقي على الموبايل ---------- */
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 16px;border-radius:10px;max-width:100%}
+.tscroll table{margin:0;min-width:max-content}
+html,body{max-width:100%;overflow-x:hidden}
+@media (max-width:560px){
+  table{font-size:11.5px}
+  th,td{padding:4px 3px}
+  .repnote{font-size:11px}
+}
+@media print{
+  .tscroll{overflow:visible!important;max-width:none!important}
+  .tscroll table{min-width:0!important}
+  table{font-size:9pt}
+  th,td{padding:3px 2px}
+}
