@@ -205,6 +205,9 @@ function vHome(){
 
     '</section>';
 
+  if(S.updatedAt){
+    html += '<div class="muted" style="margin-top:8px;font-size:12px;text-align:center">آخر تعديل على بياناتك: '+arDateTime(S.updatedAt)+'</div>';
+  }
   if(typeof licTrialDaysLeft === 'function' && !licActive() && licTrialDaysLeft() > 0){
     html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم.</div>' +
       '<button data-act="go-more">فعّل</button></div>';
@@ -1416,4 +1419,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-}
+    }
