@@ -127,11 +127,18 @@ function nodeForm(n, type, parentId){
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مثلاً: مركز صدفا"></label>' +
     parentSel;
   if(type !== 'region'){
-    html += '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="مثلاً: كنيسة مار جرجس"></label>' +
-    '<div class="grid2">' +
-      '<label class="f"><span>الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
-      '<label class="f"><span>رقم التليفون</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
-    '</div>';
+    html += '<div class="hint">الأربعة الأساسيين</div>' +
+      '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="مثلاً: كنيسة مار جرجس"></label>' +
+      '<label class="f"><span>اسم الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
+      '<div class="grid2">' +
+        '<label class="f"><span>رقم تليفون الراعي</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
+        '<label class="f"><span>إيميل الراعي</span><input type="email" name="email" value="'+esc(n.email||'')+'" dir="ltr" placeholder="name@example.com"></label>' +
+      '</div>' +
+      '<div class="grid2">' +
+        TEAM_KEYS.map(function(k){
+          return '<label class="f"><span>'+k[1]+'</span><input type="text" name="tm_'+k[0]+'" value="'+esc((n.team||{})[k[0]]||'')+'"></label>';
+        }).join('') +
+      '</div>';
     html += '<div class="hint">الأعداد الحالية</div><div class="grid3">' +
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
@@ -153,8 +160,8 @@ function nodeForm(n, type, parentId){
       '<label class="f" style="margin-top:10px"><span>الموقع (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
       '<input type="text" name="loc" dir="ltr" value="'+(n.lat!==null&&n.lat!==undefined&&n.lat!==''?(n.lat+', '+n.lng):'')+'" placeholder="26.855, 31.360"></label>';
   }
-  html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>' +
-    '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
+  if(type !== 'region') html += '<label class="f"><span>ملاحظة</span><textarea name="note">'+esc(n.note)+'</textarea></label>';
+  html += '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
     '</form>';
   openSheet(html);
   bindStatsCheck();
@@ -238,6 +245,9 @@ function saveNodeForm(form){
     n.church = (fd.get('church')||'').trim();
     n.priest = (fd.get('priest')||'').trim();
     n.phone = (fd.get('phone')||'').trim();
+    n.email = (fd.get('email')||'').trim();
+    n.team = n.team || blankTeam();
+    TEAM_KEYS.forEach(function(k){ n.team[k[0]] = (fd.get('tm_'+k[0])||'').trim(); });
     STAT_KEYS.forEach(function(k){
       n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
       n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
@@ -296,17 +306,17 @@ function exportData(){
   alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
 }
 function tableRows(){
-  var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
+  var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أمين مدارس الأحد','مسؤول إعدادي','مسؤول ثانوي','مسؤول شباب','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
   var rows = [head];
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     var rt = totals(r.id);
-    rows.push([r.name,'','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
+    rows.push([r.name,'','','','','','','','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
     kids(r.id).forEach(function(c){
       var cs = c.stats;
-      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, c.statsPrev.individuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
+      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, c.email||'', (c.team||{}).committee||'', (c.team||{}).sunday||'', (c.team||{}).prep||'', (c.team||{}).secondary||'', (c.team||{}).youth||'', cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, c.statsPrev.individuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
       kids(c.id).forEach(function(v){
         var vs = v.stats;
-        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, v.email||'', (v.team||{}).committee||'', (v.team||{}).sunday||'', (v.team||{}).prep||'', (v.team||{}).secondary||'', (v.team||{}).youth||'', vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
       });
     });
   });
@@ -430,7 +440,7 @@ document.addEventListener('click', function(ev){
   if(act === 'toggle'){
     var tid = el.getAttribute('data-id');
     var tn = byId(tid);
-    var cur = (tn && tn.type === 'region') ? (window.EXP[tid] !== false) : !!window.EXP[tid];
+    var cur = (tn && tn.type !== 'village') ? (window.EXP[tid] !== false) : !!window.EXP[tid];
     window.EXP[tid] = !cur;
     render();
     return;
