@@ -773,6 +773,39 @@ function uploadBackup(item){
     Promise.resolve(window.KARM_DRIVE.upload(item.name, item.data)).then(resolve, reject);
   });
 }
+var DRIVE_LIST = null;
+var DRIVE_LIST_AT = 0;
+function driveList(){
+  if(!window.KARM_DRIVE || !KARM_DRIVE.listBackups){ alert('ربط الدرايف مطلوب الأول.'); return; }
+  DRIVE_LIST = 'loading';
+  render();
+  KARM_DRIVE.listBackups().then(function(files){
+    DRIVE_LIST = files || [];
+    DRIVE_LIST_AT = Date.now();
+    render();
+  }).catch(function(err){
+    DRIVE_LIST = 'error';
+    render();
+    alert('مش قادر أجيب نسخ الدرايف: ' + ((err && err.message) || 'حاول تاني') + '\nلو الربط محتاج موافقة، اضغط «اربط الدرايف» الأول.');
+  });
+}
+function driveRestore(fid){
+  var item = (DRIVE_LIST && DRIVE_LIST.filter) ? DRIVE_LIST.filter(function(x){ return x.id === fid; })[0] : null;
+  if(!item){ alert('النسخة مش موجودة في القايمة. اضغط «اعرض النسخ» تاني.'); return; }
+  var when = item.updatedAt ? arDateTime(item.updatedAt) : arDateTime(Date.parse(item.created));
+  uiConfirm('هترجع نسخة الدرايف دي:\nآخر تعديل فيها: ' + when + '\nعدد السجلات: ' + item.nodes + '\n\nده هيستبدل البيانات اللي على الجهاز (وهنحفظ نسخة أمان من اللي عندك الأول). متأكد؟')
+    .then(function(ok){
+      if(!ok) return;
+      var d = null;
+      try{ d = JSON.parse(item.raw); }catch(e){ d = null; }
+      if(!d || !d.nodes || !d.nodes.length){ alert('الملف ده مش سليم.'); return; }
+      snapshot('قبل استرجاع من الدرايف');
+      S = fix(d); saveData();
+      photosLoadAll().then(photosMigrate).then(function(){ render(); }).catch(function(){ render(); });
+      logAdd('','استرجاع','استرجاع نسخة من الدرايف: ' + when);
+      alert('اترجعت النسخة. راجع الأرقام.');
+    });
+}
 function flushBackupQueue(silent){
   var item = qRead();
   if(!item) return;
@@ -1150,6 +1183,11 @@ document.addEventListener('click', async function(ev){
     return;
   }
   if(act === 'share-backup'){ driveBackup(); return; }
+  if(act === 'drive-list'){ driveList(); return; }
+  if(act === 'drive-restore'){
+    driveRestore(el.getAttribute('data-fid'));
+    return;
+  }
   if(act === 'drive-link'){
     if(window.KARM_DRIVE && window.KARM_DRIVE.link){
       window.KARM_DRIVE.link().then(function(){ S.driveLinked = true; saveData(); render(); flushBackupQueue(true); })
@@ -1632,7 +1670,29 @@ window.KARM_DRIVE = (function(){
     if(!t) return Promise.reject(new Error('need-link'));
     return ensureFolder(t).then(function(fid){ return put(t, fid, name, data); });
   }
-  return { link: link, upload: upload, boot: boot, isLinked: function(){ return !!readTok(); } };
+  function listBackups(){
+    var t = readTok();
+    if(!t) return Promise.reject(new Error('need-link'));
+    return ensureFolder(t).then(function(fid){
+      var q = encodeURIComponent("'" + fid + "' in parents and trashed=false and mimeType='application/json'");
+      return fetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=createdTime desc&pageSize=30&fields=files(id,name,createdTime,size)',
+        { headers: { Authorization: 'Bearer ' + t } });
+    }).then(function(r){ return r.json(); }).then(function(j){
+      var files = (j && j.files) || [];
+      return Promise.all(files.map(function(f){
+        return fetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { headers: { Authorization: 'Bearer ' + t } })
+          .then(function(r){ return r.text(); })
+          .then(function(txt){
+            var d = null;
+            try{ d = JSON.parse(txt); }catch(e){ d = null; }
+            return { id:f.id, name:f.name, created:f.createdTime, size:Number(f.size)||0, raw:txt,
+              nodes:(d && d.nodes) ? d.nodes.length : 0, updatedAt:(d && d.updatedAt) || 0 };
+          })
+          .catch(function(){ return { id:f.id, name:f.name, created:f.createdTime, size:Number(f.size)||0, nodes:0, updatedAt:0 }; });
+      }));
+    });
+  }
+  return { link: link, upload: upload, boot: boot, listBackups: listBackups, isLinked: function(){ return !!readTok(); } };
 })();
 
 /* ---------- قراءة Excel (.xlsx) وكتابة تمبلت — بدون مكتبات ---------- */
@@ -2310,4 +2370,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-        }
+  }
