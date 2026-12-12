@@ -33,10 +33,11 @@ function route(){
   if(p[0] === 'log') return { name:'log' };
   if(p[0] === 'alerts') return { name:'alerts' };
   if(p[0] === 'needs') return { name:'needs' };
+  if(p[0] === 'more') return { name:'more' };
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد' };
 
 function topbar(r){
   var title = TITLES[r.name] || APP_NAME;
@@ -66,6 +67,7 @@ function render(){
   else if(r.name === 'log') app.innerHTML = vLog();
   else if(r.name === 'alerts') app.innerHTML = vAlerts();
   else if(r.name === 'needs') app.innerHTML = vNeeds();
+  else if(r.name === 'more') app.innerHTML = vMore();
   else app.innerHTML = vHome();
   document.getElementById('topbar').innerHTML = topbar(r);
   var tabs = document.querySelectorAll('#tabbar a');
@@ -1133,4 +1135,4 @@ render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-}
+                         }
