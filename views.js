@@ -92,7 +92,7 @@ function schedBlock(n){
       (items.length
         ? items.map(function(x){
             return '<div class="schrow"><span class="schname">'+esc(x.name || '—')+'</span>' +
-              '<span class="schtime">'+timeAr(x.time)+'</span>' +
+              '<span class="schtime" dir="ltr">'+timeAr(x.time)+'</span>' +
               '<button class="mini danger" data-act="sch-del" data-id="'+n.id+'" data-sch="'+x.id+'">حذف</button></div>';
           }).join('')
         : '<div class="sch-empty">مفيش مواعيد</div>') +
