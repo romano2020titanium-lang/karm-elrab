@@ -450,3 +450,10 @@ html,body{max-width:100%;overflow-x:hidden}
   table{font-size:9pt}
   th,td{padding:3px 2px}
 }
+
+/* ---------- عناوين أقسام الفورم ---------- */
+.fsec{margin:20px 0 10px;padding-top:12px;border-top:2px solid var(--line);font-weight:700;font-size:15.5px;color:var(--navy)}
+html[data-theme="dark"] .fsec{color:var(--gold2);border-color:#25333f}
+#schEdit .schrow{gap:6px}
+#schEdit .sch-in-name{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:16px;font-family:inherit}
+#schEdit .sch-in-time{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:15px;font-family:inherit}
