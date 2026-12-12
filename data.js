@@ -103,6 +103,7 @@ function fix(d){
     if(!n.id) n.id = uid();
     if(!n.updatedAt) n.updatedAt = Date.now();
     if(n.name) n.name = String(n.name).replace(/\s*[\(（]\s*مثال\s*[\)）]/g,'').trim();
+    if(n.name) n.name = String(n.name).replace(/قرية\s+المثال/g,'قرية النصر').replace(/\bمثال\b/g,'').replace(/\s{2,}/g,' ').trim();
     if(n.church) n.church = String(n.church).replace(/\s*[\(（]\s*مثال\s*[\)）]/g,'').trim();
     if(!Array.isArray(n.needsList)){
       n.needsList = String(n.needs||'').split(/\n+/).map(function(t){ return t.trim(); })
