@@ -55,12 +55,17 @@ function statsGrid(st, prev){
     '</div>';
   }).join('') + '</div>';
 }
+function churchPlaceLabel(n,church){
+  var name=String(church===undefined?n.church||'':church||'').trim();
+  var place=String(n.name||'').trim();
+  return name&&place&&name!==place?name+' '+String.fromCharCode(8212)+' '+place:name||place;
+}
 function nodeCard(n){
   var t = totals(n.id);
   var sub = '';
   if(n.type === 'center') sub = (t.villages ? t.villages + ' قرية' : 'بدون قرى');
   else if(n.type === 'region') sub = (t.centers ? t.centers + ' مركز' : 'بدون مراكز');
-  if(n.church) sub += (sub ? ' • ' : '') + n.church;
+  if(n.church) sub += (sub ? ' • ' : '') + churchPlaceLabel(n);
   if(n.priest) sub += (sub ? ' • ' : '') + n.priest;
   var flags = '';
 
@@ -161,9 +166,9 @@ function treeRow(n, depth){
   if(n.type === 'region'){
     sub = '<div class="tnums"><b>'+fmt(t.families)+'</b> أسرة · <b>'+fmt(t.individuals)+'</b> فرد · '+t.centers+' مركز · '+t.villages+' قرية</div>';
   } else if(n.type === 'center'){
-    sub = '<div class="tch2">'+(n.church ? esc(n.church)+' • ' : '')+t.villages+' قرية</div>';
+    sub = '<div class="tch2">'+(n.church ? esc(churchPlaceLabel(n))+' • ' : '')+t.villages+' قرية</div>';
   } else {
-    sub = '<div class="tch2">'+esc(n.church || '')+'</div>';
+    sub = '<div class="tch2">'+(n.church?esc(churchPlaceLabel(n)):'')+'</div>';
   }
   var html = '<div class="trow" style="margin-right:'+pad+'px;border-right:4px solid '+col+';background:'+depthTint(n)+'">' +
     '<button class="tchev'+(open?' open':'')+'" data-act="toggle" data-id="'+n.id+'" style="color:'+col+'">' + (hasKids ? (open?'▾':'▸') : '·') + '</button>' +
@@ -264,7 +269,7 @@ function vNode(id){
 
   html += '<section class="hero"><h1>'+esc(n.name)+'</h1>' +
     '<div class="sub">'+(n.type === 'region' ? esc(nWord(n)) : esc(pathOf(n.id)))+'</div>' +
-    (n.church ? '<div class="churchline">'+esc(n.church)+'</div>' : '') +
+    (n.church ? '<div class="churchline">'+esc(churchPlaceLabel(n))+'</div>' : '') +
     (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
 
@@ -306,7 +311,7 @@ function vNode(id){
     html += '<div class="sec"><div class="churchblock">' +
       '<button class="churchhead" data-act="toggle-church" data-id="'+n.id+'">' +
         '<span class="ch-t">بيانات الكنيسة والخدمات</span>' +
-        '<span class="ch-sub">'+esc(n.church || 'بيانات الكنيسة والراعي والخدمات')+'</span>' +
+        '<span class="ch-sub">'+esc(n.church?churchPlaceLabel(n):'بيانات الكنيسة والراعي والخدمات')+'</span>' +
         '<span class="ch-more">'+(churchOpen ? 'اقفل ▲' : 'افتح ▼')+'</span>' +
       '</button>';
     if(churchOpen){
@@ -336,7 +341,7 @@ function vNode(id){
               (photoSrc(n.logoImg) ? '<img src="'+photoSrc(n.logoImg)+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
               (photoSrc(n.sealImg) ? '<img src="'+photoSrc(n.sealImg)+'" class="ch-img seal" alt="ختم الكنيسة">' : '') +
             '</div>' : '') +
-        '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
+        '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church?churchPlaceLabel(n):'—')+'</span></div>' +
         '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
         ((n.helpPriest||'').trim() ? '<div class="kv"><span class="k">مساعدة الراعي في رعايا أخرى</span><span class="v">'+esc(n.helpPriest)+'</span></div>' : '') +
         ((n.assistPriest||'').trim() ? '<div class="kv"><span class="k">راعي مساعد</span><span class="v">'+esc(n.assistPriest)+'</span></div>' : '') +
@@ -863,9 +868,9 @@ function unitBlock(u){
   var co = coordTxt(n);
   var s = unitSums(n);
   h += '<div class="rep-unit">';
-  h += '<div class="rep-unit-h">'+esc(n.church || n.name || '')+'</div>';
+  h += '<div class="rep-unit-h">'+esc(churchPlaceLabel(n))+'</div>';
   h += '<div class="rep-id">' +
-      '<div><b>الكنيسة:</b> '+esc(n.church || '—')+'</div>' +
+      '<div><b>الكنيسة:</b> '+esc(n.church?churchPlaceLabel(n):'—')+'</div>' +
       '<div><b>الراعي:</b> '+esc(n.priest || '—')+'</div>' +
       '<div><b>المنطقة / المركز / القرية أو الحي:</b> '+esc(unitPlace(u) || '—')+'</div>' +
       '<div><b>التليفون:</b> <span dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
@@ -1189,7 +1194,7 @@ function vMore(){
   } else {
     html += '<div class="card">' + chs.map(function(n){
       return '<a class="kv more-row" href="#/n/'+n.id+'">' +
-        '<span class="k">'+esc(((n.church||'').trim()) || n.name)+'</span>' +
+        '<span class="k">'+esc(churchPlaceLabel(n))+'</span>' +
         '<span class="v">'+esc((n.priest||'').trim() || nWord(n))+' ›</span></a>';
     }).join('') + '</div>';
   }
@@ -1299,7 +1304,7 @@ function vArchive(){
       '<tr><th>المكان</th><th>'+esc(yA)+'</th><th>'+esc(yB)+'</th><th>الفرق</th></tr>' +
       rows.slice(0,15).map(function(r){
         var cls = r.d > 0 ? 'up' : 'down';
-        return '<tr><td class="name">'+esc(r.name)+(r.church?' — '+esc(r.church):'')+'</td><td>'+fmt(r.a)+'</td><td>'+fmt(r.b)+'</td><td class="'+cls+'">'+((r.d>0?'+':'')+fmt(r.d))+'</td></tr>';
+        return '<tr><td class="name">'+esc(churchPlaceLabel(r))+'</td><td>'+fmt(r.a)+'</td><td>'+fmt(r.b)+'</td><td class="'+cls+'">'+((r.d>0?'+':'')+fmt(r.d))+'</td></tr>';
       }).join('') + '</table></div></div></div>';
   }
   return html;
@@ -1529,7 +1534,7 @@ function vInbox(){
     if(dd.who) extra += '<div class="muted">الكاهن: <b>'+esc(dd.who)+'</b></div>';
     if(dd.monasteries && dd.monasteries.length) extra += '<div class="muted">رهبنات مساعدة: <b>'+esc(dd.monasteries.join('، '))+'</b></div>';
     if(dd.consecrated && dd.consecrated.length) extra += '<div class="muted">المكرسين: <b>'+esc(dd.consecrated.join('، '))+'</b></div>';
-    if(dd.ch && n && dd.ch !== n.church) extra += '<div class="muted">الكنيسة: '+esc(n.church||'—')+' ← <b>'+esc(dd.ch)+'</b></div>';
+    if(dd.ch && n && dd.ch !== n.church) extra += '<div class="muted">الكنيسة: '+esc(n.church?churchPlaceLabel(n):'—')+' ← <b>'+esc(churchPlaceLabel(n,dd.ch))+'</b></div>';
     if(dd.pr && n && dd.pr !== n.priest) extra += '<div class="muted">الراعي: '+esc(n.priest||'—')+' ← <b>'+esc(dd.pr)+'</b></div>';
     if(dd.ap) extra += '<div class="muted">راعي مساعد: <b>'+esc(dd.ap)+'</b></div>';
     if(dd.hp) extra += '<div class="muted">مساعدة الراعي في رعايا أخرى: <b>'+esc(dd.hp)+'</b></div>';
@@ -1618,4 +1623,4 @@ function readAnnualForm(form,fd){
     if(Object.keys(row).length) out[y]=row;
   });
   return out;
-      }
+  }
