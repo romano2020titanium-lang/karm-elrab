@@ -886,7 +886,9 @@ function importData(file){
     try{
       var d = JSON.parse(rd.result);
       if(!d || !d.nodes || !d.nodes.length) throw new Error('الملف مش فيه بيانات');
-      if(!(await uiConfirm('هيتم استبدال كل البيانات الحالية باللي في الملف. متأكد؟'))) return;
+      var when = d.updatedAt ? arDateTime(d.updatedAt) : 'غير معروف';
+      var cnt = (d.nodes||[]).length;
+      if(!(await uiConfirm('الملف ده آخر تعديل عليه: ' + when + ' — عدد السجلات: ' + cnt + '.\nهيتم استبدال كل البيانات الحالية باللي في الملف (وهنحفظ نسخة أمان من اللي عندك قبلها). متأكد؟'))) return;
       snapshot('قبل الاسترجاع');
       S = fix(d); saveData();
       photosLoadAll().then(photosMigrate).then(function(){ render(); }).catch(function(){ render(); });
@@ -2308,4 +2310,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-    }
+        }
