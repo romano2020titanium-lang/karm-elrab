@@ -213,9 +213,14 @@ function vHome(){
   if(S.updatedAt){
     html += '<div class="muted" style="margin-top:8px;font-size:12px;text-align:center">آخر تعديل على بياناتك: '+arDateTime(S.updatedAt)+'</div>';
   }
-  if(typeof licTrialDaysLeft === 'function' && !licActive() && licTrialDaysLeft() > 0){
-    html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم.</div>' +
-      '<button data-act="go-activate">فعّل</button></div>';
+  if(typeof licTrialDaysLeft === 'function' && !licActive()){
+    if(licTrialDaysLeft() > 0){
+      html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم.</div>' +
+        '<button data-act="go-activate">فعّل</button></div>';
+    } else {
+      html += '<div class="banner" style="margin-top:10px"><div class="b-txt">التجربة خلصت. فعّل البرنامج عشان يفضل شغال.</div>' +
+        '<button data-act="go-activate">فعّل</button></div>';
+    }
   }
   if(demoCount()){
     html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
@@ -1206,6 +1211,8 @@ function vMore(){
   html += '<div class="sec"><div class="sec-head"><h2>عن التطبيق</h2></div><div class="card">' +
     '<div class="kv"><span class="k">إصدار الموقع</span><span class="v">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</span></div>' +
     '<div class="kv"><span class="k">إصدار التطبيق</span><span class="v">'+((typeof apkVer==='function'&&apkVer())?(apkVer()+' ✓'):'— (مفتوح في المتصفح)')+'</span></div>' +
+    '<div class="kv"><span class="k">حالة التفعيل</span><span class="v">'+esc(typeof licStatusText==='function'?licStatusText():'—')+'</span></div>' +
+    '<div class="row" style="margin-top:8px"><a class="btn sm" href="#/activate">تفعيل التطبيق / إدخال كود</a></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
     '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit"><div>تم الإعداد بواسطة الأب شربل سمير</div><div style="font-size:12px;opacity:.85;margin-top:2px">كاهن قبطي كاثوليكي</div></div></div>';
@@ -1505,4 +1512,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-}
+     }
