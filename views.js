@@ -47,7 +47,7 @@ function growthTag(cur, prev){
   return '<span class="growth '+cls+'" dir="ltr">'+sign+g+'%</span>';
 }
 function statsGrid(st, prev){
-  return '<div class="stats">' + STAT_KEYS.map(function(k){
+  return '<div class="stats">' + STAT_KEYS.filter(function(k){ return k[0] !== 'deacons'; }).map(function(k){
     var p = prev ? prev[k[0]] : null;
     return '<div class="st '+((k[0]==='families'||k[0]==='individuals')?'gold':'')+'">' +
       '<b>'+fmt(st[k[0]])+'</b><span>'+k[1]+(k[0]==='deacons'?' <i class="sub">داخل الرعيّة</i>':'')+'</span>' +
@@ -1407,10 +1407,10 @@ function vFill(b64){
     '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الأعداد</h2></div><div class="card"><div class="grid2">' +
-    STAT_KEYS.map(function(k){
+    STAT_KEYS.filter(function(k){ return k[0] !== 'deacons'; }).map(function(k){
       return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="f_'+k[0]+'" value="'+(Number(st[k[0]])||'')+'"></label>';
     }).join('') + '</div>' +
-    '<div class="muted" style="margin-top:6px">أفراد = رجال + نساء + أطفال + شباب (بيتحسب لوحده).</div>' +
+    '<div class="muted" style="margin-top:6px">الشباب جزء من الأفراد مش زيادة عليهم. ولازم رجال + نساء + أطفال = إجمالي الأفراد.</div>' +
     '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
