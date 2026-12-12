@@ -216,7 +216,7 @@ function nodeForm(n, type, parentId, kind){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||0)+'"></label>';
       }).join('') + '</div>' +
       '<div class="hint">الخدمات</div>' +
-      SVC_KEYS.map(function(k){
+      SVC_SHOW.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
       }).join('') +
       '<div class="hint">خدمات الرعية بأعداد (داخل الرعيّة، مش زيادة على الأفراد)</div>' +
@@ -527,7 +527,9 @@ function saveNodeForm(form){
       n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
       n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
     });
-    SVC_KEYS.forEach(function(k){ n.services[k[0]] = (fd.get('sv_'+k[0])||'').trim(); });
+    SVC_KEYS.forEach(function(k){
+      if(fd.has('sv_'+k[0])) n.services[k[0]] = (fd.get('sv_'+k[0])||'').trim();  // الحقول المخفية بتفضل زي ما هي
+    });
     var rows = document.querySelectorAll('#needsRows .neededit');
     var list = [];
     for(var i=0;i<rows.length;i++){
@@ -1852,4 +1854,4 @@ function doReset(){
     closeSheet(); go('#/'); render();
     alert('اتصفّر البرنامج. اتعملت نسخة احتياطية قبل المسح باسم: ' + (bk && bk.name ? bk.name : 'نسخة محلية'));
   });
-  }
+                                                        }
