@@ -1379,12 +1379,12 @@ function vFill(b64){
 
   html += '<div class="sec"><div class="sec-head"><h2>الأعداد</h2></div><div class="card"><div class="grid2">' +
     STAT_KEYS.map(function(k){
-      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="f_'+k[0]+'" value="'+(Number(st[k[0]])||'')+'" placeholder="0"></label>';
+      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="f_'+k[0]+'" value="'+(Number(st[k[0]])||'')+'"></label>';
     }).join('') + '</div>' +
     '<div class="muted" style="margin-top:6px">أفراد = رجال + نساء + أطفال + شباب (بيتحسب لوحده).</div>' +
     '<div class="hint" style="margin-top:10px">أرقام السنة اللي فاتت (للمقارنة)</div><div class="grid3">' +
     STAT_KEYS.map(function(k){
-      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" id="p_'+k[0]+'" value="'+(Number(pv[k[0]])||'')+'" placeholder="0"></label>';
+      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" id="p_'+k[0]+'" value="'+(Number(pv[k[0]])||'')+'"></label>';
     }).join('') + '</div></div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
@@ -1395,8 +1395,8 @@ function vFill(b64){
     '<div id="fillSvc">' + sl.map(function(x){
       return '<div class="frow" data-id="'+esc(x.id||'')+'"><input class="f-nm" value="'+esc(x.name||'')+'" placeholder="اسم الخدمة">' +
         '<div class="ne-row"><label class="svf"><span>المسؤول</span><input class="f-ld" value="'+esc(x.leader||'')+'"></label>' +
-        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="'+(Number(x.servants)||'')+'" placeholder="0"></label>' +
-        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="'+(Number(x.served)||'')+'" placeholder="0"></label></div>' +
+        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="'+(Number(x.servants)||'')+'"></label>' +
+        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="'+(Number(x.served)||'')+'"></label></div>' +
         '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button></div>';
     }).join('') + '</div>' +
     '<button type="button" class="btn sm" data-act="fill-svc-add">＋ ضيف خدمة</button></div></div>';
@@ -1426,14 +1426,14 @@ function vFill(b64){
 
   html += '<div class="sec"><div class="sec-head"><h2>الحسابات</h2><span class="count">اختياري</span></div><div class="card">' +
     '<div class="hint">بالجنيه — سيبها فاضية لو مش عارف</div><div class="grid2">' +
-    FIN_INCOME.map(function(k){ return '<label class="f"><span>دخل: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fi_'+k[0]+'" value="'+(Number((fn.income||{})[k[0]])||'')+'" placeholder="0"></label>'; }).join('') +
+    FIN_INCOME.map(function(k){ return '<label class="f"><span>دخل: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fi_'+k[0]+'" value="'+(Number((fn.income||{})[k[0]])||'')+'"></label>'; }).join('') +
     '</div><div class="grid2">' +
-    FIN_EXPENSE.map(function(k){ return '<label class="f"><span>مصروف: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fe_'+k[0]+'" value="'+(Number((fn.expenses||{})[k[0]])||'')+'" placeholder="0"></label>'; }).join('') +
+    FIN_EXPENSE.map(function(k){ return '<label class="f"><span>مصروف: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fe_'+k[0]+'" value="'+(Number((fn.expenses||{})[k[0]])||'')+'"></label>'; }).join('') +
     '</div><div class="grid2">' +
-    '<label class="f"><span>الرصيد الموجود</span><input type="number" inputmode="numeric" dir="ltr" id="fin_balance" value="'+(Number(fn.balance)||'')+'" placeholder="0"></label>' +
-    '<label class="f"><span>الميزانية السنوية</span><input type="number" inputmode="numeric" dir="ltr" id="fin_budget" value="'+(Number(fn.budget)||'')+'" placeholder="0"></label>' +
+    '<label class="f"><span>الرصيد الموجود</span><input type="number" inputmode="numeric" dir="ltr" id="fin_balance" value="'+(Number(fn.balance)||'')+'"></label>' +
+    '<label class="f"><span>الميزانية السنوية</span><input type="number" inputmode="numeric" dir="ltr" id="fin_budget" value="'+(Number(fn.budget)||'')+'"></label>' +
     '</div><div class="grid2">' +
-    FIN_DUES.map(function(k){ return '<label class="f"><span>مستحق: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fd_'+k[0]+'" value="'+(Number((fn.dues||{})[k[0]])||'')+'" placeholder="0"></label>'; }).join('') +
+    FIN_DUES.map(function(k){ return '<label class="f"><span>مستحق: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fd_'+k[0]+'" value="'+(Number((fn.dues||{})[k[0]])||'')+'"></label>'; }).join('') +
     '<label class="f"><span>السنة المالية</span><input type="text" id="fin_year" value="'+esc(fn.year||'')+'" placeholder="2026"></label>' +
     '</div></div></div>';
 
@@ -1451,8 +1451,11 @@ function vFill(b64){
     '<div class="card" id="fillBtns">' +
     '<button class="btn primary block" data-act="fill-submit" data-tk="'+esc(b64)+'">إرسال لأبونا</button>' +
     '<button class="btn block" style="margin-top:8px" data-act="fill-save" data-tk="'+esc(b64)+'">احفظ على جهازي</button>' +
-    '<div class="muted" style="margin-top:8px">لما تضغط «إرسال» بيطلعلك نص جاهز: انسخه وابعته لأبونا على واتساب، وهو يعتمده. اللي بتكتبه بيتحفظ على جهازك كمان.</div>' +
-  '</div></div>';
+    '<div class="muted" style="margin-top:8px">لما تضغط «إرسال» بيطلعلك نص جاهز: انسخه وابعته لأبونا على واتساب، وهو يعتمده.</div>' +
+    '</div><div class="card" style="margin-top:8px">' +
+    '<button class="btn block" data-act="fill-pdf" data-tk="'+esc(b64)+'">حفظ PDF</button>' +
+    '<div class="muted" style="margin-top:8px">لحفظ التقرير كملف، اختر «حفظ بتنسيق PDF» من شاشة الطباعة.</div>' +
+    '</div></div>';
   return html;
 }
 
@@ -1463,7 +1466,6 @@ function vLinks(){
   var html = '<div class="sec"><div class="sec-head"><h2>لينكات القرى</h2><span class="count">'+ls.length+'</span></div>' +
     '<div class="card"><div class="muted" style="margin-bottom:8px">كل قرية ليها لينك تعبئة صالح '+(typeof FILL_DAYS_DEFAULT!=='undefined'?FILL_DAYS_DEFAULT:10)+' يوم. من هنا تعرف مين اتبعتله، واللينك شغال ولا خلص، ووصل منه رد ولا لسه.</div>' +
     '<div class="row"><button class="btn primary sm" data-act="fill-links-all">اعمل لينكات كل القرى</button>' +
-    (S.autoLink ? '<button class="btn sm" data-act="links-refresh">حدّث الحالة</button>' : '') + '</div>' +
     '<div class="muted" id="linksState" style="margin-top:8px">'+(S.linksAt?('آخر تحديث '+arDate(S.linksAt)):'')+'</div></div>';
   if(!ls.length){ html += '<div class="card"><div class="empty">لسه مفيش لينكات. افتح صفحة قرية واضغط «لينك تعبئة»، أو اضغط «اعمل لينكات كل القرى».</div></div></div>'; return html; }
   html += '<div class="card"><div class="tscroll"><table><tr><th>القرية</th><th>اللينك</th><th>اتبعت</th><th>رد</th><th>الحالة</th><th></th></tr>' +
@@ -1490,7 +1492,6 @@ function vInbox(){
     '<div class="card"><div class="muted" style="margin-bottom:8px">الصق الرسالة اللي وصلك من الكاهن على واتساب، راجعها، وبعدين اعتمدها. الاعتماد هو اللي بيغيّر أرقام القرية.</div>' +
     '<label class="f"><span>الرسالة</span><textarea id="inboxCode" rows="4" dir="ltr" placeholder="KARM-..."></textarea></label>' +
     '<button class="btn primary block" data-act="inbox-read">اقرأ الرسالة</button>' +
-    (S.autoLink ? '<button class="btn block" style="margin-top:8px" data-act="inbox-fetch">تحديث من الشيت</button>' : '') +
     '<div class="muted" id="inboxState" style="margin-top:8px">'+(S.inboxAt?('آخر تحديث '+arDate(S.inboxAt)):'')+'</div></div></div>';
   if(!items.length){
     html += '<div class="card"><div class="empty">مفيش ردود مستنية.</div></div>';
@@ -1507,6 +1508,7 @@ function vInbox(){
     if(dd.consecrated && dd.consecrated.length) extra += '<div class="muted">المكرسين: <b>'+esc(dd.consecrated.join('، '))+'</b></div>';
     if(dd.ch && n && dd.ch !== n.church) extra += '<div class="muted">الكنيسة: '+esc(n.church||'—')+' ← <b>'+esc(dd.ch)+'</b></div>';
     if(dd.pr && n && dd.pr !== n.priest) extra += '<div class="muted">الراعي: '+esc(n.priest||'—')+' ← <b>'+esc(dd.pr)+'</b></div>';
+    if(dd.ap) extra += '<div class="muted">راعي مساعد: <b>'+esc(dd.ap)+'</b></div>';
     if(dd.hp) extra += '<div class="muted">مساعدة الراعي في رعايا أخرى: <b>'+esc(dd.hp)+'</b></div>';
     var cmN = (dd.cm||[]).filter(function(x){ return x && String(x).trim(); });
     if(cmN.length) extra += '<div class="muted">لجنة الكنيسة: <b>'+esc(cmN.join(' — '))+'</b></div>';
@@ -1534,4 +1536,30 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-    }
+}
+
+function fillPrintHtml(place,d){
+  function table(head,rows){
+    return '<table><thead><tr>'+head.map(function(x){return '<th scope="col">'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+row.map(function(x){return '<td>'+esc(x)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+  }
+  function section(name,head,rows){ return rows.length ? '<section><h2>'+esc(name)+'</h2>'+table(head,rows)+'</section>' : ''; }
+  function count(stats,k){
+    if(k==='individuals') return ['men','women','children','youth'].reduce(function(a,x){return a+(Number(stats[x])||0);},0);
+    return Number(stats[k])||0;
+  }
+  function present(rows){return rows.filter(function(x){return String(x[1]||'').trim();});}
+  var st=d.st||{}, prev=d.pv||{}, f=d.fn||{};
+  var info=present([['الكنيسة',d.ch],['الراعي',d.pr],['راعي مساعد',d.ap],['مساعدة الراعي في رعايا أخرى',d.hp],['الهاتف',d.ph],['البريد الإلكتروني',d.em],['العنوان',d.ad]]);
+  var finance=FIN_INCOME.map(function(k){return ['دخل: '+k[1],Number((f.income||{})[k[0]])||0];}).concat(FIN_EXPENSE.map(function(k){return ['مصروف: '+k[1],Number((f.expenses||{})[k[0]])||0];}),FIN_DUES.map(function(k){return ['مستحق: '+k[1],Number((f.dues||{})[k[0]])||0];}),[['الرصيد',f.balance||0],['الميزانية',f.budget||0]]).filter(function(x){return x[1]!==0;});
+  if(f.year) finance.unshift(['السنة المالية',f.year]);
+  return '<article id="fillPrint" lang="ar" dir="rtl"><header><div>كرم الرب</div><h1>استمارة بيانات الرعية</h1><p><strong>'+esc(place.name||'')+'</strong>'+ (place.center?' · '+esc(place.center):'')+'</p><p>الكاهن: '+esc(d.who)+' · التاريخ: '+esc(arDate(Date.now()))+'</p></header>'+
+    section('بيانات الكنيسة',['البند','البيانات'],info)+
+    section('أعداد الرعية',['البند','السنة الحالية','السنة السابقة'],STAT_KEYS.map(function(k){return [k[1],fmt(count(st,k[0])),fmt(count(prev,k[0]))];}))+
+    section('الخدمات والمسؤولون',['الخدمة','المسؤول','الخدام','المخدومون'],(d.sl||[]).map(function(x){return [x.name,x.leader||'',fmt(x.servants),fmt(x.served)];}))+
+    section('تفاصيل الخدمات',['البند','البيانات'],present(SVC_SHOW.map(function(k){return [k[1],(d.sv||{})[k[0]]];})))+
+    section('المواعيد',['اليوم','الخدمة','الوقت'],(d.sc||[]).map(function(x){return [DAYS[x.day]||'',x.name,x.time];}))+
+    section('الخدام واللجان',['البند','الاسم'],[['عضو لجنة الكنيسة',d.cm],['رهبنة مساعدة',d.monasteries],['مكرس',d.consecrated]].reduce(function(a,x){return a.concat((x[1]||[]).filter(Boolean).map(function(n){return [x[0],n];}));},[]))+
+    section('الحسابات بالجنيه المصري',['البند','القيمة'],finance)+
+    section('الاحتياجات والمشاريع',['الاحتياج','النوع'],(d.nd||[]).map(function(x){var t=NEED_TYPES.find(function(k){return k[0]===x.type;});return [x.text,t?t[1]:''];}))+
+    (d.nt?'<section><h2>ملاحظات</h2><p>'+esc(d.nt)+'</p></section>':'')+'</article>';
+}
