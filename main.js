@@ -975,8 +975,8 @@ document.addEventListener('click', function(ev){
       if(qType === 'village') node.kind = qKind;
       S.nodes.push(node);
     });
-    if(!added){ UNDO_STACK.pop(); closeSheet(); render(); alert('كل الأسماء دي موجودة قبل كده — مفيش جديد اتضاف.'); return; }
-    if(UNDO_STACK.length) UNDO_STACK[UNDO_STACK.length-1].label = 'إضافة ' + added + ' ' + TYPES[qType].plural + (dup ? ' (اتجاهل ' + dup + ' مكرر)' : '');
+    if(!added){ if(typeof UNDO_STACK!=='undefined' && UNDO_STACK.length) UNDO_STACK.pop(); closeSheet(); render(); alert('كل الأسماء دي موجودة قبل كده — مفيش جديد اتضاف.'); return; }
+    if(typeof UNDO_STACK!=='undefined' && UNDO_STACK.length) UNDO_STACK[UNDO_STACK.length-1].label = 'إضافة ' + added + ' ' + TYPES[qType].plural + (dup ? ' (اتجاهل ' + dup + ' مكرر)' : '');
     logAdd(qPid||'', 'إضافة سريعة', 'أضاف '+added+' '+TYPES[qType].label+' بالاسم' + (dup ? ' (اتجاهل '+dup+' مكرر)' : ''));
     saveData(); closeSheet(); render();
     alert('اتضافوا: ' + added + (dup ? '\nاتجاهل: ' + dup + ' اسم مكرر كان موجود قبل كده.' : ''));
@@ -1782,14 +1782,15 @@ var UNDO_MAX = 10;
 var UNDO_STACK = [];
 function pushUndo(label){
   try{
+    if(typeof UNDO_STACK === 'undefined' || !UNDO_STACK) return;
     UNDO_STACK.push({ label: label || 'حركة', at: Date.now(), nodes: JSON.parse(JSON.stringify(S.nodes)) });
     while(UNDO_STACK.length > UNDO_MAX) UNDO_STACK.shift();
   }catch(e){}
 }
-function undoCount(){ return UNDO_STACK.length; }
-function undoLabel(){ return UNDO_STACK.length ? UNDO_STACK[UNDO_STACK.length-1].label : ''; }
+function undoCount(){ return (typeof UNDO_STACK !== 'undefined' && UNDO_STACK) ? UNDO_STACK.length : 0; }
+function undoLabel(){ return undoCount() ? UNDO_STACK[UNDO_STACK.length-1].label : ''; }
 function undoLast(){
-  if(!UNDO_STACK.length){ alert('مفيش حركة ممكن ترجعها.'); return; }
+  if(!undoCount()){ alert('مفيش حركة ممكن ترجعها.'); return; }
   var last = UNDO_STACK.pop();
   S.nodes = last.nodes;
   S.updatedAt = Date.now();
@@ -1846,7 +1847,7 @@ function doReset(){
     fresh.admin = keptAdmin;
     fresh.lic = keptLic;
     S = fresh;
-    UNDO_STACK.length = 0;
+    if(typeof UNDO_STACK !== 'undefined' && UNDO_STACK) UNDO_STACK.length = 0;
     try{ saveData(); }catch(e){}
     closeSheet(); go('#/'); render();
     alert('اتصفّر البرنامج. اتعملت نسخة احتياطية قبل المسح باسم: ' + (bk && bk.name ? bk.name : 'نسخة محلية'));
