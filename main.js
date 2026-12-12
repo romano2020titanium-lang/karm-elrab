@@ -1515,22 +1515,47 @@ window.KARM_DRIVE = (function(){
     try{ localStorage.setItem(TKEY, JSON.stringify({ t: t, e: Date.now() + ((Number(secs) || 3600) * 1000) })); }catch(e){}
   }
   function redirectUri(){ return location.origin + location.pathname; }
+  var gisLoading = null;
+  function loadGis(){
+    if(gisLoading) return gisLoading;
+    gisLoading = new Promise(function(res, rej){
+      if(window.google && google.accounts && google.accounts.oauth2) return res();
+      var sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true;
+      sc.onload = function(){ res(); };
+      sc.onerror = function(){ rej(new Error('gis-load')); };
+      document.head.appendChild(sc);
+    });
+    return gisLoading;
+  }
   function goAuth(){
-    if(location.protocol === 'file:'){
-      // جوّه الـAPK: بنفتح جوجل في المتصفح الخارجي، والصفحة بترجّع التوكن للتطبيق
-      var hu = DRIVE_WEB + '?drive=1';
-      try{
-        if(window.KarmNative && typeof KarmNative.openExternal === 'function'){ KarmNative.openExternal(hu); return; }
-      }catch(e){}
-      location.href = hu; return;
+    if(location.protocol !== 'http:' && location.protocol !== 'https:'){
+      alert('ربط الدرايف بيشتغل من نسخة المتصفح. النسخة المحلية على الموبايل شغالة عادي، وتقدر تنزّل نسخة احتياطية وتستوردها.');
+      return Promise.reject(new Error('need-browser'));
     }
-    var u = 'https://accounts.google.com/o/oauth2/v2/auth?response_type=token'
-      + '&client_id=' + encodeURIComponent(DRIVE_CLIENT_ID)
-      + '&redirect_uri=' + encodeURIComponent(redirectUri())
-      + '&scope=' + encodeURIComponent(DRIVE_SCOPE)
-      + '&include_granted_scopes=true&state=karm';
-    try{ localStorage.setItem('karm_drive_pending', '1'); }catch(e){}
-    location.assign(u);
+    return loadGis().then(function(){
+      return new Promise(function(res, rej){
+        var done = false;
+        var tc = google.accounts.oauth2.initTokenClient({
+          client_id: DRIVE_CLIENT_ID,
+          scope: DRIVE_SCOPE,
+          callback: function(r){
+            done = true;
+            if(r && r.access_token){
+              writeTok(r.access_token, r.expires_in);
+              res(r.access_token);
+            } else { rej(new Error('no-token')); }
+          },
+          error_callback: function(e){
+            done = true;
+            rej(new Error((e && (e.type || e.message)) || 'auth-error'));
+          }
+        });
+        try{ tc.requestAccessToken({ prompt: readTok() ? '' : 'consent' }); }
+        catch(e){ rej(e); }
+      });
+    });
   }
   function boot(){
     var h = location.hash || '';
@@ -1597,8 +1622,8 @@ window.KARM_DRIVE = (function(){
     });
   }
   function link(){
-    if(!readTok()){ goAuth(); return new Promise(function(){}); }
-    return ensureFolder(readTok()).then(function(){ return true; });
+    if(readTok()) return ensureFolder(readTok()).then(function(){ return true; });
+    return goAuth().then(function(){ return ensureFolder(readTok()).then(function(){ return true; }); });
   }
   function upload(name, data){
     var t = readTok();
@@ -1778,9 +1803,7 @@ if(window.KARM_DRIVE && KARM_DRIVE.boot) { try{ KARM_DRIVE.boot(); }catch(e){} }
 try{
   if(window.KARM_DRIVE && KARM_DRIVE.isLinked && KARM_DRIVE.isLinked() && !S.driveLinked){ S.driveLinked = true; }
 }catch(e){}
-if(DRIVE_HANDOFF && (location.hash||'').indexOf('access_token=') < 0 && (location.hash||'').indexOf('error=') < 0){
-  try{ KARM_DRIVE.link(); }catch(e){}
-}
+
 
 function bindArchiveSelects(){
   var a = document.getElementById('cmpA'), b = document.getElementById('cmpB');
@@ -2285,4 +2308,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-         }
+    }
