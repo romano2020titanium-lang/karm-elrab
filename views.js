@@ -115,6 +115,14 @@ function depthTint(n){
   return 'rgba('+hexToRgb(regionHex(n))+','+a+')';
 }
 
+function greetingText(){
+  var h = new Date().getHours();
+  var base = h < 12 ? 'صباح الخير' : 'مساء الخير';
+  var nm = (S.admin && S.admin.name ? String(S.admin.name).trim() : '');
+  nm = nm.replace(/^(الأب|ابونا|أبونا|القمص|القس)\s+/, '');
+  return nm ? (base + ' أبونا ' + nm) : (base + ' أبونا');
+}
+
 /* ---------- الشجرة القابلة للفتح ---------- */
 function treeRow(n, depth){
   var t = totals(n.id);
@@ -156,9 +164,9 @@ function vHome(){
   var stale = staleNodes(), unap = unapprovedNodes(), needs = openNeeds();
   var html = '';
   html += '<section class="hero">' +
-    '<h1>'+APP_NAME+'</h1>' +
-    '<div class="sub subedit" data-act="rename-subtitle">'+esc(appSub())+' '+ico('pencil',12)+'</div>' +
-    '<div class="epname" data-act="rename-eparchy">'+esc(S.eparchy)+' '+ico('pencil',13)+'</div>' +
+    (S.admin && S.admin.logo ? '<img class="ep-logo" src="'+S.admin.logo+'" alt="لوجو المطرانية">' : '') +
+    '<h1 class="greet">'+esc(greetingText())+'</h1>' +
+    '<div class="sub">'+esc(S.eparchy)+'</div>' +
     pills(t) +
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
@@ -708,6 +716,13 @@ function vAdmin(){
       '<div><button class="btn sm" data-act="pick-photo">'+ico('upload',16)+' صورة من الجهاز</button>' +
       (a.photo ? ' <button class="btn sm danger" data-act="clear-photo">امسح الصورة</button>' : '') + '</div>' +
       '<input type="file" id="photoFile" accept="image/*" hidden>' +
+    '</div>' +
+    '<div class="hint">لوجو المطرانية (يظهر في أول الصفحة الرئيسية)</div>' +
+    '<div style="text-align:center;margin:8px 0 12px">' +
+      (a.logo ? '<img src="'+a.logo+'" class="ep-logo-sm" alt="لوجو المطرانية">' : '<div class="muted">مفيش لوجو مرفوع</div>') +
+      '<div style="margin-top:6px"><button class="btn sm" data-act="pick-logo">'+ico('upload',16)+' ارفع لوجو</button>' +
+      (a.logo ? ' <button class="btn sm danger" data-act="clear-logo">امسح اللوجو</button>' : '') + '</div>' +
+      '<input type="file" id="logoFile" accept="image/*" hidden>' +
     '</div>' +
     '<form id="adminForm">' +
       '<label class="f"><span>الاسم</span><input type="text" name="name" value="'+esc(a.name)+'" placeholder="مثلاً: الأب شربل سمير"></label>' +
