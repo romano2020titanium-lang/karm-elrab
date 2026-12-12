@@ -1,5 +1,5 @@
-var CACHE = 'karm-elrab-v13';
-var ASSETS = ['./','index.html','styles.css','data.js','views.js','main.js','manifest.webmanifest','2-icon-192.png','1-icon-512.png'];
+var CACHE = 'karm-elrab-v14';
+var ASSETS = ['./','index.html','styles.css','data.js','views.js','main.js','manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
 });
