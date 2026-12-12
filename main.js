@@ -126,10 +126,28 @@ function openSheet(html){
   document.getElementById('sheetWrap').hidden = false;
   document.body.classList.add('lock');
 }
+var _needRenderOnClose = false;
 function closeSheet(){
   document.getElementById('sheetWrap').hidden = true;
   document.getElementById('sheet').innerHTML = '';
   document.body.classList.remove('lock');
+  if(_needRenderOnClose){
+    _needRenderOnClose = false;
+    try{ render(); }catch(e){}
+  }
+}
+/* رسالة تحت زرار «موقعي الحالي» — من غير أي نافذة تقفل الصفحة */
+function locMsgShow(text, ok){
+  var btn = document.getElementById('locBtn');
+  var box = document.getElementById('locMsg');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'locMsg';
+    box.className = 'loc-msg';
+    if(btn && btn.parentNode) btn.parentNode.appendChild(box);
+  }
+  box.className = 'loc-msg' + (ok ? ' ok' : ' bad');
+  box.textContent = text;
 }
 
 function svcRowEdit(x){
@@ -612,12 +630,29 @@ function stamp(){
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
+/* مؤشر انتظار: بيظهر فورًا قبل أي عملية طويلة (تقرير/طباعة) */
+var _busyT = null;
+function busyShow(title, sub){
+  busyHide();
+  var d = document.createElement('div');
+  d.id = 'busyWrap'; d.className = 'busy-wrap noprint';
+  d.innerHTML = '<div class="busy-box"><div class="busy-spin"></div><div class="busy-t">'+esc(title)+'</div>'+
+    (sub ? '<div class="busy-s">'+esc(sub)+'</div>' : '')+'</div>';
+  document.body.appendChild(d);
+  return d;
+}
+function busyHide(){
+  var d = document.getElementById('busyWrap');
+  if(d && d.parentNode) d.parentNode.removeChild(d);
+  if(_busyT){ clearTimeout(_busyT); _busyT = null; }
+}
+try{ window.addEventListener('afterprint', busyHide); }catch(e){}
 /* الطباعة: في المتصفح window.print، وفي الـAPK بنستخدم الطباعة الأصلية */
 function karmPrint(){
   try{
-    if(window.KarmNative && typeof KarmNative.print === 'function'){ KarmNative.print(); return; }
+    if(window.KarmNative && typeof KarmNative.print === 'function'){ KarmNative.print(); busyHide(); return; }
   }catch(e){}
-  window.print();
+  try{ window.print(); }finally{ setTimeout(busyHide, 400); }
 }
 function download(name, text, mime){
   mime = mime || 'text/plain;charset=utf-8';
@@ -1297,17 +1332,29 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'my-loc'){
     var btn = document.getElementById('locBtn');
-    if(!navigator.geolocation){ alert('المتصفح ده مش بيدعم تحديد الموقع.'); return; }
-    if(btn){ btn.disabled = true; btn.textContent = 'بيحدد موقعك...'; }
+    if(!navigator.geolocation){ locMsgShow('المتصفح ده مش بيدعم تحديد الموقع.', false); return; }
+    if(btn){ btn.disabled = true; btn.textContent = 'بيحدد موقعك…'; }
+    locMsgShow('بندوّر على موقعك…', true);
     navigator.geolocation.getCurrentPosition(function(pos){
       var la = pos.coords.latitude.toFixed(6), ln = pos.coords.longitude.toFixed(6);
       var inp = document.getElementById('locInput');
       if(inp) inp.value = la + ', ' + ln;
       var f = document.getElementById('nodeForm');
-      if(f && f.requestSubmit) f.requestSubmit(); else if(f) f.dispatchEvent(new Event('submit', {cancelable:true}));
-    }, function(){
-      if(btn){ btn.disabled = false; btn.innerHTML = 'حاول تاني'; }
-      alert('لازم تسمح للتطبيق بالوصول لموقعك عشان نسجّله. اضغط «حاول تاني».');
+      var nid = f ? (f.getAttribute('data-id') || '') : '';
+      var n = nid ? byId(nid) : null;
+      if(n){
+        n.lat = Number(la); n.lng = Number(ln); n.updatedAt = Date.now();
+        logAdd(n.id, 'تعديل', 'حدّد موقع ' + n.name);
+        saveData();
+        locMsgShow('اتسجّل الموقع ✓ ' + la + ', ' + ln + ' — الصفحة هتفضل مفتوحة زي ما هي.', true);
+        _needRenderOnClose = true;
+      } else {
+        locMsgShow('الموقع اتحدد ✓ ' + la + ', ' + ln + ' — هيتربط بالسجل أول ما تحفظ.', true);
+      }
+      if(btn){ btn.disabled = false; btn.textContent = 'تحديث الموقع'; }
+    }, function(err){
+      if(btn){ btn.disabled = false; btn.textContent = 'حاول تاني'; }
+      locMsgShow('مقدرتش أحدد الموقع. لازم تسمح للمتصفح بالوصول للموقع، وبعدها دوس «حاول تاني».', false);
     }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
     return;
   }
@@ -1405,20 +1452,16 @@ document.addEventListener('click', async function(ev){
     if(await uiConfirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
     return;
   }
-  if(act === 'print'){
-    S.reportNo = (S.reportNo||0) + 1; saveData();
+  if(act === 'print' || act === 'share-report'){
+    S.reportNo = (S.reportNo||0) + 1;
     var el2 = document.getElementById('repNo'); if(el2) el2.textContent = reportNo();
     logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
-    saveData(); setTimeout(function(){ karmPrint(); }, 120);
-    return;
-  }
-  if(act === 'share-report'){
-    S.reportNo = (S.reportNo||0) + 1; saveData();
-    var el3 = document.getElementById('repNo'); if(el3) el3.textContent = reportNo();
-    logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
     saveData();
-    alert('هتفتح نافذة الطباعة. اختار «حفظ كـ PDF» وبعدها شارك الملف على واتساب أو أي مكان.');
-    setTimeout(function(){ karmPrint(); }, 200);
+    busyShow('جاري تحضير التقرير…',
+      act === 'share-report'
+        ? 'لما تفتح نافذة الطباعة اختار «حفظ كـ PDF» وبعدها شارك الملف. التقرير الكبير بياخد ثواني أطول.'
+        : 'لما تفتح نافذة الطباعة اختار «حفظ كـ PDF». التقرير الكبير بياخد ثواني أطول — سيب الموبايل يخلّص.');
+    setTimeout(function(){ karmPrint(); }, 60);
     return;
   }
   if(act === 'pick-photo'){ document.getElementById('photoFile').click(); return; }
@@ -2474,4 +2517,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-      }
+  }
