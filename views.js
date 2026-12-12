@@ -290,6 +290,7 @@ function vNode(id){
             '</div>' : '') +
         '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
         '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
+        ((n.helpPriest||'').trim() ? '<div class="kv"><span class="k">مساعدة الراعي في رعايا أخرى</span><span class="v">'+esc(n.helpPriest)+'</span></div>' : '') +
         '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
         '<div class="kv"><span class="k">إيميل الراعي</span><span class="v" dir="ltr">'+esc(n.email || '—')+'</span></div>' +
         ((n.committee||[]).filter(function(x){return x && x.trim();}).length
@@ -706,10 +707,11 @@ function reportNo(){
 /* ---------- نطاق التقرير ---------- */
 function reportScope(){
   var t = S.reportScopeType || 'eparchy';
-  if(t === 'eparchy') return null;
+  if(t === 'eparchy' || t === 'priest') return null;
   return byId(S.reportScopeId) || null;
 }
 function scopeLabel(scope){
+  if((S.reportScopeType||'') === 'priest') return 'الراعي ' + (S.reportScopePriest || '');
   if(!scope) return (S.eparchy || 'المطرانية');
   var p = scope.parentId ? byId(scope.parentId) : null;
   var tn = ({region:'منطقة', center:'مركز', village:'قرية'})[scope.type] || '';
@@ -726,7 +728,18 @@ function reportUnits(scope){
     addUnit(c, regionName, c.name);
     kids(c.id).forEach(function(v){ if(v.type === 'village') addUnit(v, regionName, c.name); });
   }
-  if(!scope){
+  if((S.reportScopeType||'') === 'priest'){
+    var pr = (S.reportScopePriest||'').trim();
+    S.nodes.forEach(function(n){
+      if((n.priest||'').trim() !== pr || !pr) return;
+      if(n.type === 'village'){
+        var pc = n.parentId ? byId(n.parentId) : null;
+        addUnit(n, pc ? ((byId(pc.parentId)||{}).name || '') : '', pc ? pc.name : '');
+      } else {
+        addCenter(n, n.parentId ? ((byId(n.parentId)||{}).name || '') : '');
+      }
+    });
+  } else if(!scope){
     S.nodes.filter(function(x){ return x.type === 'region'; }).forEach(function(r){
       kids(r.id).forEach(function(c){ addCenter(c, r.name); });
     });
@@ -785,6 +798,7 @@ function unitBlock(u){
       '<div><b>التليفون:</b> <span dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
       '<div><b>الإيميل:</b> <span dir="ltr">'+esc(n.email || '—')+'</span></div>' +
       '<div><b>العنوان:</b> '+esc(n.address || '—')+'</div>' +
+      ((n.helpPriest||'').trim() ? '<div><b>مساعدة الراعي في رعايا أخرى:</b> '+esc(n.helpPriest)+'</div>' : '') +
       (co ? '<div><b>الإحداثيات:</b> <span dir="ltr">'+esc(co)+'</span></div>' : '') +
     '</div>';
   if(n.logoImg || n.sealImg){
@@ -846,11 +860,18 @@ function vReport(){
   var html = '<div class="noprint card" style="margin-bottom:12px">' +
     '<div class="muted" style="margin-bottom:6px"><b>١) نطاق التقرير</b></div>' +
     '<div class="row">' +
-      [['eparchy','المطرانية بالكامل'],['region','منطقة'],['center','مركز'],['village','قرية']].map(function(o){
+      [['eparchy','المطرانية بالكامل'],['region','منطقة'],['center','مركز'],['village','قرية'],['priest','الراعي']].map(function(o){
         return '<button class="btn sm'+(scopeType===o[0]?' primary':'')+'" data-act="set-scope-type" data-n="'+o[0]+'">'+o[1]+'</button>';
       }).join('') +
     '</div>';
-  if(scopeType !== 'eparchy'){
+  if(scopeType === 'priest'){
+    var prs = priestNames();
+    html += '<div class="row" style="margin-top:8px">' + (prs.length
+      ? '<select id="repPriestSel" class="rep-scope-sel">' + prs.map(function(pm){
+          return '<option value="'+esc(pm)+'"'+((S.reportScopePriest===pm)?' selected':'')+'>'+esc(pm)+'</option>';
+        }).join('') + '</select>'
+      : '<span class="muted">مفيش أسماء رعاة مسجلة لسه.</span>') + '</div>';
+  } else if(scopeType !== 'eparchy'){
     var opts = S.nodes.filter(function(n){ return n.type === scopeType; });
     if(opts.length){
       html += '<div class="row" style="margin-top:8px"><select id="repScopeSel" class="rep-scope-sel">' +
