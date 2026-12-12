@@ -13,17 +13,22 @@ var SVC_KEYS = [
   ['liturgies','مواعيد القداسات'], ['sunday','مدارس الأحد'], ['meetings','الاجتماعات'],
   ['visitation','الافتقاد'], ['social','الخدمات الاجتماعية']
 ];
+var TEAM_KEYS = [
+  ['committee','لجنة الكنيسة'], ['sunday','أمين مدارس الأحد'], ['prep','مسؤول إعدادي'],
+  ['secondary','مسؤول ثانوي'], ['youth','مسؤول شباب']
+];
 var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
 var STALE_DAYS = 180;
 
 function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
+function blankTeam(){ var o={}; TEAM_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
 function blankServices(){ var o={}; SVC_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
 function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
 
 function newSeed(){
   var now = Date.now();
   function mk(o){
-    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'',
+    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'', team:blankTeam(),
       stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
       needsList:[], svcList:[], note:'', lat:null, lng:null, approvedAt:null,
       updatedAt:now, demo:true };
@@ -36,6 +41,7 @@ function newSeed(){
     stats:{families:120,individuals:528,men:150,women:175,children:145,youth:58,deacons:12},
     statsPrev:{families:110,individuals:495,men:145,women:165,children:135,youth:50,deacons:10},
     svcList:[{id:uid(),name:'مدارس الأحد',count:120},{id:uid(),name:'إيمان ونور',count:38}],
+    team:{committee:'م. مينا فهميم', sunday:'أ. بيتر سمير', prep:'أ. ماريان', secondary:'أ. مينا', youth:'أ. مينا صفوت'},
     services:{liturgies:'الجمعة ٦ م\nالأحد ٩ ص', sunday:'كل جمعة ١١ ص', meetings:'اجتماع عام كل أربع ٦ م', visitation:'', social:''},
     needsList:[{id:uid(),text:'مبنى لكنيسة جديدة',type:'restore',status:'open'},
                {id:uid(),text:'مساعدات لأسر محتاجة',type:'help',status:'done'}],
@@ -79,6 +85,7 @@ function fix(d){
     delete n.needs;
     if(n.church === undefined) n.church = '';
     if(n.email === undefined) n.email = '';
+    n.team = Object.assign(blankTeam(), n.team||{});
     if(!Array.isArray(n.svcList)) n.svcList = [];
     if(n.approvedAt === undefined) n.approvedAt = null;
     if(n.lat === undefined) n.lat = null;
