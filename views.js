@@ -135,7 +135,7 @@ function treeRow(n, depth){
   var html = '<div class="trow" style="margin-right:'+pad+'px;border-right:4px solid '+col+';background:'+depthTint(n)+'">' +
     '<button class="tchev'+(open?' open':'')+'" data-act="toggle" data-id="'+n.id+'" style="color:'+col+'">' + (hasKids ? (open?'▾':'▸') : '·') + '</button>' +
     '<a class="tmain" href="#/n/'+n.id+'">' +
-      '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+'</div>' +
+      '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+' <span class="ttype">'+esc(TYPES[n.type].label)+'</span></div>' +
       sub +
     '</a>' +
     (n.demo ? '<span class="chip demo">مثال</span>' : '') +
