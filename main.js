@@ -415,48 +415,70 @@ function saveAddName(form){
   saveData(); closeSheet(); render();
 }
 
-function quickParentsFor(qt){
-  if(qt === 'center') return S.nodes.filter(function(x){ return x.type==='region'; });
-  if(qt === 'village' || qt === 'villageHay') return S.nodes.filter(function(x){ return x.type==='center'; });
-  return [];
+function quickCentersFor(regionId){
+  return S.nodes.filter(function(x){ return x.type === 'center' && x.parentId === regionId; });
 }
-function fillQuickParents(prefId){
+function fillQuickSelects(prefRegion, prefCenter){
   var qt = document.getElementById('qtype');
-  var wrap = document.getElementById('qparentWrap');
-  var sel = document.getElementById('qparent');
-  if(!qt || !wrap || !sel) return;
+  if(!qt) return;
   var t = qt.value;
-  var opts = quickParentsFor(t);
+  var regWrap = document.getElementById('qregionWrap');
+  var cenWrap = document.getElementById('qcenterWrap');
+  var regSel = document.getElementById('qregion');
+  var cenSel = document.getElementById('qcenter');
+  var regions = S.nodes.filter(function(x){ return x.type === 'region'; });
+
   if(t === 'region'){
-    wrap.style.display = 'none';
-    sel.innerHTML = '';
+    if(regWrap) regWrap.style.display = 'none';
+    if(cenWrap) cenWrap.style.display = 'none';
     return;
   }
-  wrap.style.display = '';
-  if(!opts.length){
-    sel.innerHTML = '<option value="">— مفيش '+(t==='center'?'مناطق':'مراكز')+' لسه —</option>';
+  if(regWrap){
+    regWrap.style.display = '';
+    regSel.innerHTML = '<option value="">— اختار المنطقة —</option>' + regions.map(function(r){
+      return '<option value="'+r.id+'">'+esc(r.name)+'</option>';
+    }).join('');
+    var want = prefRegion || '';
+    if(!want && regions.length === 1) want = regions[0].id;
+    regSel.value = want;
+  }
+  var needCenter = (t === 'village' || t === 'villageHay');
+  if(!needCenter){
+    if(cenWrap) cenWrap.style.display = 'none';
     return;
   }
-  sel.innerHTML = '<option value="">— اختار —</option>' + opts.map(function(o){
-    return '<option value="'+o.id+'">'+esc(o.name)+'</option>';
+  if(cenWrap) cenWrap.style.display = '';
+  var rid = regSel ? regSel.value : '';
+  var centers = rid ? quickCentersFor(rid) : [];
+  cenSel.innerHTML = '<option value="">— اختار المركز —</option>' + centers.map(function(c){
+    return '<option value="'+c.id+'">'+esc(c.name)+'</option>';
   }).join('');
-  sel.value = (prefId && byId(prefId)) ? prefId : '';
+  var wantC = prefCenter || '';
+  if(!wantC && centers.length === 1) wantC = centers[0].id;
+  cenSel.value = wantC;
 }
 function quickAddSheet(type, parentId){
-  var sel = (type === 'village') ? 'village' : (type || 'region');
+  var t = (type === 'village') ? 'village' : (type || 'region');
+  var prefRegion = '', prefCenter = '';
+  var p = parentId ? byId(parentId) : null;
+  if(p && p.type === 'region') prefRegion = p.id;
+  if(p && p.type === 'center'){ prefCenter = p.id; prefRegion = p.parentId || ''; }
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف بالاسم — أي مستوى</h3><button data-act="close-sheet">✕</button></div>' +
     '<label class="f"><span>النوع</span><select id="qtype">' +
       [['region','منطقة'],['center','مركز'],['village','قرية'],['villageHay','حي']].map(function(o){
-        return '<option value="'+o[0]+'"'+(o[0]===sel?' selected':'')+'>'+o[1]+'</option>';
+        return '<option value="'+o[0]+'"'+(o[0]===t?' selected':'')+'>'+o[1]+'</option>';
       }).join('') +
     '</select></label>' +
-    '<label class="f" id="qparentWrap"><span>يتضافوا تحت</span><select id="qparent"></select></label>' +
-    '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="8" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
+    '<label class="f" id="qregionWrap"><span>تبع منطقة إيه</span><select id="qregion"></select></label>' +
+    '<label class="f" id="qcenterWrap"><span>تبع مركز إيه</span><select id="qcenter"></select></label>' +
+    '<label class="f"><span>الأسماء</span><textarea id="qnames" rows="7" placeholder="اسم أول\nاسم تاني\nاسم تالت"></textarea></label>' +
     '<div class="muted" style="margin-bottom:8px">اسم في كل سطر، أو بينهم فاصلة. الاسم المكرر بيتجاهل ويتقالك.</div>' +
     '<button class="btn primary block" data-act="do-quick-add">أضفهم</button>');
-  fillQuickParents(parentId || null);
+  fillQuickSelects(prefRegion, prefCenter);
   var q = document.getElementById('qtype');
-  if(q) q.addEventListener('change', function(){ fillQuickParents(null); });
+  if(q) q.addEventListener('change', function(){ fillQuickSelects(null, null); });
+  var r = document.getElementById('qregion');
+  if(r) r.addEventListener('change', function(){ fillQuickSelects(r.value, null); });
 }
 function moveSheet(n){
   var opts = n.type === 'center'
@@ -923,9 +945,16 @@ document.addEventListener('click', function(ev){
     var qSelType = (document.getElementById('qtype') || {}).value || 'region';
     var qKindSel = (qSelType === 'villageHay') ? 'حي' : 'قرية';
     var qType = (qSelType === 'villageHay') ? 'village' : qSelType;
-    var qPidEl = document.getElementById('qparent');
-    var qPid = (qType === 'region') ? null : ((qPidEl && qPidEl.value) || null);
-    if(qType !== 'region' && !qPid){ alert(qType === 'center' ? 'اختار المنطقة اللي هيتضافوا تحتها.' : 'اختار المركز اللي هيتضافوا تحته.'); return; }
+    var regEl = document.getElementById('qregion');
+    var cenEl = document.getElementById('qcenter');
+    var qPid = null;
+    if(qType === 'center'){
+      qPid = (regEl && regEl.value) || null;
+      if(!qPid){ alert('اختار «تبع منطقة إيه» الأول.'); return; }
+    } else if(qType === 'village'){
+      qPid = (cenEl && cenEl.value) || null;
+      if(!qPid){ alert('اختار «تبع منطقة إيه» و«تبع مركز إيه» الأول.'); return; }
+    }
     var qParent = qPid ? byId(qPid) : null;
     var raw = (document.getElementById('qnames').value || '');
     var names = raw.split(/[\n\r،,;]+/).map(function(x){ return x.trim(); }).filter(Boolean);
@@ -1182,6 +1211,9 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'undo'){ undoLast(); return; }
+  if(act === 'reset-sheet'){ resetSheet(); return; }
+  if(act === 'save-reset-pass'){ saveResetPass(); return; }
+  if(act === 'do-reset'){ doReset(); return; }
   if(act === 'restore'){
     var idx = Number(el.getAttribute('data-idx'));
     if(confirm('ترجع للنسخة دي؟ أي تعديل بعدها هيتمسح.')){ if(restoreSnapshot(idx)){ alert('تم الرجوع.'); render(); } }
@@ -1764,4 +1796,59 @@ function undoLast(){
   logAdd('', 'تراجع', 'رجع عن: ' + (last.label || 'حركة'));
   saveData(); render();
   alert('رجعت آخر حركة: ' + (last.label || 'حركة'));
-                            }
+}
+
+/* ---------- تصفير البرنامج (محمي بكلمة سر) ---------- */
+function sha256hex(s){
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s||''))).then(function(h){
+    var a = new Uint8Array(h), o = '';
+    for(var i=0;i<a.length;i++) o += ('0'+a[i].toString(16)).slice(-2);
+    return o;
+  });
+}
+function hasResetPass(){ return !!(S.admin && S.admin.resetPass); }
+function resetSheet(){
+  var has = hasResetPass();
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>تصفير البرنامج</h3><button data-act="close-sheet">✕</button></div>' +
+    '<div class="banner warn"><div class="b-txt">ده هيمسح كل المناطق والمراكز والقرى والأرقام والملاحظات نهائيًا. الترخيص هيفضل زي ما هو.</div></div>' +
+    (has ? '' :
+      '<label class="f"><span>ظبط كلمة سر للتصفير (مرة واحدة)</span><input type="password" id="rpNew" dir="ltr" autocomplete="new-password"></label>' +
+      '<label class="f"><span>أعد كتابة كلمة السر</span><input type="password" id="rpNew2" dir="ltr" autocomplete="new-password"></label>' +
+      '<button class="btn sm" data-act="save-reset-pass">احفظ كلمة السر</button>') +
+    (has ?
+      '<label class="f" style="margin-top:10px"><span>كلمة سر التصفير</span><input type="password" id="rpPass" dir="ltr" autocomplete="current-password"></label>' +
+      '<label class="f"><span>اكتب كلمة «امسح» للتأكيد</span><input type="text" id="rpWord" dir="ltr" placeholder="امسح"></label>' +
+      '<button class="btn danger block" data-act="do-reset">امسح كل البيانات نهائيًا</button>' : ''));
+}
+function saveResetPass(){
+  var a = document.getElementById('rpNew'), b = document.getElementById('rpNew2');
+  var v1 = a ? a.value : '', v2 = b ? b.value : '';
+  if(!v1 || v1.length < 4){ alert('كلمة السر لازم ٤ حروف أو أرقام على الأقل.'); return; }
+  if(v1 !== v2){ alert('كلمتين السر مش زي بعض.'); return; }
+  sha256hex(v1).then(function(h){
+    S.admin = S.admin || {};
+    S.admin.resetPass = h;
+    saveData(); closeSheet(); render();
+    alert('اتحفظت كلمة السر. خد بالك منها.');
+  });
+}
+function doReset(){
+  var pw = document.getElementById('rpPass'), wd = document.getElementById('rpWord');
+  var word = ((wd && wd.value) || '').trim();
+  if(word !== 'امسح'){ alert('لازم تكتب كلمة «امسح» في الخانة للتأكيد.'); return; }
+  sha256hex((pw && pw.value) || '').then(function(h){
+    if(!S.admin || S.admin.resetPass !== h){ alert('كلمة السر غلط.'); return; }
+    if(!confirm('تأكيد أخير: كل البيانات هتتمسح نهائيًا. تحب نكمل؟')) return;
+    var bk = saveLocalBackup();   // نسخة احتياطية قبل المسح
+    var keptAdmin = JSON.parse(JSON.stringify(S.admin || {}));
+    var keptLic = JSON.parse(JSON.stringify(S.lic || {}));
+    var fresh = (typeof newEmpty === 'function') ? newEmpty() : S;
+    fresh.admin = keptAdmin;
+    fresh.lic = keptLic;
+    S = fresh;
+    UNDO_STACK.length = 0;
+    try{ saveData(); }catch(e){}
+    closeSheet(); go('#/'); render();
+    alert('اتصفّر البرنامج. اتعملت نسخة احتياطية قبل المسح باسم: ' + (bk && bk.name ? bk.name : 'نسخة محلية'));
+  });
+  }
