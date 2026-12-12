@@ -2040,9 +2040,14 @@ function licTrialDaysLeft(){
   }catch(e){ return 3; }
 }
 function licActive(){ return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now(); }
+/* مفتاح القفل: بيتفعّل بعد ما نتأكد إن كود التفعيل الحقيقي بيشتغل على جهاز أبونا.
+   طالما false: التجربة بتظهر في بانر، وشاشة التفعيل شغالة، لكن مفيش قفل بيقفل البرنامج.
+   وأي حال، لو مكتبة التفعيل مش متحمّلة، البرنامج بيفضل مفتوح. */
+var LIC_ENFORCE = false;
 function licLocked(){
   try{
     if(typeof A3LIB === 'undefined' || typeof A3_PUB === 'undefined') return false;
+    if(!LIC_ENFORCE) return false;
     return !licActive() && licTrialDaysLeft() <= 0;
   }catch(e){ return false; }
 }
@@ -2528,4 +2533,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-     }
+                                                                                                                                   }
