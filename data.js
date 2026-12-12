@@ -8,7 +8,7 @@ var TYPES = {
   village: { label:'قرية',  plural:'قرى',   ic:'🏡' }
 };
 var ANNUAL_FIELDS = [
-  ['bap','المعموديات: الإجمالي'], ['bap0','المعموديات: أقل من سنة'], ['bap1','المعموديات: من ١ إلى ٧ سنين'], ['bap8','المعموديات: فوق ٧ سنين'],
+  ['bap','المعموديات'],
   ['mar','الزيجات: الإجمالي'], ['marCC','الزيجات: كاثوليكي مع كاثوليكي'], ['marCO','الزيجات: كاثوليكي مع غير كاثوليكي'],
   ['deaths','الوفيات'], ['engagements','الخطوبات']
 ];
@@ -23,13 +23,14 @@ function annualFixed(obj){
     var v=obj[y], line={};
     if(!v||typeof v!=='object') return;
     ANNUAL_ALL.forEach(function(k){if(annualValidNum(v[k[0]])) line[k[0]]=v[k[0]];});
+    if(!annualValidNum(line.bap) && ['bap0','bap1','bap8'].every(function(k){return annualValidNum(v[k]);})) line.bap=v.bap0+v.bap1+v.bap8;
     if(Object.keys(line).length) out[y]=line;
   });
   return out;
 }
 function annualValue(row,key){
   if(annualValidNum(row[key])) return row[key];
-  var kids=key==='bap'?['bap0','bap1','bap8']:key==='mar'?['marCC','marCO']:[];
+  var kids=key==='mar'?['marCC','marCO']:[];
   if(kids.length && kids.every(function(k){return annualValidNum(row[k]);})) return kids.reduce(function(a,k){return a+row[k];},0);
   return null;
 }
@@ -72,7 +73,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.12';
+var APP_VERSION = '1.6.13';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
