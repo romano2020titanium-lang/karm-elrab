@@ -4,8 +4,8 @@ var LANGS = [{c:'ar',n:'عربي'},{c:'en',n:'English'},{c:'it',n:'Italiano'}];
 
 var DICT = {
 en: {
-"الرئيسية":"Home","الأحد":"Sunday","الاثنين":"Monday","الثلاثاء":"Tuesday","الأربعاء":"Wednesday","الخميس":"Thursday","الجمعة":"Friday","السبت":"Saturday","المواعيد":"Schedule","موعد جديد":"New appointment","اسم الخدمة":"Service name","المعاد":"Time","＋ موعد":"＋ Time","مفيش مواعيد":"No appointments","مواعيد الرعي في":"Service times in","بحث":"Search","إحصائيات":"Statistics","مخطط":"Diagram","تقارير":"Reports","الدليل":"Guide",
-"بحث وفلاتر":"Search and filters","مقارنة المناطق":"Regions comparison","المخطط":"Diagram","تقرير رسمي":"Official report",
+"الرئيسية":"Home","الأحد":"Sunday","الاثنين":"Monday","الثلاثاء":"Tuesday","الأربعاء":"Wednesday","الخميس":"Thursday","الجمعة":"Friday","السبت":"Saturday","المواعيد":"Schedule","موعد جديد":"New appointment","اسم الخدمة":"Service name","المعاد":"Time","＋ موعد":"＋ Time","مفيش مواعيد":"No appointments","مواعيد الرعي في":"Service times in","بحث":"Search","إحصائيات":"Statistics","الموقع الجغرافي":"Location map","تقارير":"Reports","الدليل":"Guide",
+"بحث وفلاتر":"Search and filters","مقارنة المناطق":"Regions comparison","الموقع الجغرافي":"Location map","تقرير رسمي":"Official report",
 "النسخ والرجوع":"Backup and restore","بيانات المسؤول":"Admin data","سجل التعديلات":"Change log","تنبيهات":"Alerts","احتياجات":"Needs",
 "إعداد الرعايا":"Parish statistics","إعداد الرعايا في مطرانية أسيوط":"Parish statistics in the Diocese of Assiut","كرم الرب":"Karm Elrab",
 "المطرانية":"Diocese","منطقة":"Region","مركز":"Centre","قرية":"Village","مناطق":"Regions","مراكز":"Centres","قرى":"Villages",
@@ -55,8 +55,8 @@ en: {
 "الاحتياجات":"Needs","مشروع":"Project","التكلفة":"Cost","الحالة":"Status"
 },
 it: {
-"الرئيسية":"Home","الأحد":"Sunday","الاثنين":"Monday","الثلاثاء":"Tuesday","الأربعاء":"Wednesday","الخميس":"Thursday","الجمعة":"Friday","السبت":"Saturday","المواعيد":"Schedule","موعد جديد":"New appointment","اسم الخدمة":"Service name","المعاد":"Time","＋ موعد":"＋ Time","مفيش مواعيد":"No appointments","مواعيد الرعي في":"Service times in","بحث":"Cerca","إحصائيات":"Statistiche","مخطط":"Schema","تقارير":"Report","الدليل":"Guida",
-"بحث وفلاتر":"Ricerca e filtri","مقارنة المناطق":"Confronto regioni","المخطط":"Schema","تقرير رسمي":"Report ufficiale",
+"الرئيسية":"Home","الأحد":"Sunday","الاثنين":"Monday","الثلاثاء":"Tuesday","الأربعاء":"Wednesday","الخميس":"Thursday","الجمعة":"Friday","السبت":"Saturday","المواعيد":"Schedule","موعد جديد":"New appointment","اسم الخدمة":"Service name","المعاد":"Time","＋ موعد":"＋ Time","مفيش مواعيد":"No appointments","مواعيد الرعي في":"Service times in","بحث":"Cerca","إحصائيات":"Statistiche","الموقع الجغرافي":"Mappa","تقارير":"Report","الدليل":"Guida",
+"بحث وفلاتر":"Ricerca e filtri","مقارنة المناطق":"Confronto regioni","الموقع الجغرافي":"Mappa","تقرير رسمي":"Report ufficiale",
 "النسخ والرجوع":"Backup e ripristino","بيانات المسؤول":"Dati amministratore","سجل التعديلات":"Registro modifiche","تنبيهات":"Avvisi","احتياجات":"Necessità",
 "إعداد الرعايا":"Statistiche parrocchiali","إعداد الرعايا في مطرانية أسيوط":"Statistiche parrocchiali nella Diocesi di Assiut","كرم الرب":"Karm Elrab",
 "المطرانية":"Diocesi","منطقة":"Regione","مركز":"Centro","قرية":"Villaggio","مناطق":"Regioni","مراكز":"Centri","قرى":"Villaggi",
