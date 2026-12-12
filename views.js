@@ -140,7 +140,7 @@ function treeRow(n, depth){
     '</a>' +
     (n.demo ? '<span class="chip demo">مثال</span>' : '') +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
-    (childType ? '<button class="tadd" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">+</button>' : '') +
+    '<button class="tadd sib" data-act="add" data-type="'+n.type+'" data-parent="'+(n.parentId||'')+'" title="أضف '+esc(TYPES[n.type].label)+' جنب دي">＋</button>' +
   '</div>';
   if(open && hasKids){
     html += '<div class="tkids">' + ch.map(function(c){ return treeRow(c, depth+1); }).join('') + '</div>';
@@ -157,7 +157,7 @@ function vHome(){
   var html = '';
   html += '<section class="hero">' +
     '<h1>'+APP_NAME+'</h1>' +
-    '<div class="sub">'+APP_SUB+'</div>' +
+    '<div class="sub subedit" data-act="rename-subtitle">'+esc(appSub())+' '+ico('pencil',12)+'</div>' +
     '<div class="epname" data-act="rename-eparchy">'+esc(S.eparchy)+' '+ico('pencil',13)+'</div>' +
     pills(t) +
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
@@ -304,7 +304,7 @@ function vNode(id){
     if(!ch.length) html += '<div class="card"><div class="empty">مفيش '+TYPES[childType].plural+' لسه.</div></div>';
     else html += treeOf(ch);
     html += '<div class="row" style="margin-top:8px">' +
-      '<button class="btn primary" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+TYPES[childType].label+'</button>' +
+      '<button class="btn primary addchild" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+TYPES[childType].label+' جوّه</button>' +
       '<button class="btn" data-act="quick-add" data-type="'+childType+'" data-parent="'+n.id+'">قايمة أسماء</button></div></div>';
   }
   html += '<div class="footer-credit">Fr.charbel</div>';
@@ -652,6 +652,6 @@ function vGuide(){
   '<div class="card"><b>٧. التقرير والإكسل</b><div class="muted" style="margin-top:6px">من تاب «تقارير»: تقرير رسمي بترويسة المطرانية واسمك ورقمه وتاريخه، وزرار «طباعة / PDF» وزرار «Excel». ملف الإكسل بيتفتح على الكمبيوتر والموبايل.</div></div>' +
   '<div class="card"><b>٨. النسخ والرجوع</b><div class="muted" style="margin-top:6px">التطبيق بيحفظ نسخة لوحده كل يوم، وتقدر ترجع لأي نسخة قديمة. وكمان «نزّل نسخة» بملف تحتفظ بيه بره الموبايل.</div></div>' +
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
-  '<div class="card"><b>١٠. تثبيت على الشاشة</b><div class="muted" style="margin-top:6px">من كروم: القائمة (⋮) ← «إضافة إلى الشاشة الرئيسية». هيفتح زي أي تطبيق، ويشتغل من غير نت.</div></div>' +
+  '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
 }
