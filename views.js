@@ -273,6 +273,12 @@ function vNode(id){
     (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
 
+  var catSumV = (Number(n.stats.men)||0) + (Number(n.stats.women)||0) + (Number(n.stats.children)||0);
+  var indV = Number(n.stats.individuals)||0;
+  if(n.type !== 'region' && (catSumV || indV) && catSumV !== indV){
+    html += '<div class="softwarn">التفصيل مش مطابق لإجمالي الأفراد — رجال + نساء + أطفال = '+fmt(catSumV)+'، والأفراد '+fmt(indV)+'.</div>';
+  }
+
   var wl = nodeWarnings(n);
   if(wl.length){
     html += '<div class="card warncard"><b>راجع الأرقام دي</b><ul class="warnlist">' +
@@ -1675,4 +1681,4 @@ function readAnnualForm(form,fd,place){
     if(Object.keys(row).length) out[y]=row; else delete out[y];
   });
   return out;
-     }
+    }
