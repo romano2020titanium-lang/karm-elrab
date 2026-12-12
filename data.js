@@ -39,6 +39,8 @@ function hasFin(f){
 }
 var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
 var STALE_DAYS = 365;
+var BACKUP_DAYS = 7;
+function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
 var APP_VERSION = '1.5';
