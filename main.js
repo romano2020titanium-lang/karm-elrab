@@ -142,6 +142,12 @@ function nodeForm(n, type, parentId){
     '<button data-act="close-sheet">✕</button></div>' +
     '<form id="nodeForm" data-id="'+n.id+'" data-type="'+type+'">' +
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مركز صدفا"></label>' +
+    (type === 'village'
+      ? '<label class="f"><span>النوع</span><select name="kind">' +
+          '<option value="قرية"'+((n.kind||'قرية')!=='حي'?' selected':'')+'>قرية</option>' +
+          '<option value="حي"'+(n.kind==='حي'?' selected':'')+'>حي</option>' +
+        '</select></label>'
+      : '') +
     parentSel;
   if(type !== 'region'){
     html += '<div class="fsec">بيانات الكنيسة</div>' +
@@ -460,6 +466,7 @@ function saveNodeForm(form){
   }
   n.note = (fd.get('note')||'').trim();
   n.helpPriest = (fd.get('helpPriest')||'').trim();
+  if(type === 'village') n.kind = (fd.get('kind') === 'حي') ? 'حي' : 'قرية';
   var pid = fd.get('parentId');
   if(type === 'region'){
     n.parentId = null;
@@ -468,7 +475,7 @@ function saveNodeForm(form){
     var want = type === 'center' ? 'region' : 'center';
     if(!par || par.type !== want){ par = resolveParent(type, n.parentId); }
     if(!par){
-      alert(type === 'center' ? 'لازم يكون فيه منطقة الأول عشان المركز يتضاف جوّاها.' : 'لازم يكون فيه مركز الأول عشان القرية تتضاف جوّه.');
+      alert(type === 'center' ? 'لازم يكون فيه منطقة الأول عشان المركز يتضاف جوّاها.' : 'لازم يكون فيه مركز الأول عشان القرية أو الحي يتضاف جوّه.');
       return;
     }
     n.parentId = par.id;
@@ -511,7 +518,7 @@ function exportData(){
   alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
 }
 function tableRows(){
-  var head = ['المنطقة','المركز','القرية','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
+  var head = ['المنطقة','المركز','القرية / الحي','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
   var rows = [head];
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     var rt = totals(r.id);
@@ -527,7 +534,7 @@ function tableRows(){
   });
   rows.push([]);
   rows.push(['خدمات الرعية (أعداد داخل الرعيّة، مش زيادة على الأفراد)']);
-  rows.push(['المنطقة','المركز','القرية','الخدمة','المسؤول','عدد الخدام','عدد المخدومين']);
+  rows.push(['المنطقة','المركز','القرية / الحي','الخدمة','المسؤول','عدد الخدام','عدد المخدومين']);
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     kids(r.id).forEach(function(c){
       (c.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, '', x.name, x.leader||'', x.servants||0, x.served||0]); });
@@ -950,4 +957,4 @@ autoSnapshot();
 render();
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-}
+                                  }
