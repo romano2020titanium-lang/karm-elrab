@@ -205,6 +205,10 @@ function vHome(){
 
     '</section>';
 
+  if(typeof licTrialDaysLeft === 'function' && !licActive() && licTrialDaysLeft() > 0){
+    html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم.</div>' +
+      '<button data-act="go-more">فعّل</button></div>';
+  }
   if(demoCount()){
     html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
       '<button data-act="clear-demo">امسح بيانات التجربة</button></div>';
@@ -1002,6 +1006,7 @@ function vBackup(){
   var html = '<div class="card">' +
     '<div class="kv"><span class="k">آخر نسخة احتياطية</span><span class="v">'+(S.lastBackup? arDate(S.lastBackup) : 'لسه مفيش')+'</span></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
+    '<div class="kv"><span class="k">حالة التفعيل</span><span class="v">'+esc(typeof licStatusText==='function'?licStatusText():'—')+'</span></div>' +
     '<div class="muted" style="margin-top:10px">النسخة بتيجي ملف صغير على موبايلك. احتفظ بيه في الدرايف أو ابعته لنفسك على واتساب.</div>' +
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="share-backup">'+ico('save',18)+' احفظ نسخة في الدرايف</button></div>' +
     '<div class="drivecard-in" style="margin-top:12px"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
@@ -1211,3 +1216,22 @@ function vArchive(){
   }
   return html;
 }
+
+/* ---------- شاشة التفعيل ---------- */
+function vLock(){
+  var code = (typeof licRequestCode === 'function') ? licRequestCode() : '';
+  var d = (typeof licTrialDaysLeft === 'function') ? licTrialDaysLeft() : 0;
+  return '<section class="hero"><h1>'+esc(typeof APP_NAME!=='undefined'?APP_NAME:'كرم الرب')+'</h1>' +
+      '<div class="sub">'+esc(typeof appSub==='function'?appSub():'')+'</div></section>' +
+    '<div class="card" style="margin-top:12px">' +
+      '<b>التطبيق محتاج تفعيل</b>' +
+      '<div class="muted" style="margin:6px 0 10px">' +
+        (d > 0 ? ('فاضل '+d+' يوم في التجربة.') : 'خلصت مدة التجربة.') +
+        ' ابعت كود الطلب اللي تحت لصاحب البرنامج، وهيوصلك كود تفعيل تحطه هنا.</div>' +
+      '<div class="muted"><b>كود الطلب</b></div>' +
+      '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
+      '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>' +
+      '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
+      '<button class="btn primary block" data-act="lic-activate">فعّل</button>' +
+    '</div>';
+    }
