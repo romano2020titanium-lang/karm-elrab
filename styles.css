@@ -546,3 +546,19 @@ html[data-theme="dark"] .busy-t{color:#ffe9a8}
 html[data-theme="dark"] .loc-msg.ok{background:#16311f;color:#a8e6c0;border-color:#27543a}
 html[data-theme="dark"] .loc-msg.bad{background:#311a19;color:#f0b7b3;border-color:#5a2b28}
 @media print{.busy-wrap{display:none!important}}
+
+#fillPrint{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.fill-print-mode{padding:0!important;background:white!important;color:#1d2d25!important}
+  body.fill-print-mode>*:not(#fillPrint){display:none!important}
+  #fillPrint{display:block!important;font:11pt/1.6 Tahoma,Arial,sans-serif;color:#1d2d25;text-align:right}
+  #fillPrint header{border-bottom:2px solid #316449;padding-bottom:9pt;margin-bottom:12pt}
+  #fillPrint h1{font-size:20pt;margin:0}
+  #fillPrint h2{font-size:13pt;margin:12pt 0 4pt;break-after:avoid;color:#316449}
+  #fillPrint p{margin:3pt 0;white-space:pre-line;overflow-wrap:anywhere}
+  #fillPrint table{width:100%;border-collapse:collapse;font-size:10pt}
+  #fillPrint th,#fillPrint td{text-align:right;border:1px solid #b9c9be;padding:4pt 6pt;white-space:pre-line;overflow-wrap:anywhere}
+  #fillPrint th{color:#1d2d25;background:#e8f0eb}
+  #fillPrint tr{break-inside:avoid}
+}
