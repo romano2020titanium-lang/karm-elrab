@@ -615,6 +615,28 @@ function vMap(){
     });
     html += '</div></div>';
   }
+  var yoy = [];
+  S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(rg){
+    var rt = totals(rg.id);
+    yoy.push([rg.name + ' (المنطقة كلها)', Number(rt.prevIndividuals)||0, Number(rt.individuals)||0]);
+    S.nodes.filter(function(c){ return c.parentId === rg.id; }).forEach(function(c){
+      var ct = totals(c.id);
+      yoy.push([rg.name+' › '+c.name, Number(ct.prevIndividuals)||0, Number(ct.individuals)||0]);
+      S.nodes.filter(function(vv){ return vv.parentId === c.id; }).forEach(function(vv){
+        var vt = totals(vv.id);
+        yoy.push([rg.name+' › '+c.name+' › '+vv.name, Number(vt.prevIndividuals)||0, Number(vt.individuals)||0]);
+      });
+    });
+  });
+  html += '<div class="sec"><div class="sec-head"><h2>مقارنة بالسنة اللي فاتت</h2></div><div class="tscroll"><table>' +
+    '<tr><th>المكان</th><th>السنة اللي فاتت</th><th>دلوقتي</th><th>الفرق</th><th>النسبة</th></tr>' +
+    yoy.map(function(x){
+      var d0 = x[2] - x[1];
+      var pc = x[1] ? (d0 / x[1] * 100) : (x[2] ? 100 : 0);
+      var col = d0 > 0 ? '#1f7a32' : (d0 < 0 ? '#b3261e' : '#6b7b8c');
+      return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(x[1])+'</td><td>'+fmt(x[2])+'</td>' +
+        '<td style="color:'+col+';font-weight:700">'+(d0>0?'+':'')+fmt(d0)+'</td><td style="color:'+col+'">'+(d0>0?'+':'')+(Math.round(pc*10)/10)+'%</td></tr>';
+    }).join('') + '</table></div></div>';
   html += '<div class="footer-credit">Fr.charbel</div>';
   return html;
 }
@@ -622,7 +644,16 @@ function vMap(){
 /* ---------- التنبيهات ---------- */
 function vAlerts(){
   var stale = staleNodes(), unap = unapprovedNodes();
-  var html = '<div class="sec"><div class="sec-head"><h2>بيانات قديمة (أكتر من ٦ شهور)</h2><span class="count">'+stale.length+'</span></div>';
+  var warns = allWarnings();
+  var html = '<div class="sec"><div class="sec-head"><h2>تنبيهات الأرقام</h2><span class="count">'+warns.length+'</span></div>';
+  if(!warns.length) html += '<div class="card"><div class="empty">مفيش أرقام مستحيلة. تمام.</div></div>';
+  else warns.forEach(function(x){
+    html += '<div class="card warncard"><div class="wc-head"><a href="#/n/'+x.n.id+'" class="wc-name">'+esc(x.n.name)+'</a>' +
+      '<span class="muted">'+esc(TYPES[x.n.type].label)+'</span></div>' +
+      '<ul class="wc-list">'+x.list.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
+  });
+  html += '</div>';
+  html += '<div class="sec"><div class="sec-head"><h2>بيانات قديمة (أكتر من ٦ شهور)</h2><span class="count">'+stale.length+'</span></div>';
   if(!stale.length) html += '<div class="card"><div class="empty">كل البيانات محدّثة. تمام.</div></div>';
   else html += stale.map(function(n){ return nodeCard(n); }).join('');
   html += '</div>';
