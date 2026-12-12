@@ -1274,13 +1274,17 @@ function vArchive(){
 
 /* ---------- شاشة التفعيل (بتتفتح من جوّه التطبيق) ---------- */
 function vActivate(){
-  var code = (typeof licRequestCode === 'function') ? licRequestCode() : '';
-  var st = (typeof licStatusText === 'function') ? licStatusText() : '—';
+  var code = '';
+  try{ code = (typeof licRequestCode === 'function') ? licRequestCode() : ''; }catch(e){ code = ''; }
+  var st = '—';
+  try{ st = (typeof licStatusText === 'function') ? licStatusText() : '—'; }catch(e){ st = '—'; }
   return '<div class="card"><div class="kv"><span class="k">حالة التفعيل</span><span class="v" id="licState">'+esc(st)+'</span></div>' +
     '<div class="muted" style="margin:8px 0 10px">ابعت «كود الطلب» اللي تحت لصاحب البرنامج، وهيوصلك كود تفعيل تحطه في الخانة وتدوس «فعّل الكود».</div>' +
-    '<div class="muted"><b>كود الطلب</b></div>' +
-    '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
-    '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>' +
+    (code
+      ? ('<div class="muted"><b>كود الطلب</b></div>' +
+         '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
+         '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>')
+      : '<div class="muted" style="margin:6px 0 10px">كود الطلب بيظهر لما التفعيل يبقى متظبط على النسخة دي. لو محتاجه، اطلبه من صاحب البرنامج.</div>') +
     '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
     '<div id="licMsg" class="loc-msg" style="display:none"></div>' +
     '<button class="btn primary block" data-act="lic-activate">فعّل الكود</button></div>';
