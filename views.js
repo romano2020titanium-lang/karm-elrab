@@ -284,9 +284,9 @@ function vNode(id){
     var sv = n.svcList || [];
     html += '<div class="sec"><div class="churchblock">' +
       '<button class="churchhead" data-act="toggle-church" data-id="'+n.id+'">' +
-        '<span class="ch-t">المزيد</span>' +
+        '<span class="ch-t">بيانات الكنيسة والخدمات</span>' +
         '<span class="ch-sub">'+esc(n.church || 'بيانات الكنيسة والراعي والخدمات')+'</span>' +
-        '<span class="ch-more">'+(churchOpen ? 'أقل' : 'المزيد')+'</span>' +
+        '<span class="ch-more">'+(churchOpen ? 'اقفل ▲' : 'افتح ▼')+'</span>' +
       '</button>';
     if(churchOpen){
       html += '<div class="churchbody">' +
@@ -412,7 +412,7 @@ function vNode(id){
       '<button class="btn primary addchild" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+(childType === 'village' ? 'قرية أو حي' : TYPES[childType].label)+'</button>' +
       '<button class="btn" data-act="quick-add" data-type="'+childType+'" data-parent="'+n.id+'">قايمة أسماء</button></div></div>';
   }
-  html += '<div class="footer-credit">Fr.charbel</div>';
+  html += '';
   return html;
 }
 
@@ -471,7 +471,7 @@ function vSearch(){
   html += '<div class="sec"><div class="sec-head"><h2>النتيجة</h2><span class="count">'+res.length+'</span></div>';
   if(!res.length) html += '<div class="card"><div class="empty">مفيش نتايج بالفلاتر دي.</div></div>';
   res.forEach(function(n){ html += nodeCard(n); });
-  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  html += '</div>';
   return html;
 }
 
@@ -545,7 +545,7 @@ function vCompare(){
     });
     html += '</div>';
   }
-  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  html += '</div>';
   return html;
 }
 
@@ -614,7 +614,7 @@ function vStats(){
       return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(x[1])+'</td><td>'+fmt(x[2])+'</td>' +
         '<td style="color:'+col+';font-weight:700">'+(d0>0?'+':'')+fmt(d0)+'</td><td style="color:'+col+'">'+(d0>0?'+':'')+(Math.round(pc*10)/10)+'%</td></tr>';
     }).join('') + '</table></div></div>';
-  html += '</div></div><div class="footer-credit">Fr.charbel</div>';
+  html += '</div></div>';
   return html;
 }
 
@@ -667,7 +667,7 @@ function vMap(){
     });
     html += '</div></div>';
   }
-  html += '<div class="footer-credit">Fr.charbel</div>';
+  html += '';
   return html;
 }
 
@@ -690,7 +690,7 @@ function vAlerts(){
   html += '<div class="sec"><div class="sec-head"><h2>محتاجة اعتماد</h2><span class="count">'+unap.length+'</span></div>';
   if(!unap.length) html += '<div class="card"><div class="empty">كله معتمد.</div></div>';
   else html += unap.map(function(n){ return nodeCard(n); }).join('');
-  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  html += '</div>';
   return html;
 }
 
@@ -711,7 +711,7 @@ function vNeeds(){
         '<button class="mini" data-act="need-toggle" data-id="'+x.node.id+'" data-nid="'+x.item.id+'">تم</button></div>';
     });
   });
-  html += '</div><div class="footer-credit">Fr.charbel</div>';
+  html += '</div>';
   return html;
 }
 
@@ -724,7 +724,7 @@ function vLog(){
     html += '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span>' +
       '<span class="ld">'+esc(e.detail)+(n ? ' — <a href="#/n/'+n.id+'">'+esc(n.name)+'</a>' : '')+'</span></div>';
   });
-  html += '</div></div><div class="footer-credit">Fr.charbel</div>';
+  html += '</div></div>';
   return html;
 }
 
@@ -988,7 +988,7 @@ function vReport(){
   html += '<div class="repfoot">* الشمامسة وخدام ومخدومين الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
   html += '<div class="signrow"><div class="sign">توقيع المسؤول</div><div class="sign">ختم المطرانية</div></div>';
   html += '<div class="repsign"><div class="repsign-line"></div><div class="repsign-name">'+esc((S.admin && S.admin.signName) || 'الأب شربل سمير')+'</div></div>';
-  html += '<div class="footer-credit">Fr.charbel</div></div>';
+  html += '</div>';
   return html;
 }
 
@@ -999,6 +999,10 @@ function vBackup(){
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
     '<div class="muted" style="margin-top:10px">النسخة بتيجي ملف صغير على موبايلك. احتفظ بيه في الدرايف أو ابعته لنفسك على واتساب.</div>' +
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="share-backup">'+ico('save',18)+' احفظ نسخة في الدرايف</button></div>' +
+    '<div class="drivecard-in" style="margin-top:12px"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
+      '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+      '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+      '<div class="row"><button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button></div></div>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
     '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
     '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. النسخة اليومية بتتحفظ لوحدها كل يوم وأنت مش محتاج تعمل حاجة.</div>' +
@@ -1017,7 +1021,7 @@ function vBackup(){
   });
   html += '</div></div>';
   html += '<div class="card"><b>ملاحظة</b><div class="muted" style="margin-top:6px">البيانات محفوظة على الجهاز اللي بتفتح منه بس. لو فتحت من موبايل تاني، هتلاقي نسخة فاضية لحد ما تسترجع الملف.</div></div>';
-  html += '<div class="footer-credit">Fr.charbel</div>';
+  html += '';
   return html;
 }
 
@@ -1091,5 +1095,53 @@ function vGuide(){
   '<div class="card"><b>٨. النسخ والرجوع</b><div class="muted" style="margin-top:6px">التطبيق بيحفظ نسخة لوحده كل يوم، وتقدر ترجع لأي نسخة قديمة. وكمان «نزّل نسخة» بملف تحتفظ بيه بره الموبايل.</div></div>' +
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
-  '<div class="footer-credit">Fr.charbel</div>';
+  '';
+}
+
+/* ---------- صفحة «المزيد» ---------- */
+function vMore(){
+  var html = '';
+  var chs = S.nodes.filter(function(n){
+    return n.type !== 'region' && (((n.church||'').trim()) || ((n.priest||'').trim()));
+  });
+  html += '<div class="sec"><div class="sec-head"><h2>بيانات الكنيسة</h2><span class="count">'+chs.length+'</span></div>';
+  if(!chs.length){
+    html += '<div class="card"><div class="empty">لسه مفيش بيانات كنائس. افتح القرية من «المناطق» في الرئيسية واكتب بيانات الكنيسة.</div></div>';
+  } else {
+    html += '<div class="card">' + chs.map(function(n){
+      return '<a class="kv more-row" href="#/n/'+n.id+'">' +
+        '<span class="k">'+esc(((n.church||'').trim()) || n.name)+'</span>' +
+        '<span class="v">'+esc((n.priest||'').trim() || nWord(n))+' ›</span></a>';
+    }).join('') + '</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>المزامنة والنسخ الاحتياطي</h2></div>' +
+    '<div class="card"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
+      '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+      '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+      '<div class="row">' +
+        '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button>' +
+        '<button class="btn sm" data-act="share-backup">'+ico('save',15)+' نسخة على الموبايل</button>' +
+      '</div></div>' +
+    '<div class="grid2 btns" style="margin-top:8px">' +
+      '<a class="btn" href="#/backup">'+ico('save')+' النسخ والرجوع</a>' +
+      '<a class="btn" href="#/backup">'+ico('upload')+' استيراد Excel / CSV</a>' +
+    '</div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="grid2 btns">' +
+    '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
+    '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
+    '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
+    '<a class="btn" href="#/map">'+ico('pin')+' الموقع الجغرافي</a>' +
+    '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
+    '<button class="btn" data-act="theme">☾ الوضع الليلي</button>' +
+  '</div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>عن التطبيق</h2></div><div class="card">' +
+    '<div class="kv"><span class="k">الإصدار</span><span class="v">'+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</span></div>' +
+    '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
+    '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
+  '</div><div class="home-credit">Powered by Fr. Charbel Samir</div></div>';
+  return html;
 }
