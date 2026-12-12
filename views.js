@@ -271,6 +271,7 @@ function vNode(id){
     '<button class="btn navy sm" data-act="edit" data-id="'+n.id+'">'+ico('pencil',17)+' تعديل</button>' +
     '<button class="btn sm" data-act="rename" data-id="'+n.id+'">'+ico('pencil',15)+' تغيير الاسم</button>' +
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
+      '<button class="btn sm" data-act="fill-link" data-id="'+n.id+'" data-days="10">'+ico('upload',17)+' لينك تعبئة</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
   if(n.type !== 'region'){
@@ -1151,6 +1152,8 @@ function vMore(){
   html += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="grid2 btns">' +
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
     '<a class="btn" href="#/archive">'+ico('save')+' أرشيف السنين</a>' +
+    '<a class="btn" href="#/links">'+ico('upload')+' لينكات القرى</a>' +
+    '<a class="btn" href="#/inbox">'+ico('download')+' وارد من الكهنة'+(S.inbox&&S.inbox.length?(' ('+S.inbox.length+')'):'')+'</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
     '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
     '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
@@ -1247,3 +1250,125 @@ function vLock(){
       '<button class="btn primary block" data-act="lic-activate">فعّل</button>' +
     '</div>';
 }
+
+/* ---------- تعبئة الرعية (لينك الكاهن) ---------- */
+function vFill(b64){
+  var o = (typeof fillReadPayload === 'function') ? fillReadPayload(b64) : null;
+  if(!o) return '<div class="card"><div class="empty">اللينك مش مظبوط. اطلب لينك جديد من أبونا.</div></div>';
+  if(fillExpired(o)){
+    return '<section class="hero"><h1>'+esc(o.nm||'')+'</h1><div class="sub">تعبئة الرعية</div></section>' +
+      '<div class="card" style="margin-top:12px"><b>اللينك ده خلص</b>' +
+      '<div class="muted" style="margin-top:6px">مدة اللينك انتهت. اطلب من أبونا لينك جديد وهو يبعتهولك على واتساب.</div></div>';
+  }
+  var d = fillLoadDraft(o.tk);
+  var st = d.st || o.st || {};
+  var sl = d.sl || o.sl || [];
+  var sc = d.sc || o.sc || [];
+  var nd = d.nd || o.nd || [];
+  var fn = d.fn || o.fn || {};
+  var tk = b64 + '|' + o.tk;
+  var html = '<section class="hero"><h1>'+esc(o.nm||'')+'</h1>' +
+    '<div class="sub">تعبئة بيانات الرعية — ' + (o.tp === 'center' ? 'مركز' : (o.kd === 'حي' ? 'حي' : 'قرية')) + '</div>' +
+    (o.ex ? '<div class="sub" style="font-size:12px;opacity:.85">اللينك شغال لحد '+arDate(o.ex)+'</div>' : '') + '</section>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>بيانات الكنيسة</h2></div><div class="card">' +
+    '<label class="f"><span>اسم الكنيسة</span><input id="fChurch" value="'+esc(d.ch||o.ch||'')+'"></label>' +
+    '<label class="f"><span>اسم الراعي</span><input id="fPriest" value="'+esc(d.pr||o.pr||'')+'"></label>' +
+    '<label class="f"><span>تليفون الراعي</span><input id="fPhone" dir="ltr" value="'+esc(d.ph||o.ph||'')+'"></label>' +
+    '<label class="f"><span>إيميل الراعي</span><input id="fEmail" dir="ltr" value="'+esc(d.em||o.em||'')+'"></label>' +
+    '<label class="f"><span>عنوان الكنيسة</span><input id="fAddress" value="'+esc(d.ad||o.ad||'')+'"></label>' +
+    '</div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الأعداد</h2></div><div class="card"><div class="grid2">' +
+    [['fFamilies','أسر',st.families],['fIndividuals','أفراد',st.individuals],['fMen','رجال',st.men],['fWomen','نساء',st.women],
+     ['fChildren','أطفال',st.children],['fYouth','شباب',st.youth],['fDeacons','شمامسة',st.deacons]].map(function(k){
+      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="'+k[0]+'" value="'+(Number(k[2])||0)+'"></label>';
+    }).join('') + '</div></div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
+    '<div id="fillSvc">' + sl.map(function(x){
+      return '<div class="frow" data-id="'+esc(x.id||'')+'"><input class="f-nm" value="'+esc(x.name||'')+'" placeholder="اسم الخدمة">' +
+        '<div class="ne-row"><label class="svf"><span>المسؤول</span><input class="f-ld" value="'+esc(x.leader||'')+'"></label>' +
+        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="'+(Number(x.servants)||0)+'"></label>' +
+        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="'+(Number(x.served)||0)+'"></label></div></div>';
+    }).join('') + '</div></div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>المواعيد</h2></div><div class="card"><div id="fillSched">' +
+    sc.map(function(x){
+      return '<div class="frow" data-id="'+esc(x.id||'')+'" data-day="'+(Number(x.day)||0)+'">' +
+        '<input class="f-nm" value="'+esc(x.name||'')+'" placeholder="اسم الخدمة">' +
+        '<div class="ne-row"><label class="svf"><span>اليوم</span><input class="f-day" type="number" min="0" max="6" value="'+(Number(x.day)||0)+'"></label>' +
+        '<label class="svf"><span>الساعة</span><input class="f-tm" type="time" value="'+esc(x.time||'18:00')+'"></label></div></div>';
+    }).join('') + '</div><div class="muted" style="margin-top:6px">اليوم: ٠ الأحد … ٦ السبت</div></div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الحسابات (اختياري)</h2></div><div class="card"><div class="grid2">' +
+    '<label class="f"><span>التبرعات</span><input type="number" id="fiDonations" value="'+(Number((fn.income||{}).donations)||0)+'"></label>' +
+    '<label class="f"><span>العشور والنذور</span><input type="number" id="fiTithes" value="'+(Number((fn.income||{}).tithes)||0)+'"></label>' +
+    '<label class="f"><span>كهرباء ومياه</span><input type="number" id="feUtilities" value="'+(Number((fn.expenses||{}).utilities)||0)+'"></label>' +
+    '<label class="f"><span>صيانة</span><input type="number" id="feMaintenance" value="'+(Number((fn.expenses||{}).maintenance)||0)+'"></label>' +
+    '<label class="f"><span>الرصيد</span><input type="number" id="fBalance" value="'+(Number(fn.balance)||0)+'"></label>' +
+    '<label class="f"><span>الميزانية</span><input type="number" id="fBudget" value="'+(Number(fn.budget)||0)+'"></label>' +
+    '</div><label class="f"><span>السنة المالية</span><input id="fFinYear" value="'+esc(fn.year||'')+'"></label></div></div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>الاحتياجات والملاحظات</h2></div><div class="card">' +
+    '<div id="fillNeeds">' + nd.map(function(x){
+      return '<div class="frow" data-id="'+esc(x.id||'')+'"><input class="f-nt" value="'+esc(x.text||'')+'" placeholder="احتياج أو مشروع"></div>';
+    }).join('') + '</div>' +
+    '<label class="f"><span>ملاحظات</span><textarea id="fNote">'+esc(d.nt||o.nt||'')+'</textarea></label></div></div>';
+
+  html += '<div class="sec"><div class="card">' +
+    '<button class="btn block" data-act="fill-save" data-tk="'+esc(o.tk)+'">احفظ على جهازي</button>' +
+    '<button class="btn primary block" style="margin-top:8px" data-act="fill-submit" data-tk="'+esc(tk)+'">سلّم البيانات لأبونا</button>' +
+    '<button class="btn block" style="margin-top:8px" data-act="fill-download" data-tk="'+esc(tk)+'">نزّل ملف بدل الكود</button>' +
+    '<div class="muted" style="margin-top:8px">«سلّم» بيطلع كود صغير ابعته على واتساب. بياناتك بتتحفظ على جهازك.</div>' +
+  '</div></div>';
+  return html;
+}
+
+/* ---------- لينكات القرى ---------- */
+function vLinks(){
+  var ls = (S.links||[]).slice().sort(function(a,b){ return (b.at||0) - (a.at||0); });
+  var html = '<div class="sec"><div class="sec-head"><h2>لينكات القرى</h2><span class="count">'+ls.length+'</span></div>' +
+    '<div class="card"><div class="muted" style="margin-bottom:8px">كل قرية ليها لينك تعبئة صالح '+(typeof FILL_DAYS_DEFAULT!=='undefined'?FILL_DAYS_DEFAULT:10)+' يوم. من هنا تعرف مين اتبعتله ومين رد.</div>' +
+    '<div class="row"><button class="btn primary sm" data-act="fill-links-all">اعمل لينكات كل القرى</button></div></div>';
+  if(!ls.length){ html += '<div class="card"><div class="empty">لسه مفيش لينكات. افتح صفحة قرية واضغط «لينك تعبئة».</div></div></div>'; return html; }
+  var now = Date.now();
+  html += '<div class="card"><div class="tscroll"><table><tr><th>القرية</th><th>اللينك</th><th>اتبعت</th><th>رد</th></tr>' +
+    ls.map(function(l){
+      var exp = Number(l.exp||0);
+      var expired = exp && now > exp;
+      var linkState = expired ? '<span class="chip hot">خلص</span>' : '<span class="chip ok">شغال</span>';
+      var sent = l.sentAt ? arDate(l.sentAt) : '<span class="muted">لأ</span>';
+      var rep = l.replied ? '<span class="chip ok">وصل '+arDate(l.replied)+'</span>' : '<span class="muted">لسه</span>';
+      return '<tr><td class="name">'+esc(l.name||'')+'</td><td>'+linkState+'</td><td>'+sent+'</td><td>'+rep+'</td></tr>';
+    }).join('') + '</table></div></div></div>';
+  return html;
+}
+
+/* ---------- وارد من الكهنة ---------- */
+function vInbox(){
+  var items = S.inbox || [];
+  var html = '<div class="sec"><div class="sec-head"><h2>وارد من الكهنة</h2><span class="count">'+items.length+'</span></div>' +
+    '<div class="card"><div class="muted" style="margin-bottom:8px">الصق الكود اللي وصلك على واتساب، راجعه، وبعدها اعتمده.</div>' +
+    '<label class="f"><span>الكود</span><textarea id="inboxCode" rows="3" dir="ltr" placeholder="KARM-..."></textarea></label>' +
+    '<button class="btn primary block" data-act="inbox-read">اقرأ الكود</button></div></div>';
+  if(!items.length){
+    html += '<div class="card"><div class="empty">مفيش ردود مستنية.</div></div>';
+    return html;
+  }
+  html += items.map(function(it){
+    var dd = it.data || {}, st = dd.st || {};
+    var n = byId(it.id);
+    var old = n ? n.stats : {};
+    var rows = [['أسر','families'],['أفراد','individuals'],['رجال','men'],['نساء','women'],['أطفال','children'],['شباب','youth'],['شمامسة','deacons']];
+    return '<div class="sec"><div class="sec-head"><h2>'+esc(it.nm||(n&&n.name)||'')+'</h2><span class="count">'+arDate(it.at)+'</span></div>' +
+      '<div class="card"><div class="tscroll"><table><tr><th>البند</th><th>عندك</th><th>وصلك</th><th>الفرق</th></tr>' +
+      rows.map(function(r){
+        var a = Number(old[r[1]])||0, b = Number(st[r[1]])||0, diff = b - a;
+        return '<tr><td class="name">'+r[0]+'</td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td class="'+(diff>0?'up':(diff<0?'down':'flat'))+'">'+(diff===0?'—':((diff>0?'+':'')+fmt(diff)))+'</td></tr>';
+      }).join('') + '</table></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn primary sm" data-act="inbox-apply" data-key="'+esc(it.key)+'">اعتمد</button>' +
+      '<button class="btn danger sm" data-act="inbox-reject" data-key="'+esc(it.key)+'">ارفض</button></div></div></div>';
+  }).join('');
+  return html;
+                }
