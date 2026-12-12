@@ -703,138 +703,229 @@ function reportNo(){
   var y = new Date().getFullYear();
   return 'KR-' + y + '-' + String((S.reportNo||0)+1).padStart(4,'0');
 }
-function vReport(){
-  var t = eparchyTotals();
-  var html = '<div class="noprint card" style="margin-bottom:12px">' +
-    '<div class="muted">تقرير رسمي بترويسة المطرانية واسمك ورقمه وتاريخه. للطباعة: زرار الطباعة ← «حفظ كـ PDF». وللإكسل: زرار Excel.</div>' +
-    '<div class="row" style="margin-top:10px"><button class="btn primary sm" data-act="print">'+ico('print',18)+' طباعة / PDF</button>' +
-    '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button>' +
-    '<button class="btn sm" data-act="copy-table">نسخ الجدول</button></div>' +
-    '<div class="muted" style="margin-top:8px">«نسخ الجدول» بياخد الشجرة والأرقام كلها، وتلزقها في شيت فاضي على طول.</div></div>';
+/* ---------- نطاق التقرير ---------- */
+function reportScope(){
+  var t = S.reportScopeType || 'eparchy';
+  if(t === 'eparchy') return null;
+  return byId(S.reportScopeId) || null;
+}
+function scopeLabel(scope){
+  if(!scope) return (S.eparchy || 'المطرانية');
+  var p = scope.parentId ? byId(scope.parentId) : null;
+  var tn = ({region:'منطقة', center:'مركز', village:'قرية'})[scope.type] || '';
+  var out = tn + ' ' + scope.name;
+  if(p) out += ' — ' + ({region:'', center:'منطقة ', village:'مركز '})[scope.type] + p.name;
+  return out;
+}
+function reportUnits(scope){
+  var out = [];
+  function addUnit(n, regionName, centerName){
+    out.push({ n:n, region:regionName||'', center:centerName||'' });
+  }
+  function addCenter(c, regionName){
+    addUnit(c, regionName, c.name);
+    kids(c.id).forEach(function(v){ if(v.type === 'village') addUnit(v, regionName, c.name); });
+  }
+  if(!scope){
+    S.nodes.filter(function(x){ return x.type === 'region'; }).forEach(function(r){
+      kids(r.id).forEach(function(c){ addCenter(c, r.name); });
+    });
+  } else if(scope.type === 'region'){
+    kids(scope.id).forEach(function(c){ addCenter(c, scope.name); });
+  } else if(scope.type === 'center'){
+    addCenter(scope, (byId(scope.parentId)||{}).name || '');
+  } else {
+    var c2 = scope.parentId ? byId(scope.parentId) : null;
+    addUnit(scope, c2 ? ((byId(c2.parentId)||{}).name || '') : '', c2 ? c2.name : '');
+  }
+  return out;
+}
+function unitPlace(u){
+  var s = [];
+  if(u.region) s.push(u.region);
+  if(u.center) s.push(u.center);
+  if(u.n.type === 'village') s.push(u.n.name);
+  return s.join(' / ');
+}
+function unitSums(n){
+  var s = { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0, servants:0, served:0 };
+  ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){ s[k] = Number((n.stats||{})[k])||0; });
+  (n.svcList||[]).forEach(function(x){ s.servants += Number(x.servants)||0; s.served += Number(x.served)||0; });
+  return s;
+}
+function unitsSums(units){
+  var t = { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0, servants:0, served:0 };
+  units.forEach(function(u){
+    var s = unitSums(u.n);
+    Object.keys(t).forEach(function(k){ t[k] += s[k]; });
+  });
+  return t;
+}
+function coordTxt(n){
+  if(!n || n.lat == null || n.lng == null) return '';
+  var la = Number(n.lat), ln = Number(n.lng);
+  if(!isFinite(la) || !isFinite(ln) || (la === 0 && ln === 0)) return '';
+  return la.toFixed(5) + ', ' + ln.toFixed(5);
+}
+var REP_COLS = '<th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة</th><th>خدام</th><th>مخدومين</th>';
+function numCells(s){
+  return '<td>'+fmt(s.families)+'</td><td>'+fmt(s.individuals)+'</td><td>'+fmt(s.men)+'</td><td>'+fmt(s.women)+'</td>' +
+         '<td>'+fmt(s.children)+'</td><td>'+fmt(s.youth)+'</td><td>'+fmt(s.deacons)+'</td><td>'+fmt(s.servants)+'</td><td>'+fmt(s.served)+'</td>';
+}
+function unitBlock(u){
+  var n = u.n, h = '';
+  var co = coordTxt(n);
+  var s = unitSums(n);
+  h += '<div class="rep-unit">';
+  h += '<div class="rep-unit-h">'+esc(n.church || n.name || '')+'</div>';
+  h += '<div class="rep-id">' +
+      '<div><b>الكنيسة:</b> '+esc(n.church || '—')+'</div>' +
+      '<div><b>الراعي:</b> '+esc(n.priest || '—')+'</div>' +
+      '<div><b>المنطقة / المركز / القرية:</b> '+esc(unitPlace(u) || '—')+'</div>' +
+      '<div><b>التليفون:</b> <span dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
+      '<div><b>الإيميل:</b> <span dir="ltr">'+esc(n.email || '—')+'</span></div>' +
+      '<div><b>العنوان:</b> '+esc(n.address || '—')+'</div>' +
+      (co ? '<div><b>الإحداثيات:</b> <span dir="ltr">'+esc(co)+'</span></div>' : '') +
+    '</div>';
+  if(n.logoImg || n.sealImg){
+    h += '<div class="church-imgs rep-imgs">' +
+      (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
+      (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم الكنيسة">' : '') + '</div>';
+  }
+  h += '<div class="tscroll"><table><tr><th>الأعداد</th>'+REP_COLS+'</tr><tr class="reg"><td class="name">إجمالي '+esc(n.name||'')+'</td>'+numCells(s)+'</tr></table></div>';
 
+  var sv = (n.svcList||[]).filter(function(x){ return x && x.name; });
+  if(sv.length){
+    h += '<div class="svchead">الخدمات والمسؤولون</div>' +
+      '<div class="tscroll"><table><tr><th>الخدمة</th><th>المسؤول</th><th>عدد الخدام</th><th>عدد المخدومين</th></tr>' +
+      sv.map(function(x){ return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.servants)+'</td><td>'+fmt(x.served)+'</td></tr>'; }).join('') +
+      '</table></div>';
+  }
+  var sc = (n.sched||[]).slice().sort(function(a,b){ return DAYS.indexOf(DAYS[Number(a.day)||0]) - DAYS.indexOf(DAYS[Number(b.day)||0]); });
+  if(sc.length){
+    h += '<div class="svchead">المواعيد</div>' +
+      '<div class="tscroll"><table><tr><th>اليوم</th><th>الخدمة</th><th>المعاد</th></tr>' +
+      sc.map(function(x){ return '<tr><td class="name">'+esc(DAYS[Number(x.day)||0]||'')+'</td><td>'+esc(x.name||'')+'</td><td>'+timeAr(x.time)+'</td></tr>'; }).join('') +
+      '</table></div>';
+  }
+  if(hasFin(n.fin)){
+    var f = n.fin;
+    h += '<div class="svchead">الحسابات (بالجنيه المصري)</div>' +
+      '<div class="tscroll"><table><tr><th>إجمالي الدخل</th><th>إجمالي المصاريف</th><th>الفارق</th><th>الرصيد</th><th>الميزانية</th><th>المستحقات</th><th>السنة</th></tr>' +
+      '<tr><td>'+fmt(finIncome(f))+'</td><td>'+fmt(finExpense(f))+'</td><td>'+fmt(finDiff(f))+'</td><td>'+fmt(f.balance)+'</td><td>'+fmt(f.budget)+'</td><td>'+fmt(finDues(f))+'</td><td>'+esc(f.year||'—')+'</td></tr></table></div>';
+  }
+  var nd = (n.needsList||[]).filter(function(x){ return x && (x.text||'').trim(); });
+  if(nd.length){
+    var NT = { restore:'ترميم', build:'بناء', equip:'تجهيز', other:'أخرى' }, NS = { open:'مفتوح', done:'تم' };
+    h += '<div class="svchead">المشاريع والاحتياجات</div>' +
+      '<div class="tscroll"><table><tr><th>الاحتياج</th><th>النوع</th><th>الحالة</th></tr>' +
+      nd.map(function(x){ return '<tr><td class="name">'+esc(x.text)+'</td><td>'+esc(NT[x.type]||x.type||'—')+'</td><td>'+esc(NS[x.status]||x.status||'—')+'</td></tr>'; }).join('') +
+      '</table></div>';
+  }
+  var cm = (n.committee||[]).filter(function(x){ return x && x.trim(); });
+  if(cm.length){
+    h += '<div class="svchead">اللجان</div>' +
+      '<div class="tscroll"><table><tr><th>عضو اللجنة</th></tr>' +
+      cm.map(function(x){ return '<tr><td class="name">'+esc(x)+'</td></tr>'; }).join('') + '</table></div>';
+  }
+  if((n.note||'').trim()){
+    h += '<div class="rep-note"><b>ملاحظات:</b> '+esc(n.note)+'</div>';
+  }
+  h += '</div>';
+  return h;
+}
+function vReport(){
+  var scope = reportScope();
+  var units = reportUnits(scope);
+  var mode = (S.reportMode === 'numbers') ? 'numbers' : 'full';
   var tpl = Number(S.reportTemplate) || 1;
-  html += '<div class="noprint card" style="margin-bottom:12px"><div class="muted" style="margin-bottom:8px">شكل التقرير:</div><div class="row">' +
-    [1,2,3].map(function(i){
-      return '<button class="btn sm'+(tpl===i?' primary':'')+'" data-act="set-tpl" data-n="'+i+'">'+
-        ({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[i])+'</button>';
-    }).join('') + '</div></div>';
+  var sums = unitsSums(units);
+  var lbl = scopeLabel(scope);
+  var scopeType = S.reportScopeType || 'eparchy';
+
+  var html = '<div class="noprint card" style="margin-bottom:12px">' +
+    '<div class="muted" style="margin-bottom:6px"><b>١) نطاق التقرير</b></div>' +
+    '<div class="row">' +
+      [['eparchy','المطرانية بالكامل'],['region','منطقة'],['center','مركز'],['village','قرية']].map(function(o){
+        return '<button class="btn sm'+(scopeType===o[0]?' primary':'')+'" data-act="set-scope-type" data-n="'+o[0]+'">'+o[1]+'</button>';
+      }).join('') +
+    '</div>';
+  if(scopeType !== 'eparchy'){
+    var opts = S.nodes.filter(function(n){ return n.type === scopeType; });
+    if(opts.length){
+      html += '<div class="row" style="margin-top:8px"><select id="repScopeSel" class="rep-scope-sel">' +
+        opts.map(function(n){
+          var p = n.parentId ? byId(n.parentId) : null;
+          return '<option value="'+n.id+'"'+((S.reportScopeId===n.id)?' selected':'')+'>'+esc(n.name)+(p?' — '+esc(p.name):'')+'</option>';
+        }).join('') + '</select></div>';
+    } else {
+      html += '<div class="muted" style="margin-top:8px">مفيش '+({region:'مناطق',center:'مراكز',village:'قرى'}[scopeType]||'')+' مسجلة لسه.</div>';
+    }
+  }
+  html += '<div class="muted" style="margin:12px 0 6px"><b>٢) نوع التقرير</b></div>' +
+    '<div class="row">' +
+      [['numbers','تقرير عددي'],['full','تقرير مفصل']].map(function(o){
+        return '<button class="btn sm'+(mode===o[0]?' primary':'')+'" data-act="set-report-mode" data-n="'+o[0]+'">'+o[1]+'</button>';
+      }).join('') +
+    '</div>' +
+    '<div class="muted" style="margin:12px 0 6px"><b>٣) شكل التقرير</b></div>' +
+    '<div class="row">' +
+      [1,2,3].map(function(i){
+        return '<button class="btn sm'+(tpl===i?' primary':'')+'" data-act="set-tpl" data-n="'+i+'">'+
+          ({1:'رسمي كلاسيكي',2:'حديث',3:'مختصر'}[i])+'</button>';
+      }).join('') +
+    '</div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn primary sm" data-act="print">'+ico('print',18)+' طباعة / PDF</button>' +
+      '<button class="btn sm" data-act="excel">'+ico('xls',18)+' Excel</button>' +
+      '<button class="btn sm" data-act="copy-table">نسخ الجدول</button></div>' +
+    '<div class="muted" style="margin-top:8px">العددي = جدول أرقام مختصر. المفصل = كل حاجة: الأعداد والخدمات والمواعيد والحسابات والاحتياجات واللجان وبيانات الكنيسة والراعي والملاحظات.</div></div>';
 
   html += '<div class="printsheet tpl'+tpl+'">';
-  var logo = (S.admin && S.admin.reportLogo) ? '<img class="rep-logo" src="'+S.admin.reportLogo+'" alt="لوجو">' : '';
+  var scLogo = (scope && scope.logoImg) ? scope.logoImg : ((S.admin && S.admin.reportLogo) ? S.admin.reportLogo : '');
+  var scSeal = (scope && scope.sealImg) ? scope.sealImg : '';
   var extra = (S.reportHeader||'').trim();
   html += '<div class="letterhead">' +
-      logo +
+      (scLogo ? '<img class="rep-logo" src="'+scLogo+'" alt="لوجو">' : '') +
       '<div class="lh-l"><div class="lh-name">'+esc(S.eparchy)+'</div>' +
-        (extra ? '<div class="lh-sub">'+esc(extra)+'</div>' : '<div class="lh-sub">إعداد الرعايا</div>') + '</div>' +
-      '<div class="lh-r"><div>رقم التقرير: <b id="repNo" dir="ltr" style="white-space:nowrap">'+reportNo()+'</b></div><div>التاريخ: '+arDate(Date.now())+'</div></div>' +
+        '<div class="lh-sub">'+esc(extra || ('إعداد الرعايا — ' + lbl))+'</div></div>' +
+      '<div class="lh-r"><div>رقم التقرير: <b id="repNo" dir="ltr" style="white-space:nowrap">'+reportNo()+'</b></div><div>التاريخ: '+arDate(Date.now())+'</div>' +
+        (scSeal ? '<img class="rep-seal" src="'+scSeal+'" alt="ختم">' : '') + '</div>' +
     '</div>';
   html += adminBlock();
-  html += '<h2>تقرير إعداد الرعايا</h2>' +
-    '<div class="repnote">أرقام الرعيّة أولًا. الشمامسة وخدمات الرعية أعداد <b>داخل</b> الرعيّة، مش زيادة على الأفراد — متتجمّعش معاهم.</div>';
+  html += '<h2>تقرير إعداد الرعايا — '+esc(lbl)+'</h2>' +
+    '<div class="repnote">'+(mode === 'numbers' ? 'تقرير عددي مختصر لنطاق: ' : 'تقرير مفصل لنطاق: ')+'<b>'+esc(lbl)+'</b> — الشمامسة وخدام ومخدومين الخدمات أعداد <b>داخل</b> الرعيّة، مش زيادة على الأفراد.</div>';
 
-  html += '<div class="tscroll"><table><tr><th>الإجمالي</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th></tr>' +
-    '<tr class="reg"><td class="name">المطرانية كلها</td><td>'+fmt(t.families)+'</td><td>'+fmt(t.individuals)+'</td><td>'+fmt(t.men)+'</td><td>'+fmt(t.women)+'</td><td>'+fmt(t.children)+'</td><td>'+fmt(t.youth)+'</td><td>'+fmt(t.deacons)+'</td></tr></table></div>';
-
-  var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
-  if(!regions.length) html += '<div class="empty">مفيش بيانات.</div>';
-  regions.forEach(function(r){
-    var rt = totals(r.id);
-    html += '<div class="tscroll"><table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>العنوان</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th><th>الاعتماد</th></tr>' +
-      '<tr class="reg"><td class="name">إجمالي المنطقة</td><td></td><td></td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
-    kids(r.id).forEach(function(c){
-      var cs = c.stats;
-      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+esc(c.church||'—')+'</td><td>'+esc(c.address||'—')+'</td><td>'+fmt(cs.families)+'</td><td>'+fmt(cs.individuals)+'</td><td>'+fmt(cs.men)+'</td><td>'+fmt(cs.women)+'</td><td>'+fmt(cs.children)+'</td><td>'+fmt(cs.youth)+'</td><td>'+fmt(cs.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
-      kids(c.id).forEach(function(v){
-        var vs = v.stats;
-        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+esc(v.address||'—')+'</td><td>'+fmt(vs.families)+'</td><td>'+fmt(vs.individuals)+'</td><td>'+fmt(vs.men)+'</td><td>'+fmt(vs.women)+'</td><td>'+fmt(vs.children)+'</td><td>'+fmt(vs.youth)+'</td><td>'+fmt(vs.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
-      });
+  if(!units.length){
+    html += '<div class="empty">مفيش بيانات مسجلة في النطاق ده لسه.</div>';
+  } else if(mode === 'numbers'){
+    html += '<div class="tscroll"><table><tr><th>'+esc(lbl)+'</th>'+REP_COLS+'</tr>';
+    var lastRegion = null, acc = null;
+    units.forEach(function(u){
+      if(scope && (scope.type === 'region' || scope.type === 'center' || scope.type === 'village')){
+        html += '<tr><td class="name">'+esc(unitPlace(u) || u.n.name)+'</td>'+numCells(unitSums(u.n))+'</tr>';
+      } else {
+        if(u.region !== lastRegion){
+          if(lastRegion !== null && acc) html += '<tr class="reg"><td class="name">إجمالي منطقة '+esc(lastRegion)+'</td>'+numCells(acc)+'</tr>';
+          lastRegion = u.region;
+          acc = { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0, servants:0, served:0 };
+        }
+        var us = unitSums(u.n);
+        Object.keys(acc).forEach(function(k){ acc[k] += us[k]; });
+        html += '<tr><td class="name">'+esc(unitPlace(u) || u.n.name)+'</td>'+numCells(us)+'</tr>';
+      }
     });
-    html += '</table></div>';
-    var svcRows = [];
-    kids(r.id).forEach(function(c){
-      (c.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name, x.name, x.leader||'', x.servants||0, x.served||0]); });
-      kids(c.id).forEach(function(v){
-        (v.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name+' › '+v.name, x.name, x.leader||'', x.servants||0, x.served||0]); });
-      });
+    if(!scope && acc) html += '<tr class="reg"><td class="name">إجمالي منطقة '+esc(lastRegion)+'</td>'+numCells(acc)+'</tr>';
+    html += '<tr class="reg"><td class="name">الإجمالي</td>'+numCells(sums)+'</tr></table></div>';
+  } else {
+    var lastR = null;
+    units.forEach(function(u){
+      if(!scope && u.region !== lastR){ lastR = u.region; html += '<h3 class="rep-region">منطقة '+esc(u.region)+'</h3>'; }
+      html += unitBlock(u);
     });
-    var cmRows = [];
-    kids(r.id).forEach(function(c){
-      var names = (c.committee||[]).filter(function(x){ return x && x.trim(); });
-      if(names.length) cmRows.push([c.name, names.join(' — ')]);
-      kids(c.id).forEach(function(v){
-        var vn = (v.committee||[]).filter(function(x){ return x && x.trim(); });
-        if(vn.length) cmRows.push([c.name+' › '+v.name, vn.join(' — ')]);
-      });
-    });
-    if(cmRows.length){
-      html += '<div class="svchead">لجان الكنائس في '+esc(r.name)+'</div>';
-      html += '<div class="tscroll"><table><tr><th>المكان</th><th>أعضاء اللجنة</th></tr>' +
-        cmRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join('') +
-        '</table></div>';
-    }
-    var detRows = [];
-    kids(r.id).forEach(function(c){
-      if(c.priest || c.phone || c.email || c.address) detRows.push([c.name, c.priest||'—', c.phone||'—', c.email||'—', c.address||'—']);
-      kids(c.id).forEach(function(v3){
-        if(v3.priest || v3.phone || v3.email || v3.address) detRows.push([c.name+' › '+v3.name, v3.priest||'—', v3.phone||'—', v3.email||'—', v3.address||'—']);
-      });
-    });
-    if(detRows.length){
-      html += '<div class="svchead">بيانات كنائس '+esc(r.name)+'</div>';
-      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>الراعي</th><th>التليفون</th><th>الإيميل</th><th>العنوان</th></tr>' +
-        detRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td dir="ltr">'+esc(x[2])+'</td><td dir="ltr">'+esc(x[3])+'</td><td>'+esc(x[4])+'</td></tr>'; }).join('') +
-        '</table></div>';
-    }
-    var needRowsRep = [];
-    kids(r.id).forEach(function(c){
-      (c.needsList||[]).forEach(function(x){ needRowsRep.push([c.name, x.text, x.type, x.status]); });
-      kids(c.id).forEach(function(v4){
-        (v4.needsList||[]).forEach(function(x){ needRowsRep.push([c.name+' › '+v4.name, x.text, x.type, x.status]); });
-      });
-    });
-    if(needRowsRep.length){
-      var NEEDT = { restore:'ترميم', build:'بناء', equip:'تجهيز', other:'أخرى' };
-      var NEEDS = { open:'مفتوح', done:'تم' };
-      html += '<div class="svchead">احتياجات الكنائس في '+esc(r.name)+'</div>';
-      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>الاحتياج</th><th>النوع</th><th>الحالة</th></tr>' +
-        needRowsRep.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(NEEDT[x[2]]||x[2]||'—')+'</td><td>'+esc(NEEDS[x[3]]||x[3]||'—')+'</td></tr>'; }).join('') +
-        '</table></div>';
-    }
-    var finRows = [];
-    kids(r.id).forEach(function(c){
-      if(hasFin(c.fin)) finRows.push([c.name, c.fin]);
-      kids(c.id).forEach(function(v){ if(hasFin(v.fin)) finRows.push([c.name+' › '+v.name, v.fin]); });
-    });
-    if(finRows.length){
-      html += '<div class="svchead">حسابات الكنائس في '+esc(r.name)+' (بالجنيه المصري)</div>';
-      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>إجمالي الدخل</th><th>إجمالي المصاريف</th><th>الفارق</th><th>الرصيد</th><th>الميزانية</th><th>المستحقات</th><th>السنة</th></tr>' +
-        finRows.map(function(x){
-          var f = x[1];
-          return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(finIncome(f))+'</td><td>'+fmt(finExpense(f))+'</td><td>'+fmt(finDiff(f))+'</td><td>'+fmt(f.balance)+'</td><td>'+fmt(f.budget)+'</td><td>'+fmt(finDues(f))+'</td><td>'+esc(f.year||'—')+'</td></tr>';
-        }).join('') + '</table></div>';
-    }
-    var schRows = [];
-    kids(r.id).forEach(function(c){
-      (c.sched||[]).forEach(function(x){ schRows.push([c.name, DAYS[Number(x.day)||0]||'', x.name||'', x.time||'']); });
-      kids(c.id).forEach(function(v2){
-        (v2.sched||[]).forEach(function(x){ schRows.push([c.name+' › '+v2.name, DAYS[Number(x.day)||0]||'', x.name||'', x.time||'']); });
-      });
-    });
-    if(schRows.length){
-      schRows.sort(function(a,b){ return DAYS.indexOf(a[1]) - DAYS.indexOf(b[1]); });
-      html += '<div class="svchead">مواعيد الرعي في '+esc(r.name)+'</div>';
-      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>اليوم</th><th>الخدمة</th><th>المعاد</th></tr>' +
-        schRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+timeAr(x[3])+'</td></tr>'; }).join('') +
-        '</table></div>';
-    }
-    if(svcRows.length){
-      html += '<div class="svchead">خدمات الرعية في '+esc(r.name)+' (أعداد داخل الرعيّة)</div>';
-      html += '<div class="tscroll"><table><tr><th>المكان</th><th>الخدمة</th><th>المسؤول</th><th>عدد الخدام</th><th>عدد المخدومين</th></tr>' +
-        svcRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+fmt(x[3])+'</td><td>'+fmt(x[4])+'</td></tr>'; }).join('') +
-        '</table></div>';
-    }
-  });
-  html += '<div class="repfoot">* الشمامسة وأعداد المخدومين والشباب في الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
+    html += '<div class="svchead">إجمالي '+esc(lbl)+'</div>' +
+      '<div class="tscroll"><table><tr><th>الإجمالي</th>'+REP_COLS+'</tr><tr class="reg"><td class="name">'+esc(lbl)+'</td>'+numCells(sums)+'</tr></table></div>';
+  }
+  html += '<div class="repfoot">* الشمامسة وخدام ومخدومين الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
   html += '<div class="signrow"><div class="sign">توقيع المسؤول</div><div class="sign">ختم المطرانية</div></div>';
   html += '<div class="footer-credit">Fr.charbel</div></div>';
   return html;
