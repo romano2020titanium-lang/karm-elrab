@@ -160,8 +160,8 @@ function svcRowEdit(x){
       '<label class="svf"><span>المسؤول</span><input type="text" class="sv-leader" value="'+esc(x.leader||'')+'"></label>' +
     '</div>' +
     '<div class="ne-row">' +
-      '<label class="svf"><span>عدد الخدام</span><input type="number" min="0" inputmode="numeric" class="sv-servants" value="'+(Number(x.servants)||'')+'" placeholder="0"></label>' +
-      '<label class="svf"><span>عدد المخدومين</span><input type="number" min="0" inputmode="numeric" class="sv-served" value="'+(Number(x.served)||'')+'" placeholder="0"></label>' +
+      '<label class="svf"><span>عدد الخدام</span><input type="number" min="0" inputmode="numeric" class="sv-servants" value="'+(Number(x.servants)||'')+'"></label>' +
+      '<label class="svf"><span>عدد المخدومين</span><input type="number" min="0" inputmode="numeric" class="sv-served" value="'+(Number(x.served)||'')+'"></label>' +
       (fixed ? '' : '<button type="button" class="mini danger svdel" data-act="sv-del">حذف</button>') +
     '</div>' +
     '<input type="hidden" class="sv-youth" value="'+(Number(x.youth)||0)+'">' +
@@ -246,12 +246,12 @@ function nodeForm(n, type, parentId, kind){
       '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
       '<div class="grid3" style="border:2px solid #2e7d5b;border-radius:12px;padding:8px">' +
       STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||'')+'" placeholder="0"></label>';
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||'')+'"></label>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin-top:14px;font-weight:700">أرقام السنة اللي فاتت — للمقارنة بس، مش بتظهر في التقارير</div>' +
       '<div class="grid3" style="border:1px dashed #9bb0c2;border-radius:12px;padding:8px;opacity:.9">' +
       STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||'')+'" placeholder="0"></label>';
+        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||'')+'"></label>';
       }).join('') + '</div>' +
       '<div class="hint">الخدمات</div>' +
       SVC_SHOW.map(function(k){
@@ -650,7 +650,7 @@ function busyHide(){
   if(d && d.parentNode) d.parentNode.removeChild(d);
   if(_busyT){ clearTimeout(_busyT); _busyT = null; }
 }
-try{ window.addEventListener('afterprint', busyHide); }catch(e){}
+try{ window.addEventListener('afterprint', function(){ busyHide(); document.body.classList.remove('fill-print-mode'); }); }catch(e){}
 /* الطباعة: في المتصفح window.print، وفي الـAPK بنستخدم الطباعة الأصلية */
 function karmPrint(){
   try{
@@ -1392,6 +1392,19 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'fill-link'){ fillCreateLink(el.getAttribute('data-id'), Number(el.getAttribute('data-days'))||FILL_DAYS_DEFAULT); return; }
   if(act === 'fill-links-all'){ fillAllLinks(); return; }
+  if(act === 'fill-pdf'){
+    var pdf = fillReadPayload(el.getAttribute('data-tk') || '');
+    if(!pdf || fillExpired(pdf)) return;
+    var draft = fillCollectForm();
+    if(!draft.who){ fillSetMsg('اكتب اسم الكاهن قبل حفظ PDF.', 'err'); document.getElementById('fWho').focus(); return; }
+    var old = document.getElementById('fillPrint');
+    if(old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', fillPrintHtml(pdf, draft));
+    document.body.classList.add('fill-print-mode');
+    busyShow('جاري تحضير التقرير…');
+    setTimeout(karmPrint, 80);
+    return;
+  }
   if(act === 'fill-save'){
     var tkv0 = el.getAttribute('data-tk') || '';
     var pay0 = fillReadPayload(tkv0);
@@ -1434,8 +1447,8 @@ document.addEventListener('click', async function(ev){
       d.className = 'frow';
       d.innerHTML = '<input class="f-nm" placeholder="اسم الخدمة"><div class="ne-row">' +
         '<label class="svf"><span>المسؤول</span><input class="f-ld"></label>' +
-        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" placeholder="0"></label>' +
-        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" placeholder="0"></label></div>' +
+        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0"></label>' +
+        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0"></label></div>' +
         '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button>';
       box.appendChild(d);
     }
@@ -1469,10 +1482,8 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'fill-ne-del'){ var r4 = el.closest ? el.closest('.frow') : null; if(r4 && r4.parentNode) r4.parentNode.removeChild(r4); return; }
   if(act === 'inbox-read'){ inboxReadCode(); return; }
-  if(act === 'inbox-fetch'){ inboxFetch(); return; }
   if(act === 'inbox-apply'){ inboxApply(Number(el.getAttribute('data-row'))); return; }
   if(act === 'inbox-reject'){ inboxReject(Number(el.getAttribute('data-row'))); return; }
-  if(act === 'links-refresh'){ linksRefresh(); return; }
   if(act === 'link-copy'){ var ln = el.getAttribute('data-link') || ''; if(ln) copyText(ln); return; }
   if(act === 'link-new'){ fillCreateLink(el.getAttribute('data-id'), FILL_DAYS_DEFAULT); return; }
   if(act === 'undo'){ undoLast(); return; }
@@ -1485,6 +1496,7 @@ document.addEventListener('click', async function(ev){
     return;
   }
   if(act === 'print' || act === 'share-report'){
+    document.body.classList.remove('fill-print-mode');
     S.reportNo = (S.reportNo||0) + 1;
     var el2 = document.getElementById('repNo'); if(el2) el2.textContent = reportNo();
     logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
@@ -2289,7 +2301,6 @@ window.confirm = function(){ return false; };   /* أي نداء قديم لـco
 
 /* ---------- لينكات تعبئة الرعايا ---------- */
 /* ===== تدفق اللينكات بدون أكواد — Apps Script Web App ===== */
-var FILL_API = 'https://script.google.com/macros/s/AKfycbwHWxDkyYzMyo4DBvjE2UiiH2es9jkuw9Jmy0P9YCA6ixK6h-EQwZQbrvxtD2HR4sKa/exec';
 var FILL_DAYS_DEFAULT = 10;
 var FILL_GRACE_HOURS = 12;
 function enc64(s){
@@ -2303,11 +2314,6 @@ function dec64(s){
   var raw = atob(s), u = new Uint8Array(raw.length);
   for(var i=0;i<raw.length;i++) u[i] = raw.charCodeAt(i);
   return new TextDecoder().decode(u);
-}
-function fillApi(params){
-  if(typeof fetch !== 'function') return Promise.reject(new Error('no-fetch'));
-  return fetch(FILL_API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(params) })
-    .then(function(r){ return r.json(); });
 }
 function fillNames(n){
   var c = n && n.parentId ? byId(n.parentId) : null;
@@ -2476,27 +2482,11 @@ function fillMakeCode(vid, nm, data){
 }
 function fillSubmit(vid, payload){
   var data = fillCollectForm();
-  var saved = fillSaveDraft(vid, data);
+  fillSaveDraft(vid, data);
   if(!data.who){ fillSetMsg('اكتب اسمك في أول خانة قبل الإرسال.', 'err'); return; }
   var code = fillMakeCode(vid, payload.name || '', data);
-  if(S.autoLink){
-    fillSetMsg('بنبعت لأبونا…');
-    fillApi({ a:'submit', d: enc64(JSON.stringify(payload)), n: data, who: data.who })
-      .then(function(r){
-        if(r && r.ok){ fillDraftClear(vid); markReplied(vid); fillSetMsg('وصلت لأبونا على طول. هيراجعها ويعتمدها.'); hideBtns(); }
-        else if(r && r.err === 'expired'){ fillSetMsg('اللينك ده خلص. اطلب من أبونا لينك جديد.', 'err'); }
-        else { fillShowCode(code); }
-      })
-      .catch(function(){ fillShowCode(code); });
-    return;
-  }
   fillShowCode(code);
 }
-function markReplied(vid){
-  (S.links||[]).forEach(function(l){ if(l.id === vid) l.replied = Date.now(); });
-  saveData();
-}
-function hideBtns(){ var b = document.getElementById('fillBtns'); if(b) b.style.display = 'none'; }
 function fillShowCode(code){
   var el = document.getElementById('fillResult');
   if(!el) return;
@@ -2510,7 +2500,6 @@ function fillShowCode(code){
     '</div>';
   var b = document.getElementById('fillBtns');
   if(b) b.style.display = 'none';
-  markReplied();
 }
 function inboxReadCode(){
   var ta = document.getElementById('inboxCode');
@@ -2528,21 +2517,6 @@ function inboxReadCode(){
   if(ta) ta.value = '';
   render();
   alert('اتقرأ رد «' + (obj.nm || '') + '». راجعه تحت واضغط اعتماد.');
-}
-function inboxFetch(){
-  var el = document.getElementById('inboxState');
-  if(el) el.textContent = 'بنحدّث…';
-  fillApi({ a:'pending' })
-    .then(function(r){
-      if(!r || !r.ok) throw new Error('bad');
-      S.inbox = (r.items||[]).map(function(x){ return { row:x.row, vid:x.vid, nm:x.name, center:x.center, region:x.region, who:x.who, at:x.ts, nums:x.nums }; });
-      S.inboxAt = Date.now();
-      saveData();
-      render();
-    })
-    .catch(function(){
-      if(el) el.textContent = 'مفيش نت أو السيرفر مش متاح. اللي تحته آخر حاجة معروفة.';
-    });
 }
 function inboxApply(row){
   var item = (S.inbox||[]).filter(function(x){ return Number(x.row) === Number(row); })[0];
@@ -2582,7 +2556,6 @@ function inboxApply(row){
   logAdd(n.id, 'اعتماد رد', 'اعتمد رد ' + (item.who||'الكاهن') + ' على ' + (item.nm||n.name));
   saveData();
   render();
-  if(S.autoLink) fillApi({ a:'decide', row: row, st:'معتمد' }).catch(function(){});
 }
 function inboxReject(row){
   var item = (S.inbox||[]).filter(function(x){ return Number(x.row) === Number(row); })[0];
@@ -2590,21 +2563,4 @@ function inboxReject(row){
   if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
   saveData();
   render();
-  if(S.autoLink) fillApi({ a:'decide', row: row, st:'مرفوض' }).catch(function(){});
-}
-function linksRefresh(){
-  var ids = (S.links||[]).map(function(l){ return l.id; });
-  if(!ids.length) return;
-  var el = document.getElementById('linksState');
-  if(el) el.textContent = 'بنحدّث…';
-  fillApi({ a:'status', ids: ids })
-    .then(function(r){
-      if(!r || !r.ok) throw new Error('bad');
-      var m = r.map || {};
-      (S.links||[]).forEach(function(l){ if(m[l.id]) l.st = m[l.id].status || ''; });
-      S.linksAt = Date.now();
-      saveData();
-      render();
-    })
-    .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-                                                                                                                                }
+    }
