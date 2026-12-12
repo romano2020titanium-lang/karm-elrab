@@ -166,7 +166,6 @@ function vHome(){
   html += '<section class="hero">' +
     (S.admin && S.admin.logo ? '<img class="ep-logo" src="'+S.admin.logo+'" alt="لوجو المطرانية">' : '') +
     '<h1 class="greet">'+esc(greetingText())+'</h1>' +
-    '<div class="sub">'+esc(S.eparchy)+'</div>' +
     pills(t) +
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
