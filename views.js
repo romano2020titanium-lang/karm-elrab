@@ -318,10 +318,10 @@ function vNode(id){
         '<div class="ch-sec">الخدمات والمسؤولون</div>' +
         '<div class="muted" style="margin-bottom:8px">عدد المخدومين وعدد الشباب <b>جوّه</b> الرعيّة — مش زيادة على الأفراد.</div>' +
         (sv.length
-          ? '<table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+          ? '<div class="tscroll"><table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
             sv.map(function(x){
               return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.served)+'</td><td>'+fmt(x.youth)+'</td></tr>';
-            }).join('') + '</table>'
+            }).join('') + '</table></div>'
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
 
 
@@ -701,14 +701,14 @@ function vReport(){
   html += '<h2>تقرير إعداد الرعايا</h2>' +
     '<div class="repnote">أرقام الرعيّة أولًا. الشمامسة وخدمات الرعية أعداد <b>داخل</b> الرعيّة، مش زيادة على الأفراد — متتجمّعش معاهم.</div>';
 
-  html += '<table><tr><th>الإجمالي</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th></tr>' +
-    '<tr class="reg"><td class="name">المطرانية كلها</td><td>'+fmt(t.families)+'</td><td>'+fmt(t.individuals)+'</td><td>'+fmt(t.men)+'</td><td>'+fmt(t.women)+'</td><td>'+fmt(t.children)+'</td><td>'+fmt(t.youth)+'</td><td>'+fmt(t.deacons)+'</td></tr></table>';
+  html += '<div class="tscroll"><table><tr><th>الإجمالي</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th></tr>' +
+    '<tr class="reg"><td class="name">المطرانية كلها</td><td>'+fmt(t.families)+'</td><td>'+fmt(t.individuals)+'</td><td>'+fmt(t.men)+'</td><td>'+fmt(t.women)+'</td><td>'+fmt(t.children)+'</td><td>'+fmt(t.youth)+'</td><td>'+fmt(t.deacons)+'</td></tr></table></div>';
 
   var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
   if(!regions.length) html += '<div class="empty">مفيش بيانات.</div>';
   regions.forEach(function(r){
     var rt = totals(r.id);
-    html += '<table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>العنوان</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th><th>الاعتماد</th></tr>' +
+    html += '<div class="tscroll"><table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>العنوان</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th><th>الاعتماد</th></tr>' +
       '<tr class="reg"><td class="name">إجمالي المنطقة</td><td></td><td></td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
     kids(r.id).forEach(function(c){
       var cs = c.stats;
@@ -718,7 +718,7 @@ function vReport(){
         html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+esc(v.address||'—')+'</td><td>'+fmt(vs.families)+'</td><td>'+fmt(vs.individuals)+'</td><td>'+fmt(vs.men)+'</td><td>'+fmt(vs.women)+'</td><td>'+fmt(vs.children)+'</td><td>'+fmt(vs.youth)+'</td><td>'+fmt(vs.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
       });
     });
-    html += '</table>';
+    html += '</table></div>';
     var svcRows = [];
     kids(r.id).forEach(function(c){
       (c.svcList||[]).forEach(function(x){ if(x.name) svcRows.push([c.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
@@ -737,9 +737,9 @@ function vReport(){
     });
     if(cmRows.length){
       html += '<div class="svchead">لجان الكنائس في '+esc(r.name)+'</div>';
-      html += '<table><tr><th>المكان</th><th>أعضاء اللجنة</th></tr>' +
+      html += '<div class="tscroll"><table><tr><th>المكان</th><th>أعضاء اللجنة</th></tr>' +
         cmRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join('') +
-        '</table>';
+        '</table></div>';
     }
     var finRows = [];
     kids(r.id).forEach(function(c){
@@ -748,11 +748,11 @@ function vReport(){
     });
     if(finRows.length){
       html += '<div class="svchead">حسابات الكنائس في '+esc(r.name)+' (بالجنيه المصري)</div>';
-      html += '<table><tr><th>الكنيسة</th><th>إجمالي الدخل</th><th>إجمالي المصاريف</th><th>الفارق</th><th>الرصيد</th><th>الميزانية</th><th>المستحقات</th><th>السنة</th></tr>' +
+      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>إجمالي الدخل</th><th>إجمالي المصاريف</th><th>الفارق</th><th>الرصيد</th><th>الميزانية</th><th>المستحقات</th><th>السنة</th></tr>' +
         finRows.map(function(x){
           var f = x[1];
           return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(finIncome(f))+'</td><td>'+fmt(finExpense(f))+'</td><td>'+fmt(finDiff(f))+'</td><td>'+fmt(f.balance)+'</td><td>'+fmt(f.budget)+'</td><td>'+fmt(finDues(f))+'</td><td>'+esc(f.year||'—')+'</td></tr>';
-        }).join('') + '</table>';
+        }).join('') + '</table></div>';
     }
     var schRows = [];
     kids(r.id).forEach(function(c){
@@ -764,15 +764,15 @@ function vReport(){
     if(schRows.length){
       schRows.sort(function(a,b){ return DAYS.indexOf(a[1]) - DAYS.indexOf(b[1]); });
       html += '<div class="svchead">مواعيد الرعي في '+esc(r.name)+'</div>';
-      html += '<table><tr><th>الكنيسة</th><th>اليوم</th><th>الخدمة</th><th>المعاد</th></tr>' +
+      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>اليوم</th><th>الخدمة</th><th>المعاد</th></tr>' +
         schRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+timeAr(x[3])+'</td></tr>'; }).join('') +
-        '</table>';
+        '</table></div>';
     }
     if(svcRows.length){
       html += '<div class="svchead">خدمات الرعية في '+esc(r.name)+' (أعداد داخل الرعيّة)</div>';
-      html += '<table><tr><th>المكان</th><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+      html += '<div class="tscroll"><table><tr><th>المكان</th><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
         svcRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+fmt(x[3])+'</td><td>'+fmt(x[4])+'</td></tr>'; }).join('') +
-        '</table>';
+        '</table></div>';
     }
   });
   html += '<div class="repfoot">* الشمامسة وأعداد المخدومين والشباب في الخدمات كلها أعداد داخل الرعيّة، مش زيادة على الأفراد.</div>';
