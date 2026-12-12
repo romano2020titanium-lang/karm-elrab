@@ -248,11 +248,6 @@ function nodeForm(n, type, parentId, kind){
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||'')+'"></label>';
       }).join('') + '</div>' +
-      '<div class="hint" style="margin-top:14px;font-weight:700">أرقام السنة اللي فاتت — للمقارنة بس، مش بتظهر في التقارير</div>' +
-      '<div class="grid3" style="border:1px dashed #9bb0c2;border-radius:12px;padding:8px;opacity:.9">' +
-      STAT_KEYS.map(function(k){
-        return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||'')+'"></label>';
-      }).join('') + '</div>' +
       annualEditor(n,true) + '<div class="hint">الخدمات</div>' +
       SVC_SHOW.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
@@ -543,7 +538,7 @@ function saveNodeForm(form){
   var type = form.getAttribute('data-type');
   var fd = new FormData(form);
   var annual;
-  try{annual=readAnnualForm(form,fd);}catch(e){alert(e.message);return;}
+  try{annual=readAnnualForm(form,fd,byId(id));}catch(e){alert(e.message);return;}
   var isNew = !id;
   var undoTxt = (isNew ? 'إضافة ' : 'تعديل ') + ((TYPES[type] && TYPES[type].label) || '') + ': ' + ((fd.get('name')||'').trim() || 'بدون اسم');
   pushUndo(undoTxt);
@@ -573,7 +568,6 @@ function saveNodeForm(form){
     n.fin.year = (fd.get('fin_year')||'').trim();
     STAT_KEYS.forEach(function(k){
       n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
-      n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
     });
     SVC_KEYS.forEach(function(k){
       if(fd.has('sv_'+k[0])) n.services[k[0]] = (fd.get('sv_'+k[0])||'').trim();  // الحقول المخفية بتفضل زي ما هي
@@ -931,17 +925,17 @@ function exportData(){
   alert('النسخة نزلت على جهازك.\nاحفظها في الدرايف أو ابعتها لنفسك.');
 }
 function tableRows(){
-  var head = ['المنطقة','المركز','القرية / الحي','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','أفراد السنة اللي فاتت','آخر تحديث','الاعتماد'];
+  var head = ['المنطقة','المركز','القرية / الحي','الكنيسة','الراعي','التليفون','إيميل الراعي','لجنة الكنيسة','أسر','أفراد','رجال','نساء','أطفال','شباب','شمامسة','آخر تحديث','الاعتماد'];
   var rows = [head];
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     var rt = totals(r.id);
-    rows.push([r.name,'','','','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, rt.prevIndividuals, arDate(r.updatedAt),'']);
+    rows.push([r.name,'','','','','','','', rt.families, rt.individuals, rt.men, rt.women, rt.children, rt.youth, rt.deacons, arDate(r.updatedAt),'']);
     kids(r.id).forEach(function(c){
       var cs = c.stats;
-      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, c.email||'', (c.committee||[]).filter(function(x){return x&&x.trim();}).join(' — '), cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, c.statsPrev.individuals, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
+      rows.push([r.name, c.name, '', c.church||'', c.priest, c.phone, c.email||'', (c.committee||[]).filter(function(x){return x&&x.trim();}).join(' — '), cs.families, cs.individuals, cs.men, cs.women, cs.children, cs.youth, cs.deacons, arDate(c.updatedAt), c.approvedAt?arDate(c.approvedAt):'']);
       kids(c.id).forEach(function(v){
         var vs = v.stats;
-        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, v.email||'', (v.committee||[]).filter(function(x){return x&&x.trim();}).join(' — '), vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+        rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, v.email||'', (v.committee||[]).filter(function(x){return x&&x.trim();}).join(' — '), vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
       });
     });
   });
@@ -1075,20 +1069,8 @@ document.addEventListener('click', async function(ev){
   if(!el) return;
   var act = el.getAttribute('data-act');
   var id = el.getAttribute('data-id');
-  if(['save-eparchy','save-subtitle','save-loc','my-loc','do-quick-add','save-rename','do-move','del','fix-stats','approve','need-toggle','do-archive','inbox-apply','inbox-reject','inbox-read'].indexOf(act)>=0 && !mainSaveGate()) return;
+  if(['save-eparchy','save-subtitle','save-loc','my-loc','do-quick-add','save-rename','do-move','del','fix-stats','approve','need-toggle','inbox-apply','inbox-reject','inbox-read'].indexOf(act)>=0 && !mainSaveGate()) return;
 
-  if(act==='annual-add-year'){
-    var census=el.dataset.kind==='census', kind=census?'census':'sacraments';
-    var input=document.getElementById('annualNewYear-'+kind), box=document.getElementById('annualRows-'+kind);
-    var y=String(input&&input.value||'');
-    if(!box||!annualValidYear(y)){alert('اكتب سنة صحيحة من ٤ أرقام.');return;}
-    var existing=box.querySelector('[data-annual-year="'+y+'"]');
-    if(!existing){box.insertAdjacentHTML('beforeend',annualYearEditor(y,{},true,census?ANNUAL_CENSUS:ANNUAL_FIELDS));existing=box.lastElementChild;}
-    existing.open=true;
-    existing.querySelector('input').focus();
-    if(input) input.value='';
-    return;
-  }
   if(act === 'go'){ go(el.getAttribute('data-to')); return; }
   if(act === 'back'){ history.length > 1 ? history.back() : go('#/'); return; }
   if(act === 'close-sheet'){ closeSheet(); return; }
@@ -1357,39 +1339,6 @@ document.addEventListener('click', async function(ev){
     var cv = ci ? ci.value : '';
     if(!cv || cv.trim().length < 10){ licMsg('الصق كود التفعيل الأول.', false); return; }
     activateLicense(cv); return;
-  }
-  if(act === 'archive-year'){
-    var curY = String(new Date().getFullYear());
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أرشفة السنة</h3><button data-act="close-sheet">✕</button></div>' +
-      '<div class="muted" style="margin-bottom:8px">هيتحفظ رقم كل مكان في السنة دي زي ما هو دلوقتي، وتقدر تقارن بعدين.</div>' +
-      '<label class="f"><span>السنة</span><input type="number" id="arcYear" value="'+curY+'" min="2000" max="2100" dir="ltr"></label>' +
-      '<button class="btn primary block" data-act="do-archive">أرشف دلوقتي</button>');
-    return;
-  }
-  if(act === 'do-archive'){
-    var yEl = document.getElementById('arcYear');
-    var yr = String((yEl && yEl.value) || '').trim();
-    if(!/^\d{4}$/.test(yr)){ alert('اكتب سنة صح (٤ أرقام).'); return; }
-    S.archive = S.archive || [];
-    var existing = S.archive.filter(function(a){ return a.year === yr; })[0];
-    if(existing && !(await uiConfirm('السنة '+yr+' متأرشفة قبل كده. تحب تستبدلها بالأرقام الحالية؟'))) return;
-    var snap = { year: yr, at: Date.now(), totals: { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0 }, nodes: [] };
-    S.nodes.filter(function(n){ return n.type === 'region'; }).forEach(function(r){
-      var t = totals(r.id);
-      ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){ snap.totals[k] += Number(t[k])||0; });
-    });
-    S.nodes.forEach(function(n){
-      snap.nodes.push({ id:n.id, name:n.name, type:n.type, parentId:n.parentId, church:n.church||'',
-        stats: { families:Number(n.stats.families)||0, individuals:Number(n.stats.individuals)||0, men:Number(n.stats.men)||0,
-                 women:Number(n.stats.women)||0, children:Number(n.stats.children)||0, youth:Number(n.stats.youth)||0, deacons:Number(n.stats.deacons)||0 } });
-    });
-    if(existing){ S.archive = S.archive.filter(function(a){ return a.year !== yr; }); }
-    S.archive.push(snap);
-    S.archive.sort(function(a,b){ return a.year < b.year ? 1 : -1; });
-    logAdd('', 'أرشيف', 'أرشف سنة ' + yr + ' — ' + snap.nodes.length + ' مكان');
-    if(saveWorkspace()){ closeSheet(); render(); }
-    alert('اتأرشدت سنة ' + yr + ' (' + snap.nodes.length + ' مكان).');
-    return;
   }
   if(act === 'archive-del'){
     var dy = el.getAttribute('data-year');
@@ -1714,9 +1663,11 @@ document.getElementById('sheetWrap').addEventListener('click', function(ev){
   if(ev.target.id === 'sheetWrap') closeSheet();
 });
 window.addEventListener('hashchange', render);
+window.addEventListener('focus',function(){if(!DEMO&&route().name!=='fill'&&rolloverCensus()&&document.getElementById('sheetWrap').hidden)render();});
 
 applyTheme();
 if(route().name!=='fill'){
+  if(!DEMO) rolloverCensus();
   autoSnapshot();
   photosLoadAll().then(function(){ return photosMigrate(); }).then(function(){ try{ render(); }catch(e){} }).catch(function(){ try{ render(); }catch(e){} });
 }
@@ -2448,8 +2399,8 @@ function fillCollectForm(){
   });
   var sv = {};
   SVC_SHOW.forEach(function(k){ sv[k[0]] = String(val('sv_'+k[0])||''); });
-  var st = {}, pv = {};
-  STAT_KEYS.forEach(function(k){ st[k[0]] = num('f_'+k[0]); pv[k[0]] = num('p_'+k[0]); });
+  var st = {};
+  STAT_KEYS.forEach(function(k){ st[k[0]] = num('f_'+k[0]); });
   var fin = { income:{}, expenses:{}, dues:{}, balance:num('fin_balance'), budget:num('fin_budget'), year: val('fin_year').trim() };
   FIN_INCOME.forEach(function(k){ fin.income[k[0]] = num('fi_'+k[0]); });
   FIN_EXPENSE.forEach(function(k){ fin.expenses[k[0]] = num('fe_'+k[0]); });
@@ -2459,7 +2410,7 @@ function fillCollectForm(){
     ch: val('fChurch').trim(), pr: val('fPriest').trim(), hp: val('fHelp').trim(), ap: val('fAssist').trim(),
     ph: val('fPhone').trim(), em: val('fEmail').trim(), ad: val('fAddress').trim(), nt: val('fNote').trim(),
     monasteries: mon, consecrated: cons, cm: cm,
-    st: st, pv: pv, sv: sv, sl: svc, sc: sched, nd: needs, fn: fin
+    st: st, sv: sv, sl: svc, sc: sched, nd: needs, fn: fin
   };
 }
 function fillSetMsg(txt, kind){
@@ -2595,4 +2546,4 @@ function inboxReject(row){
   if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
   if(!saveWorkspace()) return;
   render();
-                                                                                                   }
+      }
