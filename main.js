@@ -89,6 +89,14 @@ function closeSheet(){
   document.body.classList.remove('lock');
 }
 
+function svcRowEdit(x){
+  return '<div class="neededit svcedit" data-sid="'+(x.id||'')+'">' +
+    '<input type="text" class="sv-name" value="'+esc(x.name||'')+'" placeholder="مثلاً: مدارس الأحد">' +
+    '<div class="ne-row">' +
+      '<input type="number" min="0" class="sv-count" value="'+(Number(x.count)||0)+'" placeholder="العدد">' +
+      '<button type="button" class="mini danger" data-act="sv-del">حذف</button>' +
+    '</div></div>';
+}
 function needRowEdit(x){
   return '<div class="neededit" data-nid="'+x.id+'">' +
     '<input type="text" class="ne-text" value="'+esc(x.text)+'" placeholder="مثلاً: ترميم مبنى الكنيسة">' +
@@ -136,7 +144,10 @@ function nodeForm(n, type, parentId){
     SVC_KEYS.forEach(function(k){
       html += '<label class="f"><span>'+k[1]+'</span><textarea name="sv_'+k[0]+'" placeholder="سطر لكل حاجة">'+esc(n.services[k[0]])+'</textarea></label>';
     });
-    html += '<div class="hint">الاحتياجات والمشاريع</div><div id="needsRows">' +
+    html += '<div class="hint">خدمات الرعية بأعداد (داخل الرعيّة، مش زيادة على الأفراد)</div>' +
+      '<div id="svcRows">' + (n.svcList||[]).map(svcRowEdit).join('') + '</div>' +
+      '<button type="button" class="btn sm" data-act="svc-add">'+ico('plus',15)+' ضيف خدمة</button>' +
+      '<div class="hint" style="margin-top:10px">الاحتياجات والمشاريع</div><div id="needsRows">' +
       (n.needsList||[]).map(needRowEdit).join('') + '</div>' +
       '<button type="button" class="btn sm" data-act="ne-add">'+ico('plus',15)+' ضيف حاجة</button>' +
       '<label class="f" style="margin-top:10px"><span>الموقع (الصق رابط جوجل مابس أو الإحداثيات)</span>' +
@@ -166,10 +177,10 @@ function bindStatsCheck(){
     var sum = catSum(st), d = (st.individuals||0) - sum;
     box.className = 'statscheck' + (d === 0 ? ' ok' : ' bad');
     box.innerHTML = d === 0
-      ? 'مجموع الفئات = '+fmt(sum)+' = الأفراد ✓'
-      : 'مجموع الفئات = '+fmt(sum)+' • الأفراد = '+fmt(st.individuals)+' • الفرق '+fmt(Math.abs(d))+' <button type="button" class="mini" data-act="form-fix">اضبط الأفراد على '+fmt(sum)+'</button>';
+      ? 'رجال + نساء + أطفال + شباب = '+fmt(sum)+' = الأفراد ✓ (الشمامسة برّه المجموع)'
+      : 'رجال + نساء + أطفال + شباب = '+fmt(sum)+' • الأفراد = '+fmt(st.individuals)+' • الفرق '+fmt(Math.abs(d))+' <button type="button" class="mini" data-act="form-fix">اضبط الأفراد على '+fmt(sum)+'</button>';
   }
-  ['men','women','children','youth','deacons','individuals'].forEach(function(k){
+  ['men','women','children','youth','individuals'].forEach(function(k){
     var el = f.querySelector('[name=st_'+k+']');
     if(el) el.addEventListener('input', update);
   });
@@ -178,7 +189,7 @@ function bindStatsCheck(){
     var b = ev.target.closest('[data-act=form-fix]');
     if(!b) return;
     var sum = 0;
-    ['men','women','children','youth','deacons'].forEach(function(k){
+    ['men','women','children','youth'].forEach(function(k){
       var el = f.querySelector('[name=st_'+k+']');
       sum += el ? Number(el.value)||0 : 0;
     });
@@ -242,6 +253,15 @@ function saveNodeForm(form){
         status: rows[i].querySelector('.ne-status').value });
     }
     n.needsList = list;
+    var svRows = document.querySelectorAll('#svcRows .svcedit');
+    var svList = [];
+    for(var j=0;j<svRows.length;j++){
+      var nm = (svRows[j].querySelector('.sv-name').value||'').trim();
+      if(!nm) continue;
+      svList.push({ id: svRows[j].getAttribute('data-sid') || uid(), name: nm,
+        count: Number(svRows[j].querySelector('.sv-count').value)||0 });
+    }
+    n.svcList = svList;
     var locRaw = (fd.get('loc')||'').trim();
     var ll = parseLatLng(locRaw);
     if(locRaw && ll){ n.lat = ll.lat; n.lng = ll.lng; }
@@ -287,6 +307,17 @@ function tableRows(){
       kids(c.id).forEach(function(v){
         var vs = v.stats;
         rows.push([r.name, c.name, v.name, v.church||'', v.priest, v.phone, vs.families, vs.individuals, vs.men, vs.women, vs.children, vs.youth, vs.deacons, v.statsPrev.individuals, arDate(v.updatedAt), v.approvedAt?arDate(v.approvedAt):'']);
+      });
+    });
+  });
+  rows.push([]);
+  rows.push(['خدمات الرعية (أعداد داخل الرعيّة، مش زيادة على الأفراد)']);
+  rows.push(['المنطقة','المركز','القرية','الخدمة','العدد']);
+  S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
+    kids(r.id).forEach(function(c){
+      (c.svcList||[]).forEach(function(x){ rows.push([r.name, c.name, '', x.name, x.count]); });
+      kids(c.id).forEach(function(v){
+        (v.svcList||[]).forEach(function(x){ rows.push([r.name, c.name, v.name, x.name, x.count]); });
       });
     });
   });
@@ -464,6 +495,14 @@ document.addEventListener('click', function(ev){
       saveData(); render();
     }
     return;
+  }
+  if(act === 'svc-add'){
+    var sbox = document.getElementById('svcRows');
+    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', count:0 }); sbox.appendChild(t2.firstChild); }
+    return;
+  }
+  if(act === 'svc-del'){
+    var srow = el.closest('.svcedit'); if(srow) srow.remove(); return;
   }
   if(act === 'ne-add'){
     var box = document.getElementById('needsRows');
