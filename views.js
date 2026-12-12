@@ -233,6 +233,7 @@ function vNode(id){
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
   if(n.type !== 'region'){
+    if(!window.CH) window.CH = {};
     var churchOpen = !!window.CH[n.id];
     var diff = statsDiff(n.stats);
     html += '<div class="sec"><div class="churchblock">' +
