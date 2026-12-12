@@ -1126,6 +1126,14 @@ function vMore(){
   }
   html += '</div>';
 
+  var uc = (typeof undoCount === 'function') ? undoCount() : 0;
+  html += '<div class="sec"><div class="sec-head"><h2>تراجع</h2></div><div class="card">' +
+    '<div class="muted" style="margin-bottom:8px">' + (uc > 0
+      ? ('آخر حركة: <b>'+esc(undoLabel())+'</b> — تقدر ترجعها، ووراها '+(uc-1)+' حركة كمان.')
+      : 'مفيش حركة ممكن ترجعها دلوقتي.') + '</div>' +
+    '<div class="row"><button class="btn sm'+(uc?' primary':'')+'" data-act="undo"'+(uc?'':' disabled')+'>↶ تراجع عن آخر حركة</button></div>' +
+    '</div></div>';
+
   html += '<div class="sec"><div class="sec-head"><h2>المزامنة والنسخ الاحتياطي</h2></div>' +
     '<div class="card"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
       '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
@@ -1234,4 +1242,4 @@ function vLock(){
       '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
       '<button class="btn primary block" data-act="lic-activate">فعّل</button>' +
     '</div>';
-    }
+}
