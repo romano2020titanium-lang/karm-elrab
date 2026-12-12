@@ -1,7 +1,13 @@
-var CACHE = 'karm-elrab-v21';
+var CACHE = 'karm-elrab-v22';
 var ASSETS = ['./','index.html','styles.css','data.js','views.js','main.js','manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return Promise.all(ASSETS.map(function(u){
+      return fetch(new Request(u, {cache:'reload'})).then(function(res){
+        if(res && res.ok) return c.put(u, res);
+      }).catch(function(){});
+    }));
+  }).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(keys){
@@ -10,14 +16,21 @@ self.addEventListener('activate', function(e){
 });
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
+  var isDoc = e.request.mode === 'navigate';
+  if(isDoc){
+    e.respondWith(fetch(e.request).then(function(res){
+      var copy = res.clone();
+      caches.open(CACHE).then(function(c){ c.put('index.html', copy); }).catch(function(){});
+      return res;
+    }).catch(function(){ return caches.match('index.html'); }));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(function(hit){
     if(hit) return hit;
     return fetch(e.request).then(function(res){
       var copy = res.clone();
       caches.open(CACHE).then(function(c){ c.put(e.request, copy); }).catch(function(){});
       return res;
-    }).catch(function(){
-      if(e.request.mode === 'navigate') return caches.match('index.html');
     });
   }));
 });
