@@ -125,7 +125,7 @@ function fix(d){
   });
   if(!d.eparchy) d.eparchy = 'مطرانية أسيوط للأقباط الكاثوليك';
   if(!d.subtitle) d.subtitle = 'إعداد الرعايا في مطرانية أسيوط';
-  d.admin = Object.assign({ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'' }, d.admin||{});
+  d.admin = Object.assign({ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', logo:'', reportLogo:'' }, d.admin||{});
   d.log = Array.isArray(d.log) ? d.log : [];
   d.snapshots = Array.isArray(d.snapshots) ? d.snapshots : [];
   d.reportNo = Number(d.reportNo)||0;
