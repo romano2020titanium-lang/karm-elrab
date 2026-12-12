@@ -200,23 +200,6 @@ function vHome(){
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
 
-  if(typeof backupPending === 'function' && backupPending()){
-    html += '<div class="banner warn"><div class="b-txt">فيه نسخة محفوظة على الموبايل مستنية الرفع على الدرايف.</div>' +
-      '<button data-act="share-backup">ارفعها دلوقتي</button></div>';
-  } else if(backupOverdue()){
-    html += '<div class="banner warn"><div class="b-txt">عدّى أسبوع من غير نسخة احتياطية. خد نسخة على الموبايل والدرايف.</div>' +
-      '<button data-act="share-backup">نسخة احتياطية</button></div>';
-  }
-
-  html += '<div class="card drivecard"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
-      '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
-      '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
-      '<div class="row">' +
-        '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button>' +
-        (typeof backupPending === 'function' && backupPending() ? '<button class="btn sm" data-act="share-backup">ارفع النسخة المستنية</button>' : '') +
-        '<button class="btn sm" data-act="share-backup">نسخة على الموبايل</button>' +
-      '</div></div>';
-
   if(demoCount()){
     html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
       '<button data-act="clear-demo">امسح بيانات التجربة</button></div>';
@@ -304,6 +287,15 @@ function vNode(id){
       '</button>';
     if(churchOpen){
       html += '<div class="churchbody">' +
+        '<div class="ch-sec">النسخ الاحتياطي والمزامنة</div>' +
+        '<div class="drivecard-in"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
+          '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+          '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+          '<div class="row">' +
+            '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button>' +
+            (typeof backupPending === 'function' && backupPending() ? '<button class="btn sm" data-act="share-backup">ارفع النسخة المستنية</button>' : '') +
+            '<button class="btn sm" data-act="share-backup">نسخة على الموبايل</button>' +
+          '</div></div>' +
         '<div class="ch-sec">بيانات الكنيسة</div>' +
         ((n.logoImg || n.sealImg)
           ? '<div class="church-imgs">' +
@@ -1097,4 +1089,4 @@ function vGuide(){
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
-}
+    }
