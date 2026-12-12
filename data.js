@@ -224,6 +224,12 @@ function snapshot(label){
   S.snapshots.unshift({ ts:Date.now(), label:label||'يدوي', size:payload.length, payload:payload });
   if(S.snapshots.length > 4) S.snapshots.length = 4;
 }
+function newerSnapshot(){
+  var sn = (S.snapshots && S.snapshots[0]) ? S.snapshots[0] : null;
+  if(!sn) return null;
+  if(Number(sn.ts) > Number(S.updatedAt || 0) + 60000) return sn;
+  return null;
+}
 function autoSnapshot(){
   var last = S.snapshots[0];
   if(!last || daysSince(last.ts) >= 1){ snapshot('تلقائي'); saveData(); }
