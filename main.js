@@ -852,6 +852,15 @@ document.addEventListener('click', function(ev){
     saveData(); setTimeout(function(){ window.print(); }, 120);
     return;
   }
+  if(act === 'share-report'){
+    S.reportNo = (S.reportNo||0) + 1; saveData();
+    var el3 = document.getElementById('repNo'); if(el3) el3.textContent = reportNo();
+    logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
+    saveData();
+    alert('هتفتح نافذة الطباعة. اختار «حفظ كـ PDF» وبعدها شارك الملف على واتساب أو أي مكان.');
+    setTimeout(function(){ window.print(); }, 200);
+    return;
+  }
   if(act === 'pick-photo'){ document.getElementById('photoFile').click(); return; }
   if(act === 'clear-photo'){ S.admin.photo = ''; saveData(); render(); return; }
   if(act === 'pick-logo'){ document.getElementById('logoFile').click(); return; }
@@ -957,4 +966,4 @@ autoSnapshot();
 render();
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-                                  }
+}
