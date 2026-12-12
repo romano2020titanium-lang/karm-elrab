@@ -46,7 +46,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.9';
+var APP_VERSION = '1.6.10';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
@@ -230,7 +230,7 @@ if(typeof window !== 'undefined'){
   window.addEventListener('focus', function(){ try{ adoptStored(); }catch(e){} });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ adoptStored(); }catch(e){} } });
 }
-function saveData(){
+function saveData(workspace){
   /* لو تاب تاني كتب بيانات أحدث من اللي في الذاكرة، منكتبش فوقها */
   try{
     var rawNow = localStorage.getItem(KEY);
@@ -238,22 +238,25 @@ function saveData(){
       var cur = JSON.parse(rawNow);
       if(cur && cur.nodes && Number(cur.updatedAt||0) > Number(S.updatedAt||0) + 2000){
         S = fix(cur);
-        try{ if(typeof closeSheet === 'function') closeSheet(); }catch(e){}
-        try{ render(); }catch(e){}
-        try{ alert('البيانات اتحدثت في تاب تاني من دقايق. عرضتلك الأحدث — راجع الأرقام وأدخل تعديلك تاني.'); }catch(e){}
-        return;
+        try{ alert('البيانات اتحدثت في نافذة تانية. التعديل ده ما اتحفظش. راجع البيانات الأحدث قبل ما تحاول تاني.'); }catch(e){}
+        return false;
       }
     }
   }catch(e){}
-  S.updatedAt = Date.now();
-  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  var oldStamp = S.updatedAt, oldSave=S.lastWorkspaceSave;
+  S.updatedAt = Math.max(Date.now(),Number(oldStamp||0)+1);
+  if(workspace) S.lastWorkspaceSave=S.updatedAt;
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); return true; }
   catch(e){
+    S.updatedAt = oldStamp;
+    S.lastWorkspaceSave=oldSave;
     var msg = String((e && e.name) || '');
     if(msg.indexOf('Quota') >= 0 || msg.indexOf('quota') >= 0 || /exceed/i.test(String(e && e.message))){
       alert('المساحة على الجهاز مليت. امسح شوية صور قديمة (صور الكنيسة أو صور المسؤول) وبعدين جرّب تاني. بياناتك اللي فاتت محفوظة زي ما هي.');
     } else {
       alert('مش قادر أحفظ على الجهاز: ' + e.message);
     }
+    return false;
   }
 }
 
@@ -536,4 +539,4 @@ function photosMigrate(){
     if(changed){ try{ saveData(); }catch(e){} }
     return changed;
   });
-                }
+}
