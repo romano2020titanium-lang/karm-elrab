@@ -1748,11 +1748,11 @@ window.KARM_DRIVE = (function(){
     });
   }
   function bindToken(t,secs){
-    return driveJson('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)',t).then(function(j){
+    return driveJson('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)',t).then(async function(j){
       var id=j&&j.user&&j.user.permissionId;
       if(!id) throw new Error('identity');
       if(bound() && id!==bound()) throw new Error('wrong-account');
-      if(!bound() && localStorage.getItem(KEY) && (S.nodes.length || S.lastBackup || S.driveLinked) && !window.confirm('فيه بيانات محفوظة على المتصفح ده. اربط حساب جوجل الخاص بالبيانات دي فقط. لو ده حساب مطرانية تانية، استخدم ملف متصفح منفصل. هل الحساب المختار يخص البيانات الموجودة؟')) throw new Error('link-cancelled');
+      if(!bound() && localStorage.getItem(KEY) && (S.nodes.length || S.lastBackup || S.driveLinked) && !(await uiConfirm('فيه بيانات محفوظة على المتصفح ده. اربط حساب جوجل الخاص بالبيانات دي فقط. لو ده حساب مطرانية تانية، استخدم ملف متصفح منفصل. هل الحساب المختار يخص البيانات الموجودة؟'))) throw new Error('link-cancelled');
       localStorage.setItem(AKEY,id);
       sessionStorage.setItem(TKEY, JSON.stringify({ t:t, e:Date.now()+(Number(secs)||3600)*1000, account:id }));
       return t;
@@ -2595,4 +2595,4 @@ function inboxReject(row){
   if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
   if(!saveWorkspace()) return;
   render();
-      }
+                                                                                                   }
