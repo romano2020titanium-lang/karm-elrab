@@ -18,6 +18,24 @@ function blankSvcList(){
   return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', served:0, youth:0, fixed:true }; });
 }
 function blankCommittee(){ return ['','','','','','']; }
+var FIN_INCOME = [['donations','التبرعات'],['tithes','العشور والنذور'],['halls','إيجار القاعات'],['contributions','مساهمات'],['otherIncome','أخرى']];
+var FIN_EXPENSE = [['utilities','كهرباء ومياه'],['maintenance','صيانة'],['salaries','رواتب'],['activities','أنشطة وخدمة'],['aid','مساعدات'],['otherExpenses','أخرى']];
+var FIN_DUES = [['eparchy','للمطرانية'],['taxes','تأمينات وضرائب'],['otherDues','التزامات أخرى']];
+function blankFin(){
+  var o = { income:{}, expenses:{}, dues:{}, balance:0, budget:0, year:'' };
+  FIN_INCOME.forEach(function(k){ o.income[k[0]] = 0; });
+  FIN_EXPENSE.forEach(function(k){ o.expenses[k[0]] = 0; });
+  FIN_DUES.forEach(function(k){ o.dues[k[0]] = 0; });
+  return o;
+}
+function finIncome(f){ return FIN_INCOME.reduce(function(a,k){ return a + (Number((f.income||{})[k[0]])||0); }, 0); }
+function finExpense(f){ return FIN_EXPENSE.reduce(function(a,k){ return a + (Number((f.expenses||{})[k[0]])||0); }, 0); }
+function finDues(f){ return FIN_DUES.reduce(function(a,k){ return a + (Number((f.dues||{})[k[0]])||0); }, 0); }
+function finDiff(f){ return finIncome(f) - finExpense(f); }
+function hasFin(f){
+  if(!f) return false;
+  return finIncome(f) + finExpense(f) + finDues(f) + (Number(f.balance)||0) + (Number(f.budget)||0) > 0 || !!String(f.year||'').trim();
+}
 var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
 var STALE_DAYS = 180;
 
@@ -94,6 +112,12 @@ function fix(d){
     if(n.address === undefined) n.address = '';
     if(n.logoImg === undefined) n.logoImg = '';
     if(n.sealImg === undefined) n.sealImg = '';
+    n.fin = Object.assign(blankFin(), n.fin||{});
+    FIN_INCOME.forEach(function(k){ n.fin.income[k[0]] = Number(n.fin.income[k[0]])||0; });
+    FIN_EXPENSE.forEach(function(k){ n.fin.expenses[k[0]] = Number(n.fin.expenses[k[0]])||0; });
+    FIN_DUES.forEach(function(k){ n.fin.dues[k[0]] = Number(n.fin.dues[k[0]])||0; });
+    n.fin.balance = Number(n.fin.balance)||0;
+    n.fin.budget = Number(n.fin.budget)||0;
     if(!Array.isArray(n.committee)){
       n.committee = blankCommittee();
       if(n.team && n.team.committee) n.committee[0] = n.team.committee;
