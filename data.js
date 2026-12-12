@@ -229,6 +229,20 @@ if(typeof window !== 'undefined'){
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ adoptStored(); }catch(e){} } });
 }
 function saveData(){
+  /* لو تاب تاني كتب بيانات أحدث من اللي في الذاكرة، منكتبش فوقها */
+  try{
+    var rawNow = localStorage.getItem(KEY);
+    if(rawNow){
+      var cur = JSON.parse(rawNow);
+      if(cur && cur.nodes && Number(cur.updatedAt||0) > Number(S.updatedAt||0) + 2000){
+        S = fix(cur);
+        try{ if(typeof closeSheet === 'function') closeSheet(); }catch(e){}
+        try{ render(); }catch(e){}
+        try{ alert('البيانات اتحدثت في تاب تاني من دقايق. عرضتلك الأحدث — راجع الأرقام وأدخل تعديلك تاني.'); }catch(e){}
+        return;
+      }
+    }
+  }catch(e){}
   S.updatedAt = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
   catch(e){
