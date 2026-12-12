@@ -1286,7 +1286,9 @@ function vActivate(){
   var st = '—';
   try{ st = (typeof licStatusText === 'function') ? licStatusText() : '—'; }catch(e){ st = '—'; }
   return '<div class="card"><div class="kv"><span class="k">حالة التفعيل</span><span class="v" id="licState">'+esc(st)+'</span></div>' +
-    '<div class="muted" style="margin:8px 0 10px">ابعت «كود الطلب» اللي تحت لصاحب البرنامج، وهيوصلك كود تفعيل تحطه في الخانة وتدوس «فعّل الكود».</div>' +
+    ((typeof licIsOwner==='function' && licIsOwner())
+      ? '<div class="loc-msg ok" style="margin:8px 0 10px">النسخة دي مسجّلة كجهاز صاحب البرنامج — بتفتح من غير كود، والكود اللي تحت للاستخدام على الأجهزة التانية.</div>'
+      : '<div class="muted" style="margin:8px 0 10px">ابعت «كود الطلب» اللي تحت لصاحب البرنامج، وهيوصلك كود تفعيل تحطه في الخانة وتدوس «فعّل الكود».</div>') +
     (code
       ? ('<div class="muted"><b>كود الطلب</b></div>' +
          '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
@@ -1512,4 +1514,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-     }
+                                                                                                                                                                          }
