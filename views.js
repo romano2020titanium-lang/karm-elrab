@@ -205,6 +205,11 @@ function vHome(){
 
     '</section>';
 
+  var ns = (typeof newerSnapshot === 'function') ? newerSnapshot() : null;
+  if(ns){
+    html += '<div class="banner" style="margin-top:10px"><div class="b-txt">فيه نسخة محفوظة على الجهاز أحدث من اللي معروضة (' + arDateTime(ns.ts) + '). تحب ترجعلها؟</div>' +
+      '<button data-act="restore" data-idx="0">استرجع النسخة</button></div>';
+  }
   if(S.updatedAt){
     html += '<div class="muted" style="margin-top:8px;font-size:12px;text-align:center">آخر تعديل على بياناتك: '+arDateTime(S.updatedAt)+'</div>';
   }
@@ -1437,4 +1442,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-   }
+}
