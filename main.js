@@ -1,6 +1,7 @@
 /* ===== كرم الرب — التوجيه والأحداث ===== */
 var APP_NAME = 'كرم الرب';
 var APP_SUB = 'إعداد الرعايا في مطرانية أسيوط';
+function appSub(){ return (window.S && S.subtitle) ? S.subtitle : APP_SUB; }
 window.EXP = {};
 window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
 
@@ -122,9 +123,14 @@ function nodeForm(n, type, parentId){
     var opts = type === 'center'
       ? S.nodes.filter(function(x){ return x.type==='region'; })
       : S.nodes.filter(function(x){ return x.type==='center'; });
-    parentSel = '<label class="f"><span>'+(type==='center'?'تحت أي منطقة':'تحت أي مركز')+'</span><select name="parentId">' +
-      opts.map(function(o){ return '<option value="'+o.id+'"'+(parentId===o.id?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('') +
-      '</select></label>';
+    if(!opts.length){
+      parentSel = '<div class="banner warn">'+(type==='center' ? 'مفيش مناطق لسه — أضف منطقة الأول عشان المركز يتضاف جوّاها.' : 'مفيش مراكز لسه — أضف مركز الأول عشان القرية تتضاف جوّه.')+'</div>';
+    } else {
+      var selId = parentId || (n.parentId || '') || opts[0].id;
+      parentSel = '<label class="f"><span>'+(type==='center'?'تحت أي منطقة':'تحت أي مركز')+'</span><select name="parentId" required>' +
+        opts.map(function(o){ return '<option value="'+o.id+'"'+(selId===o.id?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('') +
+        '</select></label>';
+    }
   }
   var html = '<div class="grab"></div><div class="sheet-head"><h3>'+(isNew?'أضف '+t.label:'تعديل: '+esc(n.name))+'</h3>' +
     '<button data-act="close-sheet">✕</button></div>' +
@@ -210,6 +216,63 @@ function bindStatsCheck(){
   });
 }
 
+function resolveParent(type, parentId){
+  if(type === 'region') return null;
+  var p = parentId ? byId(parentId) : null;
+  if(type === 'center'){
+    if(p && p.type === 'region') return p;
+    var regs = S.nodes.filter(function(x){ return x.type === 'region'; });
+    return regs.length ? regs[0] : null;
+  }
+  if(type === 'village'){
+    if(p && p.type === 'center') return p;
+    var cs = S.nodes.filter(function(x){ return x.type === 'center'; });
+    return cs.length ? cs[0] : null;
+  }
+  return null;
+}
+
+function addNameSheet(type, parentId){
+  var t = TYPES[type];
+  var parent = resolveParent(type, parentId);
+  var where = type === 'region'
+    ? 'هتتضاف كمنطقة جديدة في المطرانية.'
+    : (parent ? 'هتتضاف جوّه: <b>'+esc(parent.name)+'</b>' : '');
+  if(type !== 'region' && !parent){
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
+      '<div class="empty">'+(type === 'center' ? 'لازم تضيف منطقة الأول، وبعدها تضيف المركز جوّاها.' : 'لازم تضيف مركز الأول، وبعدها تضيف القرية جوّه.')+'</div>');
+    return;
+  }
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
+    (where ? '<div class="muted" style="margin-bottom:8px">'+where+'</div>' : '') +
+    '<form id="addNameForm" data-type="'+type+'" data-parent="'+(parent ? parent.id : '')+'">' +
+    '<label class="f"><span>اسم '+t.label+'</span><input type="text" name="name" required autofocus placeholder="'+(type==='region'?'مثلاً: المنطقة الجنوبية':(type==='center'?'مثلاً: مركز صدفا':'مثلاً: قرية المثال'))+'"></label>' +
+    '<div class="hint">الاسم بس. الأرقام والبيانات والخدمات تملأها بعدين من صفحة '+t.label+'.</div>' +
+    '<button class="btn primary block" type="submit">أضف</button>' +
+    '</form>');
+}
+
+function saveAddName(form){
+  var type = form.getAttribute('data-type');
+  var parentId = form.getAttribute('data-parent') || '';
+  var fd = new FormData(form);
+  var name = (fd.get('name')||'').trim();
+  if(!name) return;
+  var parent = resolveParent(type, parentId);
+  if(type !== 'region' && !parent){
+    alert(type === 'center' ? 'لازم يكون فيه منطقة الأول.' : 'لازم يكون فيه مركز الأول.');
+    return;
+  }
+  var n = { id:uid(), type:type, parentId: parent ? parent.id : null, name:name,
+    church:'', priest:'', phone:'', email:'', committee:blankCommittee(),
+    stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
+    needsList:[], svcList:blankSvcList(), note:'', lat:null, lng:null, approvedAt:null,
+    updatedAt:Date.now(), demo:false };
+  S.nodes.push(n);
+  logAdd(n.id, 'إضافة', 'أضاف '+TYPES[type].label+': '+name + (parent ? ' تحت '+parent.name : ''));
+  saveData(); closeSheet(); render();
+}
+
 function quickAddSheet(type, parentId){
   var t = TYPES[type];
   var parent = parentId ? byId(parentId) : null;
@@ -288,8 +351,18 @@ function saveNodeForm(form){
   }
   n.note = (fd.get('note')||'').trim();
   var pid = fd.get('parentId');
-  if(type !== 'region' && pid) n.parentId = pid;
-  if(type === 'region') n.parentId = null;
+  if(type === 'region'){
+    n.parentId = null;
+  } else {
+    var par = pid ? byId(pid) : null;
+    var want = type === 'center' ? 'region' : 'center';
+    if(!par || par.type !== want){ par = resolveParent(type, n.parentId); }
+    if(!par){
+      alert(type === 'center' ? 'لازم يكون فيه منطقة الأول عشان المركز يتضاف جوّاها.' : 'لازم يكون فيه مركز الأول عشان القرية تتضاف جوّه.');
+      return;
+    }
+    n.parentId = par.id;
+  }
   n.updatedAt = Date.now();
   n.demo = false;
   logAdd(n.id, isNew?'إضافة':'تعديل', isNew ? ('أضاف '+TYPES[type].label+': '+n.name) : ('عدّل '+n.name + (oldInd !== n.stats.individuals ? ' — الأفراد '+fmt(oldInd)+' ← '+fmt(n.stats.individuals) : '')));
@@ -453,10 +526,13 @@ document.addEventListener('click', function(ev){
     render();
     return;
   }
-  if(act === 'add'){ nodeForm(null, el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
+  if(act === 'add'){ addNameSheet(el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
   if(act === 'quick-add'){ quickAddSheet(el.getAttribute('data-type'), el.getAttribute('data-parent')); return; }
   if(act === 'do-quick-add'){
     var qType = el.getAttribute('data-type'), qPid = el.getAttribute('data-parent') || null;
+    var qParent = resolveParent(qType, qPid);
+    if(qType !== 'region' && !qParent){ alert(qType === 'center' ? 'لازم يكون فيه منطقة الأول.' : 'لازم يكون فيه مركز الأول.'); return; }
+    qPid = qParent ? qParent.id : null;
     var raw = (document.getElementById('qnames').value || '');
     var names = raw.split(/[\n\r،,;]+/).map(function(x){ return x.trim(); }).filter(Boolean);
     if(!names.length){ alert('اكتب اسم واحد على الأقل.'); return; }
@@ -563,6 +639,20 @@ document.addEventListener('click', function(ev){
       '<button class="btn primary block" data-act="save-eparchy">حفظ</button>');
     return;
   }
+  if(act === 'rename-subtitle'){
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>السطر اللي تحت الاسم</h3><button data-act="close-sheet">✕</button></div>' +
+      '<label class="f"><span>النص</span><input type="text" id="subVal" value="'+esc(appSub())+'"></label>' +
+      '<div class="hint">ده السطر اللي بيظهر تحت «'+esc(APP_NAME)+'» في الصفحة الرئيسية.</div>' +
+      '<button class="btn primary block" data-act="save-subtitle">حفظ</button>');
+    return;
+  }
+  if(act === 'save-subtitle'){
+    var sv = (document.getElementById('subVal').value || '').trim();
+    S.subtitle = sv || APP_SUB;
+    logAdd('','اسم','غيّر السطر التعريفي إلى '+S.subtitle);
+    saveData(); closeSheet(); render();
+    return;
+  }
   if(act === 'save-eparchy'){
     var val = (document.getElementById('epName').value || '').trim();
     if(val){ S.eparchy = val; logAdd('','اسم','غيّر اسم المطرانية إلى '+val); saveData(); closeSheet(); render(); }
@@ -595,6 +685,7 @@ window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMa
 
 document.addEventListener('submit', function(ev){
   if(ev.target && ev.target.id === 'nodeForm'){ ev.preventDefault(); saveNodeForm(ev.target); }
+  if(ev.target && ev.target.id === 'addNameForm'){ ev.preventDefault(); saveAddName(ev.target); }
   if(ev.target && ev.target.id === 'adminForm'){
     ev.preventDefault();
     var fd = new FormData(ev.target);
