@@ -402,6 +402,10 @@ html[data-theme="dark"] .churchblock{background:#16232e}
 html[data-theme="dark"] .ttype{color:#cfe3f2;background:rgba(255,255,255,.12)}
 
 /* ---------- الواجهة الخارجية: لوجو + تحية ---------- */
+.hero-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.hero-logo{width:50px;height:50px;flex:none;object-fit:cover;border-radius:14px;background:rgba(255,255,255,.16);padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.hh-txt{flex:1;min-width:0}
+.hero-head .greet{margin:0}
 .ep-logo{display:block;margin:2px auto 10px;max-width:120px;max-height:120px;width:auto;height:auto;border-radius:12px;background:rgba(255,255,255,.08);padding:6px}
 .ep-logo-sm{max-width:110px;max-height:110px;border-radius:10px;border:1px solid var(--line);padding:4px;background:#fff}
 .hero .greet{font-size:22px;line-height:1.35;margin:2px 0 4px}
