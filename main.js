@@ -1854,4 +1854,16 @@ function doReset(){
     closeSheet(); go('#/'); render();
     alert('اتصفّر البرنامج. اتعملت نسخة احتياطية قبل المسح باسم: ' + (bk && bk.name ? bk.name : 'نسخة محلية'));
   });
-                                                        }
+}
+
+/* ربط مباشر لزرار التراجع (احتياطي لو أي حاجة في الأحداث اتلخبطت) */
+(function(){
+  var uf = document.getElementById('undoFab');
+  if(uf && !uf.__bound){
+    uf.__bound = true;
+    uf.addEventListener('click', function(ev){
+      ev.preventDefault();
+      if(typeof undoLast === 'function') undoLast();
+    });
+  }
+})();
