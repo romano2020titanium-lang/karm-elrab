@@ -154,6 +154,21 @@ function nodeForm(n, type, parentId){
         }).join('') +
       '</div>' +
       '<label class="f"><span>عنوان الكنيسة</span><input type="text" name="address" value="'+esc(n.address||'')+'" placeholder="الشارع / علامة مميزة"></label>' +
+      '<div class="hint">حسابات الكنيسة (بالجنيه — سيبها فاضية لو مش عارف)</div>' +
+      '<div class="grid2">' +
+        FIN_INCOME.map(function(k){ return '<label class="f"><span>دخل: '+k[1]+'</span><input type="number" inputmode="numeric" name="fi_'+k[0]+'" dir="ltr" value="'+(Number((n.fin||{}).income&&n.fin.income[k[0]])||'')+'"></label>'; }).join('') +
+      '</div>' +
+      '<div class="grid2">' +
+        FIN_EXPENSE.map(function(k){ return '<label class="f"><span>مصروف: '+k[1]+'</span><input type="number" inputmode="numeric" name="fe_'+k[0]+'" dir="ltr" value="'+(Number((n.fin||{}).expenses&&n.fin.expenses[k[0]])||'')+'"></label>'; }).join('') +
+      '</div>' +
+      '<div class="grid2">' +
+        '<label class="f"><span>الرصيد الموجود</span><input type="number" inputmode="numeric" name="fin_balance" dir="ltr" value="'+(Number((n.fin||{}).balance)||'')+'"></label>' +
+        '<label class="f"><span>الميزانية السنوية</span><input type="number" inputmode="numeric" name="fin_budget" dir="ltr" value="'+(Number((n.fin||{}).budget)||'')+'"></label>' +
+      '</div>' +
+      '<div class="grid2">' +
+        FIN_DUES.map(function(k){ return '<label class="f"><span>مستحق: '+k[1]+'</span><input type="number" inputmode="numeric" name="fd_'+k[0]+'" dir="ltr" value="'+(Number((n.fin||{}).dues&&n.fin.dues[k[0]])||'')+'"></label>'; }).join('') +
+        '<label class="f"><span>السنة المالية</span><input type="text" name="fin_year" value="'+esc(((n.fin||{}).year)||'')+'" placeholder="2026"></label>' +
+      '</div>' +
       (isNew ? '' :
         '<div class="hint">الهوية البصرية للكنيسة</div>' +
         '<div class="row">' +
@@ -332,6 +347,13 @@ function saveNodeForm(form){
     n.email = (fd.get('email')||'').trim();
     n.committee = [0,1,2,3,4,5].map(function(i){ return (fd.get('cm_'+i)||'').trim(); });
     n.address = (fd.get('address')||'').trim();
+    n.fin = n.fin || blankFin();
+    FIN_INCOME.forEach(function(k){ n.fin.income[k[0]] = Number(fd.get('fi_'+k[0]))||0; });
+    FIN_EXPENSE.forEach(function(k){ n.fin.expenses[k[0]] = Number(fd.get('fe_'+k[0]))||0; });
+    FIN_DUES.forEach(function(k){ n.fin.dues[k[0]] = Number(fd.get('fd_'+k[0]))||0; });
+    n.fin.balance = Number(fd.get('fin_balance'))||0;
+    n.fin.budget = Number(fd.get('fin_budget'))||0;
+    n.fin.year = (fd.get('fin_year')||'').trim();
     STAT_KEYS.forEach(function(k){
       n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
       n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
