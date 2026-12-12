@@ -259,6 +259,11 @@ function vNode(id){
     if(churchOpen){
       html += '<div class="churchbody">' +
         '<div class="ch-sec">بيانات الكنيسة</div>' +
+        ((n.logoImg || n.sealImg)
+          ? '<div class="church-imgs">' +
+              (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
+              (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم الكنيسة">' : '') +
+            '</div>' : '') +
         '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
         '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
         '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
