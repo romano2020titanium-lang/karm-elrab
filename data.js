@@ -13,22 +13,22 @@ var SVC_KEYS = [
   ['liturgies','مواعيد القداسات'], ['sunday','مدارس الأحد'], ['meetings','الاجتماعات'],
   ['visitation','الافتقاد'], ['social','الخدمات الاجتماعية']
 ];
-var TEAM_KEYS = [
-  ['committee','لجنة الكنيسة'], ['sunday','أمين مدارس الأحد'], ['prep','مسؤول إعدادي'],
-  ['secondary','مسؤول ثانوي'], ['youth','مسؤول شباب']
-];
+var SVC_DEFAULT = ['مدارس الأحد','إعدادي','ثانوي','شباب','شمامسة'];
+function blankSvcList(){
+  return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', served:0, youth:0, fixed:true }; });
+}
+function blankCommittee(){ return ['','','','','','']; }
 var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
 var STALE_DAYS = 180;
 
 function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
-function blankTeam(){ var o={}; TEAM_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
 function blankServices(){ var o={}; SVC_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
 function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
 
 function newSeed(){
   var now = Date.now();
   function mk(o){
-    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'', team:blankTeam(),
+    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'', committee:blankCommittee(),
       stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
       needsList:[], svcList:[], note:'', lat:null, lng:null, approvedAt:null,
       updatedAt:now, demo:true };
@@ -40,8 +40,13 @@ function newSeed(){
     church:'كنيسة مار جرجس', priest:'الأب …', phone:'', email:'', note:'ده مثال بس — امسحه وابدأ ببياناتك.',
     stats:{families:120,individuals:528,men:150,women:175,children:145,youth:58,deacons:12},
     statsPrev:{families:110,individuals:495,men:145,women:165,children:135,youth:50,deacons:10},
-    svcList:[{id:uid(),name:'مدارس الأحد',count:120},{id:uid(),name:'إيمان ونور',count:38}],
-    team:{committee:'م. مينا فهميم', sunday:'أ. بيتر سمير', prep:'أ. ماريان', secondary:'أ. مينا', youth:'أ. مينا صفوت'},
+    committee:['م. مينا فهميم','أ. بيتر سمير','أ. ماريان فؤاد','أ. مينا صفوت','',''],
+    svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. بيتر سمير',served:120,youth:22,fixed:true},
+             {id:uid(),name:'إعدادي',leader:'أ. ماريان فؤاد',served:60,youth:18,fixed:true},
+             {id:uid(),name:'ثانوي',leader:'أ. مينا صفوت',served:45,youth:30,fixed:true},
+             {id:uid(),name:'شباب',leader:'أ. مينا صفوت',served:38,youth:38,fixed:true},
+             {id:uid(),name:'شمامسة',leader:'أ. مينا فهميم',served:12,youth:6,fixed:true},
+             {id:uid(),name:'خدمة إيمان ونور',leader:'أ. مارينا',served:38,youth:10,fixed:false}],
     services:{liturgies:'الجمعة ٦ م\nالأحد ٩ ص', sunday:'كل جمعة ١١ ص', meetings:'اجتماع عام كل أربع ٦ م', visitation:'', social:''},
     needsList:[{id:uid(),text:'مبنى لكنيسة جديدة',type:'restore',status:'open'},
                {id:uid(),text:'مساعدات لأسر محتاجة',type:'help',status:'done'}],
@@ -50,7 +55,8 @@ function newSeed(){
     church:'كنيسة السيدة العذراء',
     stats:{families:45,individuals:186,men:52,women:60,children:55,youth:19,deacons:4},
     statsPrev:{families:42,individuals:177,men:50,women:58,children:52,youth:17,deacons:4},
-    svcList:[{id:uid(),name:'مدارس الأحد',count:45}],
+    committee:['أ. جرجس','','','','',''],
+    svcList:[{id:uid(),name:'مدارس الأحد',leader:'أ. جرجس',served:45,youth:12,fixed:true}],
     services:{liturgies:'الأحد ٨ ص', sunday:'كل أحد بعد القداس', meetings:'', visitation:'افتقاد الأسر كل أسبوعين', social:''},
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', nodes:[r,c,v], lastBackup:null,
@@ -85,7 +91,32 @@ function fix(d){
     delete n.needs;
     if(n.church === undefined) n.church = '';
     if(n.email === undefined) n.email = '';
-    n.team = Object.assign(blankTeam(), n.team||{});
+    if(!Array.isArray(n.committee)){
+      n.committee = blankCommittee();
+      if(n.team && n.team.committee) n.committee[0] = n.team.committee;
+    }
+    while(n.committee.length < 6) n.committee.push('');
+    var oldTeam = n.team || {};
+    var list = Array.isArray(n.svcList) ? n.svcList : [];
+    list = list.map(function(x){
+      return { id:x.id||uid(), name:x.name||'', leader:x.leader||'', served:Number(x.served!=null?x.served:(x.count||0))||0,
+               youth:Number(x.youth)||0, fixed:(x.fixed!==undefined?!!x.fixed:(SVC_DEFAULT.indexOf(x.name)>-1)) };
+    });
+    SVC_DEFAULT.forEach(function(nm){
+      var hit = list.filter(function(x){ return x.name===nm; })[0];
+      if(!hit){
+        var leader = nm==='مدارس الأحد' ? (oldTeam.sunday||'') : nm==='إعدادي' ? (oldTeam.prep||'') :
+                     nm==='ثانوي' ? (oldTeam.secondary||'') : nm==='شباب' ? (oldTeam.youth||'') : '';
+        list.push({ id:uid(), name:nm, leader:leader, served:0, youth:0, fixed:true });
+      }
+    });
+    list.sort(function(a,b){
+      var ia = SVC_DEFAULT.indexOf(a.name), ib = SVC_DEFAULT.indexOf(b.name);
+      if(ia < 0) ia = 99; if(ib < 0) ib = 99;
+      return ia - ib;
+    });
+    n.svcList = list;
+    delete n.team;
     if(!Array.isArray(n.svcList)) n.svcList = [];
     if(n.approvedAt === undefined) n.approvedAt = null;
     if(n.lat === undefined) n.lat = null;
