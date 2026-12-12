@@ -63,7 +63,7 @@ function nodeCard(n){
   if(n.church) sub += (sub ? ' • ' : '') + n.church;
   if(n.priest) sub += (sub ? ' • ' : '') + n.priest;
   var flags = '';
-  if(n.demo) flags += ' <span class="chip demo">مثال</span>';
+
   if(n.approvedAt) flags += ' <span class="chip ok">معتمد</span>';
   else if(n.type !== 'region') flags += ' <span class="chip wait">لسه ما اعتمدش</span>';
   return '<a class="nodecard" href="#/n/'+n.id+'">' +
@@ -171,7 +171,6 @@ function treeRow(n, depth){
       '<div class="tname"><span class="tdot" style="background:'+col+'"></span>'+esc(n.name)+' <span class="ttype">'+esc(TYPES[n.type].label)+'</span></div>' +
       sub +
     '</a>' +
-    (n.demo ? '<span class="chip demo">مثال</span>' : '') +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
     (n.type === 'village' ? '' : '<button class="tadd sib" data-act="add" data-type="'+n.type+'" data-parent="'+(n.parentId||'')+'" title="أضف '+esc(TYPES[n.type].label)+' جنب دي">＋</button>') +
   '</div>';
@@ -197,8 +196,8 @@ function vHome(){
     '</section>';
 
   if(demoCount()){
-    html += '<div class="banner"><div class="b-txt">فيه بيانات <b>مثال</b> عشان تشوف الشكل. امسحها لما تبدأ.</div>' +
-      '<button data-act="clear-demo">امسح الأمثلة</button></div>';
+    html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة عشان تشوف الشكل. امسحها لما تبدأ.</div>' +
+      '<button data-act="clear-demo">امسح بيانات التجربة</button></div>';
   }
 
   html += '<div class="sec"><div class="sec-head"><h2>تنبيهات</h2></div><div class="alertrow">' +
@@ -834,7 +833,7 @@ function vAdmin(){
       '<input type="file" id="reportLogoFile" accept="image/*" hidden>' +
     '</div>' +
     '<form id="adminForm">' +
-      '<label class="f"><span>الاسم</span><input type="text" name="name" value="'+esc(a.name)+'" placeholder="مثلاً: الأب شربل سمير"></label>' +
+      '<label class="f"><span>الاسم</span><input type="text" name="name" value="'+esc(a.name)+'" placeholder="الأب شربل سمير"></label>' +
       '<label class="f"><span>الصفة</span><input type="text" name="title" value="'+esc(a.title||'مسؤول إعداد الرعايا')+'"></label>' +
       '<label class="f"><span>رقم التليفون</span><input type="tel" name="phone" dir="ltr" value="'+esc(a.phone)+'" placeholder="01xxxxxxxxx"></label>' +
       '<button class="btn primary block" type="submit">حفظ</button>' +
@@ -866,7 +865,7 @@ function vGuide(){
   return '<div class="card"><h2 style="margin:0 0 8px;font-size:18px">إيه هو التطبيق ده؟</h2>' +
     '<p style="margin:0 0 10px">ده دفتر إعداد الرعايا بتاع المطرانية، شغال على موبايلك ومن غير نت.</p>' +
     '<p style="margin:0">الشكل شجرة: <b>المطرانية</b> ← تحتها <b>مناطق</b> ← تحتها <b>مراكز</b> ← تحتها <b>قرى</b>. وكل واحدة ليها صفحة فيها كل حاجة عنها.</p></div>' +
-  '<div class="card"><b>١. تبدأ إزاي</b><div class="muted" style="margin-top:6px">لو لسه فيه بيانات «مثال»، اضغط «امسح الأمثلة» من الرئيسية. وبعدها اضغط «أضف منطقة» وسمّيها. جوه المنطقة هتلاقي «أضف مركز»، وجوه المركز «أضف قرية».</div></div>' +
+  '<div class="card"><b>١. تبدأ إزاي</b><div class="muted" style="margin-top:6px">لو لسه فيه بيانات للتجربة، اضغط «امسح بيانات التجربة» من الرئيسية. وبعدها اضغط «أضف منطقة» وسمّيها. جوه المنطقة هتلاقي «أضف مركز»، وجوه المركز «أضف قرية».</div></div>' +
   '<div class="card"><b>٢. صفحة كل مكان</b><div class="muted" style="margin-top:6px">في كل مركز وقرية: الراعي ورقمه (مع اتصال وواتساب)، الأعداد، الخدمات، الاحتياجات والمشاريع، وملاحظة بتاريخ آخر تحديث. كل ده من زرار «تعديل».</div></div>' +
   '<div class="card"><b>٣. الإجماليات</b><div class="muted" style="margin-top:6px">المركز بيجمع القرى اللي تحته، والمنطقة بتجمع كل مراكزها وقُراها، والمطرانية بتجمع الكل. ومكتوب جنب كل رقم نسبته عن السنة اللي فاتت.</div></div>' +
   '<div class="card"><b>٤. الاعتماد</b><div class="muted" style="margin-top:6px">أي مركز أو قرية بيظهر «لسه ما اعتمدش» لحد ما تضغط «اعتماد» من صفحته. وانت تقدر تعدّل أي رقم في أي وقت من غير ما حد يبعتلك حاجة.</div></div>' +
