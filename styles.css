@@ -331,3 +331,29 @@ html[data-theme="dark"] .st .sub{color:var(--gold2)}
 .minitbl th,.minitbl td{font-size:12.5px;padding:5px 4px}
 .svcedit .sv-leader,.svcedit .sv-served,.svcedit .sv-youth{flex:1}
 .svcedit .sv-name[readonly]{background:#f1f5f9;color:#41576b;font-weight:700}
+
+/* ---------- رسوم دائرية ومقارنة المناطق ---------- */
+.donut{display:block}
+.cmprow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cmprow:last-child{border-bottom:0}
+.cmpdonut{flex:none}
+.cmpinfo{flex:1;min-width:0}
+.cmpname{font-weight:700;font-size:14px}
+.cmpnums{font-size:12px;color:var(--muted);margin-top:3px}
+.cmpgrowth{flex:none;text-align:center}
+.cmpgrowth .glabel{display:block;font-size:10px;color:var(--muted);margin-bottom:3px}
+.gcirc{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:46px;border-radius:50%;font-size:12px;font-weight:700}
+.gcirc.up{background:#e8f7ec;color:#1f7a32}
+.gcirc.down{background:#fdecec;color:#b3261e}
+.gcirc.flat{background:#eef3f8;color:#7b8fa3}
+html[data-theme="dark"] .gcirc.up{background:#12301c;color:#9be0b0}
+html[data-theme="dark"] .gcirc.down{background:#3a1d1d;color:#ffb4a8}
+.cmpdonuts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cmpcell{text-align:center;font-size:12px;color:var(--muted)}
+.cmpcell-n{margin-bottom:4px;font-weight:600;color:var(--text);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmpcell .donut{margin:0 auto}
+.warncard{border-color:#f3d3a3;background:#fff8ee}
+html[data-theme="dark"] .warncard{background:#2c2110;border-color:#4a3a1a}
+.warnlist{margin:8px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.7}
+.warnlist li{margin-bottom:4px}
+.warnrow .k{color:#a9541a}
