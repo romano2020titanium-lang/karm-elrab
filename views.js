@@ -224,12 +224,7 @@ function vHome(){
     '<div class="grid2 btns">' +
     '<a class="btn" href="#/search">'+ico('search')+' بحث وفلاتر</a>' +
     '<a class="btn" href="#/stats">'+ico('chart')+' إحصائيات</a>' +
-    '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
     '<a class="btn" href="#/report">'+ico('doc')+' تقرير رسمي</a>' +
-    '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
-    '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
-    '<a class="btn" href="#/backup">'+ico('save')+' النسخ والرجوع</a>' +
-    '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
     '</div></div>';
 
   html += '<div class="home-ver">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>' +
@@ -1008,7 +1003,7 @@ function vBackup(){
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="import-csv">'+ico('upload',18)+' استيراد من Excel / CSV</button></div>' +
     '<div class="muted" style="margin-top:6px">من Excel: File ← Save as ← CSV UTF-8. لازم يكون فيه أعمدة: المنطقة، المركز، القرية (أو الحي)، الكنيسة، الراعي، الأعداد.</div>' +
-    '<input type="file" id="csvFile" accept=".csv,text/csv" hidden>' +
+    '<input type="file" id="csvFile" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>' +
   '</div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>رجوع لنسخة قديمة</h2><span class="count">'+S.snapshots.length+'</span></div><div class="card">' +
@@ -1126,6 +1121,7 @@ function vMore(){
     '<div class="grid2 btns" style="margin-top:8px">' +
       '<a class="btn" href="#/backup">'+ico('save')+' النسخ والرجوع</a>' +
       '<a class="btn" href="#/backup">'+ico('upload')+' استيراد Excel / CSV</a>' +
+      '<button class="btn" data-act="download-template">'+ico('download')+' نزّل التمبلت</button>' +
     '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="grid2 btns">' +
