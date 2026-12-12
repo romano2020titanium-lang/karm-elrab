@@ -414,3 +414,5 @@ html[data-theme="dark"] .ch-sec{color:#ffe9a8}
 .church-imgs{display:flex;gap:10px;margin:8px 0}
 .ch-img{max-width:84px;max-height:84px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:3px;object-fit:contain}
 .ch-img.seal{border-radius:50%}
+.kv.tot{font-weight:800;background:#f4f7fa;border-radius:8px;padding:6px 8px;margin:2px 0}
+html[data-theme="dark"] .kv.tot{background:#16232e}
