@@ -331,12 +331,13 @@ function schedSheet(id, day){
   var f = document.getElementById('schForm');
   f.addEventListener('submit', function(ev){
     ev.preventDefault();
+    if(!mainSaveGate()) return;
     var nm = (f.querySelector('[name=name]').value || '').trim();
     if(!nm){ alert('اكتب اسم الخدمة الأول'); return; }
     n.sched = n.sched || [];
     n.sched.push({ id: uid(), day: day, name: nm, time: f.querySelector('[name=time]').value || '' });
     n.updatedAt = Date.now();
-    saveData();
+    if(!saveWorkspace()){n.sched.pop();return;}
     closeSheet();
     window.CH = window.CH || {};
     window.CH[n.id] = true;
@@ -432,6 +433,8 @@ function addNameSheet(type, parentId, kind){
 }
 
 function saveAddName(form){
+  var before=JSON.parse(JSON.stringify(S));
+  var undoBefore=(typeof UNDO_STACK!=='undefined' && UNDO_STACK)?UNDO_STACK.slice():null;
   var type = form.getAttribute('data-type');
   var parentId = form.getAttribute('data-parent') || '';
   var fd = new FormData(form);
@@ -450,7 +453,8 @@ function saveAddName(form){
     updatedAt:Date.now(), demo:false };
   S.nodes.push(n);
   logAdd(n.id, 'إضافة', 'أضاف '+TYPES[type].label+': '+name + (parent ? ' تحت '+parent.name : ''));
-  saveData(); closeSheet(); render();
+  if(!saveWorkspace()){ if(S.updatedAt===before.updatedAt) S=before; if(undoBefore) UNDO_STACK=undoBefore; return; }
+  closeSheet(); render();
 }
 
 function quickCentersFor(regionId){
@@ -532,6 +536,8 @@ function moveSheet(n){
 }
 
 function saveNodeForm(form){
+  var before=JSON.parse(JSON.stringify(S));
+  var undoBefore=(typeof UNDO_STACK!=='undefined' && UNDO_STACK)?UNDO_STACK.slice():null;
   var id = form.getAttribute('data-id');
   var type = form.getAttribute('data-type');
   var fd = new FormData(form);
@@ -626,7 +632,8 @@ function saveNodeForm(form){
   n.updatedAt = Date.now();
   n.demo = false;
   logAdd(n.id, isNew?'إضافة':'تعديل', isNew ? ('أضاف '+TYPES[type].label+': '+n.name) : ('عدّل '+n.name + (oldInd !== n.stats.individuals ? ' — الأفراد '+fmt(oldInd)+' ← '+fmt(n.stats.individuals) : '')));
-  saveData(); closeSheet(); render();
+  if(!saveWorkspace()){ if(S.updatedAt===before.updatedAt) S=before; if(undoBefore) UNDO_STACK=undoBefore; return; }
+  closeSheet(); render();
 }
 
 /* ---------- التصدير ---------- */
@@ -674,8 +681,8 @@ function download(name, text, mime){
   setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
 function driveBackup(){
-  saveLocalBackup();
-  render();
+  if(!saveLocalBackup()) return;
+  refreshSaveStatus();
   flushBackupQueue(false);
 }
 function shareBackup(){
@@ -720,6 +727,7 @@ function findOrMake(type, name, parentId){
   return n;
 }
 function importCSV(file){
+  if(!mainSaveGate()) return;
   var nm = (file && file.name) || '';
   if(/\.(xlsx|xlsm)$/i.test(nm)){
     var rb = new FileReader();
@@ -789,30 +797,44 @@ function importText(rawTxt){
       target.updatedAt = Date.now();
       if(JSON.stringify(target.stats) === before) updated++; else added++;
     }
-    saveData();
     logAdd('', 'استيراد', 'استورد ملف Excel/CSV — ' + added + ' صف فيه أرقام جديدة');
+    if(!saveWorkspace()) return;
     render();
     alert('تم الاستيراد.\nصفوف فيها أرقام: ' + added + '\nصفوف اتقرأت: ' + (lines.length-1) + '\nراجع الأرقام في الشجرة قبل ما تعتمدها.');
 }
 
 /* ---------- طابور الرفع على الدرايف ---------- */
-var QKEY = 'karm_upload_queue_v1';
+var QKEY = KEY + ':drive-backup-v2';
 function qRead(){ try{ return JSON.parse(localStorage.getItem(QKEY)||'null'); }catch(e){ return null; } }
-function qWrite(v){ try{ if(v) localStorage.setItem(QKEY, JSON.stringify(v)); else localStorage.removeItem(QKEY); }catch(e){} }
-function backupPending(){ return !!qRead(); }
-function saveLocalBackup(){
-  var txt = JSON.stringify(S);
-  var item = { at: Date.now(), name: 'karm-elrab-' + stamp() + '.json', data: txt };
-  qWrite(item);
-  S.lastBackup = Date.now();
-  saveData();
-  return item;
+function qWrite(v){ try{ if(v) localStorage.setItem(QKEY, JSON.stringify(v)); else localStorage.removeItem(QKEY); return true; }catch(e){ return false; } }
+function persistedStamp(key){ try{ return Number(localStorage.getItem(KEY+':'+key))||0; }catch(e){ return 0; } }
+function savedRevision(){ try{var raw=localStorage.getItem(KEY);return Number(raw&&JSON.parse(raw).lastWorkspaceSave)||0;}catch(e){return 0;} }
+function putStamp(key,value){ try{ localStorage.setItem(KEY+':'+key,String(value)); return true; }catch(e){ return false; } }
+function mainSaveGate(){
+  if(DEMO || navigator.onLine===false || (window.KARM_DRIVE && KARM_DRIVE.bound())) return true;
+  if(savedRevision() || S.nodes.some(function(n){return !n.demo;})) return true;
+  alert('اربط حساب جوجل الأول عشان الحفظ يتم');
+  return false;
 }
-function uploadBackup(item){
-  return new Promise(function(resolve, reject){
-    if(!window.KARM_DRIVE || !window.KARM_DRIVE.upload){ reject(new Error('no-upload-endpoint')); return; }
-    Promise.resolve(window.KARM_DRIVE.upload(item.name, item.data)).then(resolve, reject);
-  });
+function driveBound(){ return !!(window.KARM_DRIVE&&KARM_DRIVE.bound()); }
+function markLocalSaved(){
+  if(DEMO || route().name==='fill') return;
+  refreshSaveStatus();
+  setTimeout(function(){flushBackupQueue(true);},500);
+}
+function saveWorkspace(){
+  if(!saveData(true)) return false;
+  markLocalSaved();
+  return true;
+}
+function refreshSaveStatus(){
+  document.querySelectorAll('[data-drive-state]').forEach(function(out){ out.textContent=driveStateText(); });
+}
+function backupPending(){ return !!qRead() || savedRevision()>persistedStamp('drive-save'); }
+function saveLocalBackup(){
+  var item={at:Date.now(),name:'karm-elrab-'+stamp()+'.json',data:JSON.stringify(withPhotos(S)),account:window.KARM_DRIVE?KARM_DRIVE.bound():''};
+  if(!qWrite(item)){ alert('مقدرتش أحفظ النسخة الاحتياطية على الجهاز. مساحة التخزين ممكن تكون خلصت.'); return null; }
+  return item;
 }
 var DRIVE_LIST = null;
 var DRIVE_LIST_AT = 0;
@@ -847,35 +869,42 @@ function driveRestore(fid){
       alert('اترجعت النسخة. راجع الأرقام.');
     });
 }
+var DRIVE_FLUSHING=false;
 function flushBackupQueue(silent){
-  var item = qRead();
-  if(!item) return;
-  if(!navigator.onLine){ if(!silent) alert('مفيش نت دلوقتي. النسخة محفوظة على الموبايل وهتترفع لوحدها أول ما النت يرجع.'); render(); return; }
-  uploadBackup(item).then(function(){
-    qWrite(null);
-    S.lastBackup = Date.now();
-    S.lastDriveUpload = Date.now();
-    logAdd('','نسخة','رفع نسخة على الدرايف');
-    saveData(); render();
-    if(!silent) alert('النسخة اترفعت على الدرايف.');
-  }).catch(function(err){
-    render();
-    if(!silent) alert('النسخة محفوظة على الموبايل، لكن الرفع على الدرايف محتاج تسجيل دخول جوجل مرة واحدة. (تفاصيل: ' + (err && err.message ? err.message : 'غير معروف') + ')');
+  if(DEMO || (route().name==='fill') || DRIVE_FLUSHING || !backupPending()) return;
+  var account=window.KARM_DRIVE && KARM_DRIVE.bound();
+  if(!account || !KARM_DRIVE.isLinked() || navigator.onLine===false){
+    refreshSaveStatus();
+    if(!silent) alert(navigator.onLine===false?'اتحفظ على الجهاز. الرفع هيتحاول لما النت يرجع.':'اتحفظ على الجهاز. اربط حساب جوجل عشان يتم الرفع.');
+    return;
+  }
+  var item=qRead(), stampNow=savedRevision();
+  if(item && item.account && item.account!==account) return;
+  if(!item){
+    try{
+      var data=JSON.parse(localStorage.getItem(KEY)||'null');
+      if(!data || Number(data.updatedAt)<stampNow) return;
+      item={at:0,name:'karm-elrab-'+stamp()+'-'+stampNow+'.json',data:JSON.stringify(withPhotos(data))};
+    }catch(e){return;}
+  }
+  DRIVE_FLUSHING=true;
+  KARM_DRIVE.upload(item.name,item.data).then(function(){
+    DRIVE_FLUSHING=false;
+    if(item.at){var q=qRead();if(q&&q.at===item.at) qWrite(null);}
+    else putStamp('drive-save',Math.max(stampNow,persistedStamp('drive-save')));
+    putStamp('drive-last-ok',Date.now());
+    refreshSaveStatus();
+    if(!silent) alert('اترفع للدرايف');
+    if(backupPending() && (stampNow<savedRevision() || (item.at && !qRead()))) flushBackupQueue(true);
+  }).catch(function(){
+    DRIVE_FLUSHING=false;
+    refreshSaveStatus();
+    if(!silent) alert('اتحفظ على الجهاز، بس الرفع للدرايف ما تمش. راجع النت أو أعد ربط نفس حساب جوجل.');
   });
 }
-window.addEventListener('online', function(){ flushBackupQueue(true); });
-var DRIVE_EVERY = 3 * 24 * 60 * 60 * 1000;
-function driveAutoCheck(){
-  try{
-    if(!window.KARM_DRIVE || !KARM_DRIVE.isLinked || !KARM_DRIVE.isLinked()) return;
-    if(!S.driveLinked) return;
-    var last = Number(S.lastDriveUpload || 0);
-    if(Date.now() - last < DRIVE_EVERY) return;
-    saveLocalBackup();
-    flushBackupQueue(true);
-  }catch(e){}
-}
-setTimeout(driveAutoCheck, 2500);
+window.addEventListener('online',function(){flushBackupQueue(true);});
+window.addEventListener('focus',function(){flushBackupQueue(true);});
+setTimeout(function(){flushBackupQueue(true);},2500);
 function withPhotos(o){
   var copy = JSON.parse(JSON.stringify(o));
   function put(ref){ return photoSrc(ref) || ''; }
@@ -1042,6 +1071,7 @@ document.addEventListener('click', async function(ev){
   if(!el) return;
   var act = el.getAttribute('data-act');
   var id = el.getAttribute('data-id');
+  if(['save-eparchy','save-subtitle','save-loc','my-loc','do-quick-add','save-rename','do-move','del','fix-stats','approve','need-toggle','do-archive','inbox-apply','inbox-reject','inbox-read'].indexOf(act)>=0 && !mainSaveGate()) return;
 
   if(act === 'go'){ go(el.getAttribute('data-to')); return; }
   if(act === 'back'){ history.length > 1 ? history.back() : go('#/'); return; }
@@ -1109,7 +1139,7 @@ document.addEventListener('click', async function(ev){
     if(!added){ if(typeof UNDO_STACK!=='undefined' && UNDO_STACK.length) UNDO_STACK.pop(); closeSheet(); render(); alert('كل الأسماء دي موجودة قبل كده — مفيش جديد اتضاف.'); return; }
     if(typeof UNDO_STACK!=='undefined' && UNDO_STACK.length) UNDO_STACK[UNDO_STACK.length-1].label = 'إضافة ' + added + ' ' + TYPES[qType].plural + (dup ? ' (اتجاهل ' + dup + ' مكرر)' : '');
     logAdd(qPid||'', 'إضافة سريعة', 'أضاف '+added+' '+TYPES[qType].label+' بالاسم' + (dup ? ' (اتجاهل '+dup+' مكرر)' : ''));
-    saveData(); closeSheet(); render();
+    if(!saveWorkspace()) return; closeSheet(); render();
     alert('اتضافوا: ' + added + (dup ? '\nاتجاهل: ' + dup + ' اسم مكرر كان موجود قبل كده.' : ''));
     return;
   }
@@ -1121,7 +1151,7 @@ document.addEventListener('click', async function(ev){
       pushUndo('نقل ' + nn.name);
       nn.parentId = to.value; nn.updatedAt = Date.now();
       logAdd(nn.id, 'نقل', 'نقل '+nn.name+' تحت '+((byId(to.value)||{}).name||''));
-      saveData(); closeSheet(); render();
+      if(!saveWorkspace()) return; closeSheet(); render();
     }
     return;
   }
@@ -1134,7 +1164,7 @@ document.addEventListener('click', async function(ev){
       var doomed = descendants(id).map(function(x){ return x.id; });
       logAdd('', 'حذف', 'حذف '+d.name + (count?(' و'+count+' سجل تحته'):''));
       S.nodes = S.nodes.filter(function(x){ return x.id !== id && doomed.indexOf(x.id) === -1; });
-      saveData(); go('#/'); render();
+      if(!saveWorkspace()) return; go('#/'); render();
     }
     return;
   }
@@ -1142,7 +1172,7 @@ document.addEventListener('click', async function(ev){
     var fs2 = byId(id);
     if(fs2){ pushUndo('تصحيح أفراد ' + fs2.name); fs2.stats.individuals = catSum(fs2.stats); fs2.updatedAt = Date.now();
       logAdd(fs2.id,'تصحيح','ظبط الأفراد على مجموع الفئات ('+fs2.stats.individuals+')');
-      saveData(); render(); }
+      if(!saveWorkspace()) return; render(); }
     return;
   }
   if(act === 'approve'){
@@ -1150,13 +1180,13 @@ document.addEventListener('click', async function(ev){
     pushUndo((a.approvedAt ? 'إلغاء اعتماد ' : 'اعتماد ') + a.name);
     if(a.approvedAt){ a.approvedAt = null; logAdd(a.id,'إلغاء اعتماد','ألغى اعتماد '+a.name); }
     else { a.approvedAt = Date.now(); logAdd(a.id,'اعتماد','اعتمد بيانات '+a.name); }
-    saveData(); render(); return;
+    if(!saveWorkspace()) return; render(); return;
   }
   if(act === 'need-toggle'){
     var p = byId(id); var nid = el.getAttribute('data-nid');
     if(p){
       p.needsList.forEach(function(x){ if(x.id === nid){ x.status = x.status === 'done' ? 'open' : 'done'; logAdd(p.id,'احتياج',(x.status==='done'?'تم':'اتفتح')+': '+x.text); } });
-      saveData(); render();
+      if(!saveWorkspace()) return; render();
     }
     return;
   }
@@ -1194,7 +1224,7 @@ document.addEventListener('click', async function(ev){
     var sn = byId(id); var v = document.getElementById('locVal').value;
     var ll = parseLatLng(v);
     if(!sn) return;
-    if(ll){ sn.lat = ll.lat; sn.lng = ll.lng; logAdd(sn.id,'موقع','حدّد موقع '+sn.name); saveData(); closeSheet(); render(); }
+    if(ll){ sn.lat = ll.lat; sn.lng = ll.lng; logAdd(sn.id,'موقع','حدّد موقع '+sn.name); if(saveWorkspace()){ closeSheet(); render(); } }
     else alert('مش لاقي إحداثيات في الكلام ده. جرّب تلصق رابط جوجل مابس أو رقمين زي: 26.855, 31.360');
     return;
   }
@@ -1221,12 +1251,12 @@ document.addEventListener('click', async function(ev){
     var sv = (document.getElementById('subVal').value || '').trim();
     S.subtitle = sv || APP_SUB;
     logAdd('','اسم','غيّر السطر التعريفي إلى '+S.subtitle);
-    saveData(); closeSheet(); render();
+    if(saveWorkspace()){ closeSheet(); render(); }
     return;
   }
   if(act === 'save-eparchy'){
     var val = (document.getElementById('epName').value || '').trim();
-    if(val){ S.eparchy = val; logAdd('','اسم','غيّر اسم المطرانية إلى '+val); saveData(); closeSheet(); render(); }
+    if(val){ S.eparchy = val; logAdd('','اسم','غيّر اسم المطرانية إلى '+val); if(saveWorkspace()){ closeSheet(); render(); } }
     return;
   }
   if(act === 'share-backup'){ driveBackup(); return; }
@@ -1236,10 +1266,13 @@ document.addEventListener('click', async function(ev){
     return;
   }
   if(act === 'drive-link'){
+    if(DEMO||route().name==='fill') return;
     if(window.KARM_DRIVE && window.KARM_DRIVE.link){
-      window.KARM_DRIVE.link().then(function(){ S.driveLinked = true; saveData(); render(); flushBackupQueue(true); })
-        .catch(function(err){ S.driveLinked = false; saveData(); render();
-          alert('الربط بالدرايف ما تمش: ' + (err && err.message ? err.message : 'حاول تاني') + '\nالزرار موجود زي ما هو، اضغط «إعادة الربط» في أي وقت.'); });
+      window.KARM_DRIVE.link().then(function(){ S.driveLinked = true; if(route().name==='more' && document.getElementById('sheetWrap').hidden) render(); refreshSaveStatus(); flushBackupQueue(true); })
+        .catch(function(err){
+          if(err && err.message==='link-cancelled') return;
+          refreshSaveStatus();
+          alert(err && err.message==='wrong-account' ? 'المتصفح ده مربوط بحساب جوجل تاني. اختار نفس الحساب، أو استخدم ملف متصفح منفصل للمطرانية التانية. بياناتك ما اتنقلتش.' : 'ربط جوجل ما تمش. جرّب تاني من «المزيد».'); });
     } else {
       S.driveLinked = false; saveData(); render();
       alert('الربط بالدرايف لسه محتاج إعداد تسجيل دخول جوجل على السيرفر (شغال عليه).\nنسختك على الموبايل محفوظة ومش هتضيع، والزرار هيفضل موجود هنا.');
@@ -1266,7 +1299,7 @@ document.addEventListener('click', async function(ev){
     var oldName = sn2.name;
     sn2.name = nv; sn2.updatedAt = Date.now();
     logAdd(sn2.id, 'تعديل', 'غيّر الاسم: '+oldName+' ← '+nv);
-    saveData(); closeSheet(); render();
+    if(!saveWorkspace()) return; closeSheet(); render();
     return;
   }
   if(act === 'export'){ exportData(); return; }
@@ -1338,7 +1371,7 @@ document.addEventListener('click', async function(ev){
     S.archive.push(snap);
     S.archive.sort(function(a,b){ return a.year < b.year ? 1 : -1; });
     logAdd('', 'أرشيف', 'أرشف سنة ' + yr + ' — ' + snap.nodes.length + ' مكان');
-    saveData(); closeSheet(); render();
+    if(saveWorkspace()){ closeSheet(); render(); }
     alert('اتأرشدت سنة ' + yr + ' (' + snap.nodes.length + ' مكان).');
     return;
   }
@@ -1375,9 +1408,10 @@ document.addEventListener('click', async function(ev){
       var nid = f ? (f.getAttribute('data-id') || '') : '';
       var n = nid ? byId(nid) : null;
       if(n){
+        var oldLat=n.lat, oldLng=n.lng, oldLog=S.log.slice();
         n.lat = Number(la); n.lng = Number(ln); n.updatedAt = Date.now();
         logAdd(n.id, 'تعديل', 'حدّد موقع ' + n.name);
-        saveData();
+        if(!saveWorkspace()){ n.lat=oldLat; n.lng=oldLng; S.log=oldLog; locMsgShow('الموقع اتحدد لكن ما اتحفظش على الجهاز.', false); return; }
         locMsgShow('اتسجّل الموقع ✓ ' + la + ', ' + ln + ' — الصفحة هتفضل مفتوحة زي ما هي.', true);
         _needRenderOnClose = true;
       } else {
@@ -1548,16 +1582,19 @@ window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMa
 });
 
 document.addEventListener('submit', function(ev){
-  if(ev.target && ev.target.id === 'nodeForm'){ ev.preventDefault(); saveNodeForm(ev.target); }
-  if(ev.target && ev.target.id === 'addNameForm'){ ev.preventDefault(); saveAddName(ev.target); }
+  if(ev.target && ev.target.id === 'nodeForm'){ ev.preventDefault(); if(mainSaveGate()) saveNodeForm(ev.target); }
+  if(ev.target && ev.target.id === 'addNameForm'){ ev.preventDefault(); if(mainSaveGate()) saveAddName(ev.target); }
   if(ev.target && ev.target.id === 'adminForm'){
     ev.preventDefault();
+    if(!mainSaveGate()) return;
     var fd = new FormData(ev.target);
+    var oldAdmin = Object.assign({},S.admin);
     S.admin.name = (fd.get('name')||'').trim();
     S.admin.title = (fd.get('title')||'').trim();
     S.admin.phone = (fd.get('phone')||'').trim();
     S.admin.signName = (fd.get('signName')||'').trim() || 'الأب شربل سمير';
-    saveData(); render(); alert('تم الحفظ.');
+    if(!saveWorkspace()){ S.admin=oldAdmin; return; }
+    render(); alert('اتحفظ على الجهاز');
   }
 });
 document.addEventListener('change', function(ev){
@@ -1663,9 +1700,10 @@ document.getElementById('sheetWrap').addEventListener('click', function(ev){
 window.addEventListener('hashchange', render);
 
 applyTheme();
-autoSnapshot();
-/* الصور: تحميل من IndexedDB + نقل القديم من البيانات، وبعدها رسم */
-photosLoadAll().then(function(){ return photosMigrate(); }).then(function(){ try{ render(); }catch(e){} }).catch(function(){ try{ render(); }catch(e){} });
+if(route().name!=='fill'){
+  autoSnapshot();
+  photosLoadAll().then(function(){ return photosMigrate(); }).then(function(){ try{ render(); }catch(e){} }).catch(function(){ try{ render(); }catch(e){} });
+}
 render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
@@ -1676,21 +1714,34 @@ if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') ==
 var DRIVE_CLIENT_ID = '1069364775527-coum7eu0r4mngbui973n3kdt0mnt9o53.apps.googleusercontent.com';
 var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE_FOLDER = 'كرم الرب';
-var DRIVE_WEB = 'https://romano2020titanium-lang.github.io/karm-elrab/app.html';
-var DRIVE_HANDOFF = (location.search.indexOf('drive=1') >= 0);
 window.KARM_DRIVE = (function(){
-  var TKEY = 'karm_drive_tok';
-  var folderId = localStorage.getItem('karm_drive_folder') || '';
+  var TKEY = KEY + ':drive-token-v2';
+  var AKEY = KEY + ':drive-account-v2';
+  function bound(){ try{ return localStorage.getItem(AKEY)||''; }catch(e){ return ''; } }
   function readTok(){
     try{
-      var j = JSON.parse(localStorage.getItem(TKEY) || 'null');
-      return (j && j.t && j.e && Date.now() < j.e - 60000) ? j.t : null;
+      var j = JSON.parse(sessionStorage.getItem(TKEY) || 'null');
+      return (j && j.account && j.account === bound() && j.t && Date.now() < j.e - 60000) ? j.t : null;
     }catch(e){ return null; }
   }
-  function writeTok(t, secs){
-    try{ localStorage.setItem(TKEY, JSON.stringify({ t: t, e: Date.now() + ((Number(secs) || 3600) * 1000) })); }catch(e){}
+  function driveJson(url,token,opts){
+    opts = Object.assign({}, opts||{}); opts.cache='no-store'; opts.headers=Object.assign({},opts.headers||{},{Authorization:'Bearer '+token});
+    return fetch(url,opts).then(function(r){
+      if(!r.ok){ if(r.status===401) sessionStorage.removeItem(TKEY); throw new Error(r.status===401?'need-link':'drive-'+r.status); }
+      return r.json();
+    });
   }
-  function redirectUri(){ return location.origin + location.pathname; }
+  function bindToken(t,secs){
+    return driveJson('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)',t).then(function(j){
+      var id=j&&j.user&&j.user.permissionId;
+      if(!id) throw new Error('identity');
+      if(bound() && id!==bound()) throw new Error('wrong-account');
+      if(!bound() && localStorage.getItem(KEY) && (S.nodes.length || S.lastBackup || S.driveLinked) && !window.confirm('فيه بيانات محفوظة على المتصفح ده. اربط حساب جوجل الخاص بالبيانات دي فقط. لو ده حساب مطرانية تانية، استخدم ملف متصفح منفصل. هل الحساب المختار يخص البيانات الموجودة؟')) throw new Error('link-cancelled');
+      localStorage.setItem(AKEY,id);
+      sessionStorage.setItem(TKEY, JSON.stringify({ t:t, e:Date.now()+(Number(secs)||3600)*1000, account:id }));
+      return t;
+    });
+  }
   var gisLoading = null;
   function loadGis(){
     if(gisLoading) return gisLoading;
@@ -1719,8 +1770,7 @@ window.KARM_DRIVE = (function(){
           callback: function(r){
             done = true;
             if(r && r.access_token){
-              writeTok(r.access_token, r.expires_in);
-              res(r.access_token);
+              bindToken(r.access_token,r.expires_in).then(res,rej);
             } else { rej(new Error('no-token')); }
           },
           error_callback: function(e){
@@ -1728,60 +1778,20 @@ window.KARM_DRIVE = (function(){
             rej(new Error((e && (e.type || e.message)) || 'auth-error'));
           }
         });
-        try{ tc.requestAccessToken({ prompt: readTok() ? '' : 'consent' }); }
+        try{ tc.requestAccessToken({ prompt:'select_account' }); }
         catch(e){ rej(e); }
       });
     });
   }
-  function boot(){
-    var h = location.hash || '';
-    if(h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0) return false;
-    var pending = false;
-    try{ pending = localStorage.getItem('karm_drive_pending') === '1'; localStorage.removeItem('karm_drive_pending'); }catch(e){}
-    if(!pending) return false;
-    var q = {};
-    h.replace(/^#/, '').split('&').forEach(function(p){
-      var i = p.indexOf('=');
-      if(i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1));
-    });
-    try{ history.replaceState(null, '', location.pathname + location.search + '#/more'); }catch(e){ location.hash = '#/more'; }
-    if(q.access_token){
-      if(DRIVE_HANDOFF){
-        location.href = 'karmelrab://oauth?access_token=' + encodeURIComponent(q.access_token) + '&expires_in=' + encodeURIComponent(q.expires_in || '3600');
-        return true;
-      }
-      writeTok(q.access_token, q.expires_in);
-      if(window.S){ S.driveLinked = true; if(typeof saveData === 'function') saveData(); }
-      setTimeout(function(){
-        try{ render(); }catch(e){}
-        if(typeof flushBackupQueue === 'function') flushBackupQueue(true);
-      }, 500);
-      return true;
-    }
-    if(q.error){
-      setTimeout(function(){ alert('الربط محتاج موافقة على شاشة جوجل. (السبب: ' + q.error + ')'); }, 500);
-      return true;
-    }
-    return false;
-  }
   function ensureFolder(tk){
-    if(folderId) return Promise.resolve(folderId);
-    var q = encodeURIComponent("name='" + DRIVE_FOLDER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-    return fetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name)', { headers: { Authorization: 'Bearer ' + tk } })
-      .then(function(r){ return r.json(); })
-      .then(function(j){
-        if(j && j.files && j.files.length){
-          folderId = j.files[0].id; localStorage.setItem('karm_drive_folder', folderId); return folderId;
-        }
-        return fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
-        }).then(function(r){ return r.json(); }).then(function(f){
-          if(!f || !f.id) throw new Error('folder-failed');
-          folderId = f.id; localStorage.setItem('karm_drive_folder', folderId); return folderId;
-        });
-      });
+    var q = encodeURIComponent("name='" + DRIVE_FOLDER + "' and mimeType='application/vnd.google-apps.folder' and 'me' in owners and trashed=false");
+    return driveJson('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name,ownedByMe,shared)',tk).then(function(j){
+      var pick=(j.files||[]).find(function(f){ return f.ownedByMe && f.shared===false; });
+      if(pick) return pick.id;
+      return driveJson('https://www.googleapis.com/drive/v3/files?fields=id,ownedByMe,shared',tk,{
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name:DRIVE_FOLDER, mimeType:'application/vnd.google-apps.folder' })
+      }).then(function(f){ if(!f.id || !f.ownedByMe || f.shared!==false) throw new Error('folder-failed'); return f.id; });
+    });
   }
   function put(tk, fid, name, data){
     var b = 'karm' + Date.now();
@@ -1798,8 +1808,8 @@ window.KARM_DRIVE = (function(){
     });
   }
   function link(){
-    if(readTok()) return ensureFolder(readTok()).then(function(){ return true; });
-    return goAuth().then(function(){ return ensureFolder(readTok()).then(function(){ return true; }); });
+    if(readTok()) return Promise.resolve(true);
+    return goAuth().then(function(){ return true; });
   }
   function upload(name, data){
     var t = readTok();
@@ -1810,7 +1820,7 @@ window.KARM_DRIVE = (function(){
     var t = readTok();
     if(!t) return Promise.reject(new Error('need-link'));
     return ensureFolder(t).then(function(fid){
-      var q = encodeURIComponent("'" + fid + "' in parents and trashed=false and mimeType='application/json'");
+      var q = encodeURIComponent("'" + fid + "' in parents and 'me' in owners and trashed=false and mimeType='application/json'");
       return fetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=createdTime desc&pageSize=30&fields=files(id,name,createdTime,size)',
         { headers: { Authorization: 'Bearer ' + t } });
     }).then(function(r){ return r.json(); }).then(function(j){
@@ -1828,7 +1838,7 @@ window.KARM_DRIVE = (function(){
       }));
     });
   }
-  return { link: link, upload: upload, boot: boot, listBackups: listBackups, isLinked: function(){ return !!readTok(); } };
+  return { link: link, upload: upload, listBackups: listBackups, bound: bound, isLinked: function(){ return !!readTok(); } };
 })();
 
 /* ---------- قراءة Excel (.xlsx) وكتابة تمبلت — بدون مكتبات ---------- */
@@ -1997,7 +2007,11 @@ function buildTemplateXlsx(){
   return zipStore(files);
 }
 
-if(window.KARM_DRIVE && KARM_DRIVE.boot) { try{ KARM_DRIVE.boot(); }catch(e){} }
+try{
+  localStorage.removeItem('karm_drive_tok');
+  localStorage.removeItem('karm_drive_folder');
+  localStorage.removeItem('karm_drive_pending');
+}catch(e){}
 try{
   if(window.KARM_DRIVE && KARM_DRIVE.isLinked && KARM_DRIVE.isLinked() && !S.driveLinked){ S.driveLinked = true; }
 }catch(e){}
@@ -2247,6 +2261,7 @@ function doReset(){
     if(!S.admin || S.admin.resetPass !== h){ alert('كلمة السر غلط.'); return; }
     if(!(await uiConfirm('تأكيد أخير: كل البيانات هتتمسح نهائيًا. تحب نكمل؟'))) return;
     var bk = saveLocalBackup();   // نسخة احتياطية قبل المسح
+    if(!bk) return;
     var keptAdmin = JSON.parse(JSON.stringify(S.admin || {}));
     var keptLic = JSON.parse(JSON.stringify(S.lic || {}));
     var fresh = (typeof newEmpty === 'function') ? newEmpty() : S;
@@ -2509,11 +2524,12 @@ function inboxReadCode(){
   var obj = null;
   try{ obj = JSON.parse(dec64(b64)); }catch(e){ obj = null; }
   if(!obj || !obj.id || !obj.d){ alert('الكود مش مفهوم. اتأكد إنه متلصق كامل.'); return; }
+  if(!byId(obj.id)){ alert('الكود ده مش تابع لأي قرية عندك.'); return; }
   S.inbox = S.inbox || [];
   if(S.inbox.some(function(x){ return Number(x.row) === Number(obj.at); })){ alert('الكود ده متقرا قبل كده.'); return; }
   S.inbox.unshift({ row: obj.at || Date.now(), vid: obj.id, nm: obj.nm || '', who: (obj.d && obj.d.who) || '', at: obj.at || Date.now(), nums: obj.d });
   (S.links||[]).forEach(function(l){ if(l.id === obj.id) l.replied = obj.at || Date.now(); });
-  saveData();
+  if(!saveWorkspace()) return;
   if(ta) ta.value = '';
   render();
   alert('اتقرأ رد «' + (obj.nm || '') + '». راجعه تحت واضغط اعتماد.');
@@ -2554,13 +2570,13 @@ function inboxApply(row){
   S.inbox = (S.inbox||[]).filter(function(x){ return Number(x.row) !== Number(row); });
   (S.links||[]).forEach(function(l){ if(l.id === item.vid){ l.replied = Date.now(); l.st = 'معتمد'; } });
   logAdd(n.id, 'اعتماد رد', 'اعتمد رد ' + (item.who||'الكاهن') + ' على ' + (item.nm||n.name));
-  saveData();
+  if(!saveWorkspace()) return;
   render();
 }
 function inboxReject(row){
   var item = (S.inbox||[]).filter(function(x){ return Number(x.row) === Number(row); })[0];
   S.inbox = (S.inbox||[]).filter(function(x){ return Number(x.row) !== Number(row); });
   if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
-  saveData();
+  if(!saveWorkspace()) return;
   render();
-    }
+      }
