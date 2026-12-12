@@ -152,7 +152,8 @@ function nodeForm(n, type, parentId){
         [0,1,2,3,4,5].map(function(i){
           return '<label class="f"><span>عضو '+(i+1)+'</span><input type="text" name="cm_'+i+'" value="'+esc((n.committee||[])[i]||'')+'"></label>';
         }).join('') +
-      '</div>';
+      '</div>' +
+      '<label class="f"><span>عنوان الكنيسة</span><input type="text" name="address" value="'+esc(n.address||'')+'" placeholder="الشارع / علامة مميزة"></label>';
     html += '<div class="hint">الأعداد الحالية</div><div class="grid3">' +
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
@@ -320,6 +321,7 @@ function saveNodeForm(form){
     n.phone = (fd.get('phone')||'').trim();
     n.email = (fd.get('email')||'').trim();
     n.committee = [0,1,2,3,4,5].map(function(i){ return (fd.get('cm_'+i)||'').trim(); });
+    n.address = (fd.get('address')||'').trim();
     STAT_KEYS.forEach(function(k){
       n.stats[k[0]] = Number(fd.get('st_'+k[0])) || 0;
       n.statsPrev[k[0]] = Number(fd.get('pv_'+k[0])) || 0;
