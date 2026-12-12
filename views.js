@@ -199,7 +199,7 @@ function vHome(){
       '</div>' +
     '</div>' +
     pills(t) +
-    '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
+
     '</section>';
 
   if(demoCount()){
