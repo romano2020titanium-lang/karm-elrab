@@ -23,7 +23,7 @@ function uid(){ return 'n' + Math.random().toString(36).slice(2,9) + Date.now().
 function newSeed(){
   var now = Date.now();
   function mk(o){
-    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'',
+    var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'', email:'',
       stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
       needsList:[], svcList:[], note:'', lat:null, lng:null, approvedAt:null,
       updatedAt:now, demo:true };
@@ -32,7 +32,7 @@ function newSeed(){
   }
   var r = mk({ type:'region', name:'المنطقة الجنوبية (مثال)', demo:true });
   var c = mk({ type:'center', parentId:r.id, name:'مركز صدفا (مثال)', demo:true,
-    church:'كنيسة مار جرجس', priest:'الأب …', phone:'', note:'ده مثال بس — امسحه وابدأ ببياناتك.',
+    church:'كنيسة مار جرجس', priest:'الأب …', phone:'', email:'', note:'ده مثال بس — امسحه وابدأ ببياناتك.',
     stats:{families:120,individuals:528,men:150,women:175,children:145,youth:58,deacons:12},
     statsPrev:{families:110,individuals:495,men:145,women:165,children:135,youth:50,deacons:10},
     svcList:[{id:uid(),name:'مدارس الأحد',count:120},{id:uid(),name:'إيمان ونور',count:38}],
@@ -78,6 +78,7 @@ function fix(d){
     }
     delete n.needs;
     if(n.church === undefined) n.church = '';
+    if(n.email === undefined) n.email = '';
     if(!Array.isArray(n.svcList)) n.svcList = [];
     if(n.approvedAt === undefined) n.approvedAt = null;
     if(n.lat === undefined) n.lat = null;
