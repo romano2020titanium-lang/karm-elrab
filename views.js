@@ -741,6 +741,34 @@ function vReport(){
         cmRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join('') +
         '</table></div>';
     }
+    var detRows = [];
+    kids(r.id).forEach(function(c){
+      if(c.priest || c.phone || c.email || c.address) detRows.push([c.name, c.priest||'—', c.phone||'—', c.email||'—', c.address||'—']);
+      kids(c.id).forEach(function(v3){
+        if(v3.priest || v3.phone || v3.email || v3.address) detRows.push([c.name+' › '+v3.name, v3.priest||'—', v3.phone||'—', v3.email||'—', v3.address||'—']);
+      });
+    });
+    if(detRows.length){
+      html += '<div class="svchead">بيانات كنائس '+esc(r.name)+'</div>';
+      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>الراعي</th><th>التليفون</th><th>الإيميل</th><th>العنوان</th></tr>' +
+        detRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td dir="ltr">'+esc(x[2])+'</td><td dir="ltr">'+esc(x[3])+'</td><td>'+esc(x[4])+'</td></tr>'; }).join('') +
+        '</table></div>';
+    }
+    var needRowsRep = [];
+    kids(r.id).forEach(function(c){
+      (c.needsList||[]).forEach(function(x){ needRowsRep.push([c.name, x.text, x.type, x.status]); });
+      kids(c.id).forEach(function(v4){
+        (v4.needsList||[]).forEach(function(x){ needRowsRep.push([c.name+' › '+v4.name, x.text, x.type, x.status]); });
+      });
+    });
+    if(needRowsRep.length){
+      var NEEDT = { restore:'ترميم', build:'بناء', equip:'تجهيز', other:'أخرى' };
+      var NEEDS = { open:'مفتوح', done:'تم' };
+      html += '<div class="svchead">احتياجات الكنائس في '+esc(r.name)+'</div>';
+      html += '<div class="tscroll"><table><tr><th>الكنيسة</th><th>الاحتياج</th><th>النوع</th><th>الحالة</th></tr>' +
+        needRowsRep.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(NEEDT[x[2]]||x[2]||'—')+'</td><td>'+esc(NEEDS[x[3]]||x[3]||'—')+'</td></tr>'; }).join('') +
+        '</table></div>';
+    }
     var finRows = [];
     kids(r.id).forEach(function(c){
       if(hasFin(c.fin)) finRows.push([c.name, c.fin]);
