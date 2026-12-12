@@ -225,7 +225,6 @@ function vHome(){
     '<a class="btn" href="#/search">'+ico('search')+' بحث وفلاتر</a>' +
     '<a class="btn" href="#/stats">'+ico('chart')+' إحصائيات</a>' +
     '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
-    '<a class="btn" href="#/map">'+ico('pin')+' الموقع الجغرافي</a>' +
     '<a class="btn" href="#/report">'+ico('doc')+' تقرير رسمي</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
@@ -1133,7 +1132,6 @@ function vMore(){
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
     '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
-    '<a class="btn" href="#/map">'+ico('pin')+' الموقع الجغرافي</a>' +
     '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
     '<button class="btn" data-act="theme">☾ الوضع الليلي</button>' +
   '</div></div>';
