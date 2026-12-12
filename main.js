@@ -257,9 +257,9 @@ function nodeForm(n, type, parentId, kind){
 
       '<div class="fsec">الأعداد</div>' +
       '<div class="hint" style="font-weight:700">⬅ أعداد السنة الحالية — هي دي اللي بتظهر في التقارير</div>' +
-      '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
+      '<div class="hint">الأعداد: رجال، نساء، أطفال، شباب. الشباب جزء من الأفراد مش زيادة عليهم.</div>' +
       '<div class="grid3" style="border:2px solid #2e7d5b;border-radius:12px;padding:8px">' +
-      STAT_KEYS.map(function(k){
+      STAT_KEYS.filter(function(k){ return k[0] !== 'deacons'; }).map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||'')+'"></label>';
       }).join('') + '</div>' +
       annualEditor(n,true) + '<div class="hint">الخدمات</div>' +
@@ -2726,12 +2726,20 @@ function fillMakeCode(vid, nm, data){
 }
 function fillSubmit(vid, payload){
   var data = fillCollectForm();
+  var sum3 = arNum(data.st.men) + arNum(data.st.women) + arNum(data.st.children);
+  var indv = arNum(data.st.individuals);
+  if((sum3 || indv) && sum3 !== indv){
+    fillSetMsg('الأعداد مش مظبوطة: رجال + نساء + أطفال = '+sum3+'، وإجمالي الأفراد = '+indv+'. ظبط الأعداد وابعت تاني.', 'err');
+    var bw0 = document.getElementById('fillBtns'); if(bw0) bw0.style.display = '';
+    return;
+  }
   fillSaveDraft(vid, data);
   if(!data.who){ fillSetMsg('اكتب اسمك في أول خانة قبل الإرسال.', 'err'); return; }
   var code = fillMakeCode(vid, payload.name || '', data);
   fillShowCode(code);
 }
 function fillShowCode(code){
+  var mEl = document.getElementById('fillMsg'); if(mEl){ mEl.style.display='none'; mEl.textContent=''; }
   var el = document.getElementById('fillResult');
   if(!el) return;
   el.style.display = 'block';
@@ -2808,4 +2816,4 @@ function inboxReject(row){
   if(item) (S.links||[]).forEach(function(l){ if(l.id === item.vid) l.st = 'مرفوض'; });
   if(!saveWorkspace()) return;
   render();
-    }
+      }
