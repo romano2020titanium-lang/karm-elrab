@@ -610,12 +610,27 @@ function stamp(){
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
+/* الطباعة: في المتصفح window.print، وفي الـAPK بنستخدم الطباعة الأصلية */
+function karmPrint(){
+  try{
+    if(window.KarmNative && typeof KarmNative.print === 'function'){ KarmNative.print(); return; }
+  }catch(e){}
+  window.print();
+}
 function download(name, text, mime){
+  mime = mime || 'text/plain;charset=utf-8';
+  try{
+    if(window.KarmNative && typeof KarmNative.saveBase64 === 'function'){
+      var b64 = btoa(unescape(encodeURIComponent(text)));
+      KarmNative.saveBase64(name, mime.split(';')[0], b64);
+      return;
+    }
+  }catch(e){}
   var blob = new Blob([text], { type: mime });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
 function driveBackup(){
   saveLocalBackup();
@@ -1283,7 +1298,7 @@ document.addEventListener('click', async function(ev){
     S.reportNo = (S.reportNo||0) + 1; saveData();
     var el2 = document.getElementById('repNo'); if(el2) el2.textContent = reportNo();
     logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
-    saveData(); setTimeout(function(){ window.print(); }, 120);
+    saveData(); setTimeout(function(){ karmPrint(); }, 120);
     return;
   }
   if(act === 'share-report'){
@@ -1292,7 +1307,7 @@ document.addEventListener('click', async function(ev){
     logAdd('','تقرير','أصدر تقرير رقم '+reportNo());
     saveData();
     alert('هتفتح نافذة الطباعة. اختار «حفظ كـ PDF» وبعدها شارك الملف على واتساب أو أي مكان.');
-    setTimeout(function(){ window.print(); }, 200);
+    setTimeout(function(){ karmPrint(); }, 200);
     return;
   }
   if(act === 'pick-photo'){ document.getElementById('photoFile').click(); return; }
@@ -1452,6 +1467,8 @@ if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') ==
 var DRIVE_CLIENT_ID = '1069364775527-coum7eu0r4mngbui973n3kdt0mnt9o53.apps.googleusercontent.com';
 var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE_FOLDER = 'كرم الرب';
+var DRIVE_WEB = 'https://romano2020titanium-lang.github.io/karm-elrab/app.html';
+var DRIVE_HANDOFF = (location.search.indexOf('drive=1') >= 0);
 window.KARM_DRIVE = (function(){
   var TKEY = 'karm_drive_tok';
   var folderId = localStorage.getItem('karm_drive_folder') || '';
@@ -1466,6 +1483,14 @@ window.KARM_DRIVE = (function(){
   }
   function redirectUri(){ return location.origin + location.pathname; }
   function goAuth(){
+    if(location.protocol === 'file:'){
+      // جوّه الـAPK: بنفتح جوجل في المتصفح الخارجي، والصفحة بترجّع التوكن للتطبيق
+      var hu = DRIVE_WEB + '?drive=1';
+      try{
+        if(window.KarmNative && typeof KarmNative.openExternal === 'function'){ KarmNative.openExternal(hu); return; }
+      }catch(e){}
+      location.href = hu; return;
+    }
     var u = 'https://accounts.google.com/o/oauth2/v2/auth?response_type=token'
       + '&client_id=' + encodeURIComponent(DRIVE_CLIENT_ID)
       + '&redirect_uri=' + encodeURIComponent(redirectUri())
@@ -1487,6 +1512,10 @@ window.KARM_DRIVE = (function(){
     });
     try{ history.replaceState(null, '', location.pathname + location.search + '#/more'); }catch(e){ location.hash = '#/more'; }
     if(q.access_token){
+      if(DRIVE_HANDOFF){
+        location.href = 'karmelrab://oauth?access_token=' + encodeURIComponent(q.access_token) + '&expires_in=' + encodeURIComponent(q.expires_in || '3600');
+        return true;
+      }
       writeTok(q.access_token, q.expires_in);
       if(window.S){ S.driveLinked = true; if(typeof saveData === 'function') saveData(); }
       setTimeout(function(){
@@ -1713,6 +1742,12 @@ function buildTemplateXlsx(){
 }
 
 if(window.KARM_DRIVE && KARM_DRIVE.boot) { try{ KARM_DRIVE.boot(); }catch(e){} }
+try{
+  if(window.KARM_DRIVE && KARM_DRIVE.isLinked && KARM_DRIVE.isLinked() && !S.driveLinked){ S.driveLinked = true; }
+}catch(e){}
+if(DRIVE_HANDOFF && (location.hash||'').indexOf('access_token=') < 0 && (location.hash||'').indexOf('error=') < 0){
+  try{ KARM_DRIVE.link(); }catch(e){}
+}
 
 function bindArchiveSelects(){
   var a = document.getElementById('cmpA'), b = document.getElementById('cmpB');
@@ -2217,4 +2252,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-      }
+}
