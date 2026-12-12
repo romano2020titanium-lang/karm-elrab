@@ -402,6 +402,9 @@ html[data-theme="dark"] .churchblock{background:#16232e}
 html[data-theme="dark"] .ttype{color:#cfe3f2;background:rgba(255,255,255,.12)}
 
 /* ---------- الواجهة الخارجية: لوجو + تحية ---------- */
+.home-ver{text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 0 2px}
+.home-credit{text-align:center;font-size:11.5px;color:#93a5b6;letter-spacing:.3px;margin-bottom:4px}
+html[data-theme="dark"] .home-credit{color:#8aa2b6}
 .drivecard{padding:10px 12px}
 .drivecard-in{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:#f8fbfe}
 html[data-theme="dark"] .drivecard-in{background:#0f1a23}
