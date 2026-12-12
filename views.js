@@ -271,7 +271,6 @@ function vNode(id){
     '<button class="btn navy sm" data-act="edit" data-id="'+n.id+'">'+ico('pencil',17)+' تعديل</button>' +
     '<button class="btn sm" data-act="rename" data-id="'+n.id+'">'+ico('pencil',15)+' تغيير الاسم</button>' +
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
-      '<button class="btn sm" data-act="fill-link" data-id="'+n.id+'" data-days="10">'+ico('upload',17)+' لينك تعبئة</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
   if(n.type !== 'region'){
@@ -1152,8 +1151,6 @@ function vMore(){
   html += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="grid2 btns">' +
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
     '<a class="btn" href="#/archive">'+ico('save')+' أرشيف السنين</a>' +
-    '<a class="btn" href="#/links">'+ico('upload')+' لينكات القرى</a>' +
-    '<a class="btn" href="#/inbox">'+ico('download')+' وارد من الكهنة'+(S.inbox&&S.inbox.length?(' ('+S.inbox.length+')'):'')+'</a>' +
     '<a class="btn" href="#/log">'+ico('clock')+' سجل التعديلات</a>' +
     '<a class="btn" href="#/compare">'+ico('chart')+' مقارنة المناطق</a>' +
     '<a class="btn" href="#/guide">'+ico('book')+' الدليل</a>' +
@@ -1371,4 +1368,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-key="'+esc(it.key)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-                }
+        }
