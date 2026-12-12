@@ -1,3 +1,4 @@
+var DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 /* ===== أيقونات ===== */
 var ICONS = {
   home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -73,6 +74,30 @@ function nodeCard(n){
     '<div class="nc-nums"><b>'+fmt(t.families)+'</b><span>أسرة</span></div>' +
     '<div class="nc-nums"><b>'+fmt(t.individuals)+'</b><span>فرد</span></div>' +
     '<span class="chev">‹</span></a>';
+}
+function timeAr(t){
+  var m = String(t||'').match(/^(\d{1,2}):(\d{2})/);
+  if(!m) return String(t||'');
+  var h = Number(m[1]), mm = m[2], ap = h < 12 ? 'ص' : 'م';
+  var h12 = h % 12; if(h12 === 0) h12 = 12;
+  return fmt(h12)+':'+mm+' '+ap;
+}
+function schedBlock(n){
+  var sc = n.sched || [];
+  return DAYS.map(function(dn, di){
+    var items = sc.filter(function(x){ return Number(x.day) === di; });
+    return '<div class="schday">' +
+      '<div class="schday-h"><b>'+dn+'</b>' +
+        '<button class="mini" data-act="sch-add" data-id="'+n.id+'" data-day="'+di+'">＋ موعد</button></div>' +
+      (items.length
+        ? items.map(function(x){
+            return '<div class="schrow"><span class="schname">'+esc(x.name || '—')+'</span>' +
+              '<span class="schtime">'+timeAr(x.time)+'</span>' +
+              '<button class="mini danger" data-act="sch-del" data-id="'+n.id+'" data-sch="'+x.id+'">حذف</button></div>';
+          }).join('')
+        : '<div class="sch-empty">مفيش مواعيد</div>') +
+    '</div>';
+  }).join('');
 }
 function needRow(node, x, editable){
   var t = (NEED_TYPES.filter(function(a){ return a[0]===x.type; })[0]||['','حاجة'])[1];
@@ -285,7 +310,7 @@ function vNode(id){
           : '') +
         statsGrid(n.stats, n.statsPrev) +
 
-        '<div class="ch-sec">الخدمات والمواعيد</div>' +
+        '<div class="ch-sec">الخدمات</div>' +
         (hasSvc ? SVC_KEYS.map(function(k){
             var v = (n.services[k[0]]||'').trim(); if(!v) return '';
             return '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>';
@@ -300,11 +325,9 @@ function vNode(id){
             }).join('') + '</table>'
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
 
-        '<div class="ch-sec">الاحتياجات والمشاريع</div>' +
-        (!n.needsList || !n.needsList.length
-          ? '<div class="empty">مفيش احتياجات مسجلة.</div>'
-          : n.needsList.map(function(x){ return needRow(n, x, true); }).join('')) +
 
+        '<div class="ch-sec">المواعيد</div>' +
+        schedBlock(n) +
         '<div class="ch-sec">حسابات الكنيسة</div>' +
         (function(){
           var f = n.fin || blankFin();
@@ -326,6 +349,10 @@ function vNode(id){
             '<div class="kv tot"><span class="k">إجمالي المستحقات</span><span class="v">'+fmt(finDues(f))+' ج.م</span></div>' +
             (String(f.year||'').trim() ? '<div class="kv"><span class="k">السنة المالية</span><span class="v">'+esc(f.year)+'</span></div>' : '');
         })() +
+        '<div class="ch-sec">الاحتياجات والمشاريع</div>' +
+        (!n.needsList || !n.needsList.length
+          ? '<div class="empty">مفيش احتياجات مسجلة.</div>'
+          : n.needsList.map(function(x){ return needRow(n, x, true); }).join('')) +
         '<div class="ch-sec">ملاحظات</div>' +
         '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
         '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
@@ -727,6 +754,20 @@ function vReport(){
           var f = x[1];
           return '<tr><td class="name">'+esc(x[0])+'</td><td>'+fmt(finIncome(f))+'</td><td>'+fmt(finExpense(f))+'</td><td>'+fmt(finDiff(f))+'</td><td>'+fmt(f.balance)+'</td><td>'+fmt(f.budget)+'</td><td>'+fmt(finDues(f))+'</td><td>'+esc(f.year||'—')+'</td></tr>';
         }).join('') + '</table>';
+    }
+    var schRows = [];
+    kids(r.id).forEach(function(c){
+      (c.sched||[]).forEach(function(x){ schRows.push([c.name, DAYS[Number(x.day)||0]||'', x.name||'', x.time||'']); });
+      kids(c.id).forEach(function(v2){
+        (v2.sched||[]).forEach(function(x){ schRows.push([c.name+' › '+v2.name, DAYS[Number(x.day)||0]||'', x.name||'', x.time||'']); });
+      });
+    });
+    if(schRows.length){
+      schRows.sort(function(a,b){ return DAYS.indexOf(a[1]) - DAYS.indexOf(b[1]); });
+      html += '<div class="svchead">مواعيد الرعي في '+esc(r.name)+'</div>';
+      html += '<table><tr><th>الكنيسة</th><th>اليوم</th><th>الخدمة</th><th>المعاد</th></tr>' +
+        schRows.map(function(x){ return '<tr><td class="name">'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td>'+esc(x[2])+'</td><td>'+timeAr(x[3])+'</td></tr>'; }).join('') +
+        '</table>';
     }
     if(svcRows.length){
       html += '<div class="svchead">خدمات الرعية في '+esc(r.name)+' (أعداد داخل الرعيّة)</div>';
