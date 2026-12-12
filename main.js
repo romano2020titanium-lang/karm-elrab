@@ -2056,7 +2056,7 @@ function licActive(){ if(licIsOwner()) return true; return Number(S.lic && S.lic
 /* مفتاح القفل: بيتفعّل بعد ما نتأكد إن كود التفعيل الحقيقي بيشتغل على جهاز أبونا.
    طالما false: التجربة بتظهر في بانر، وشاشة التفعيل شغالة، لكن مفيش قفل بيقفل البرنامج.
    وأي حال، لو مكتبة التفعيل مش متحمّلة، البرنامج بيفضل مفتوح. */
-var LIC_ENFORCE = false;
+var LIC_ENFORCE = true;
 function licLocked(){
   try{
     if(typeof A3LIB === 'undefined' || typeof A3_PUB === 'undefined') return false;
@@ -2547,4 +2547,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-}
+      }
