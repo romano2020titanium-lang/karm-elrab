@@ -1274,6 +1274,33 @@ document.addEventListener('click', async function(ev){
   if(act === 'go-more'){ go('#/more'); return; }
   if(act === 'go-activate'){ go('#/activate'); return; }
   if(act === 'copy-req'){ copyText(licRequestCode()); return; }
+  if(act === 'own-open'){
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أنا صاحب البرنامج</h3><button data-act="close-sheet">✕</button></div>' +
+      '<div class="muted" style="margin-bottom:8px">اكتب كلمة السر بتاعة صاحب البرنامج. الجهاز ده هيفتح على طول من غير كود.</div>' +
+      '<label class="f"><span>كلمة السر</span><input id="ownPass" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+      '<div id="ownMsg" class="loc-msg" style="display:none"></div>' +
+      '<button class="btn primary block" data-act="own-try">افتح البرنامج</button>');
+    return;
+  }
+  if(act === 'own-try'){
+    var ownInp = document.getElementById('ownPass');
+    var ownVal = ownInp ? ownInp.value : '';
+    if(ownInp) ownInp.value = '';
+    var ownMsgEl = document.getElementById('ownMsg');
+    if(ownMsgEl){ ownMsgEl.style.display = 'block'; ownMsgEl.className = 'loc-msg'; ownMsgEl.textContent = 'بنتأكد…'; }
+    licOwnerUnlock(ownVal).then(function(r){
+      if(r === true){
+        closeSheet();
+        render();
+        alert('تم. الجهاز ده بقى جهاز صاحب البرنامج — بيفتح على طول من غير كود.');
+      } else if(r === 'limit'){
+        if(ownMsgEl){ ownMsgEl.className = 'loc-msg bad'; ownMsgEl.textContent = 'محاولات كتير. استنى ١٠ دقايق وجرب تاني.'; }
+      } else {
+        if(ownMsgEl){ ownMsgEl.className = 'loc-msg bad'; ownMsgEl.textContent = 'كلمة السر مش مظبوطة.'; }
+      }
+    });
+    return;
+  }
   if(act === 'lic-activate'){
     var ci = document.getElementById('licCode');
     var cv = ci ? ci.value : '';
@@ -1975,6 +2002,10 @@ var A3_APP = 'KR';
 var A3_TRIAL_DAYS = 3;
 /* جهاز صاحب البرنامج: كود الطلب بتاعه — بيفتح من غير كود ومش بيتقفل أبدًا */
 var A3_OWNER_REQ = 'KR-ET6F-PR47-893Q-36F2-KA';
+/* كلمة سر صاحب البرنامج: مخزّنة كبصمة PBKDF2 بس — الكلمة نفسها مش موجودة في البرنامج */
+var A3_OWNER_SALT = '464b3aa283576bc5bfc7c22223c70d4b';
+var A3_OWNER_ITER = 200000;
+var A3_OWNER_HASH = '700c7505801d024a42b4cda473840c4abc3a6b441a7188a7882487614cbceaaf';
 var A3LIB = (function(){
   var AB = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", EPOCH = Date.UTC(2020,0,1), DAY = 86400000;
   function enc(b){ var o="",bits=0,v=0; for(var i=0;i<b.length;i++){ v=(v<<8)|b[i]; bits+=8; while(bits>=5){ o+=AB[(v>>>(bits-5))&31]; bits-=5; } v&=(1<<bits)-1; } if(bits) o+=AB[(v<<(5-bits))&31]; return o; }
@@ -2041,8 +2072,34 @@ function licTrialDaysLeft(){
     return left > 0 ? Math.ceil(left/86400000) : 0;
   }catch(e){ return 3; }
 }
+function licOwnerUnlock(txt){
+  txt = String(txt || '');
+  if(!txt) return Promise.resolve(false);
+  var now = Date.now(), rec = null;
+  try{ rec = JSON.parse(localStorage.getItem('karm_own_try') || 'null'); }catch(e){ rec = null; }
+  if(!rec || !rec.t || (now - rec.t) > 600000) rec = { t: now, n: 0 };
+  if(rec.n >= 5) return Promise.resolve('limit');
+  rec.n++; try{ localStorage.setItem('karm_own_try', JSON.stringify(rec)); }catch(e){}
+  if(typeof crypto === 'undefined' || !crypto.subtle) return Promise.resolve(false);
+  var salt = new Uint8Array(A3_OWNER_SALT.match(/../g).map(function(h){ return parseInt(h, 16); }));
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(txt), 'PBKDF2', false, ['deriveBits'])
+    .then(function(k){ return crypto.subtle.deriveBits({ name:'PBKDF2', salt:salt, iterations:A3_OWNER_ITER, hash:'SHA-256' }, k, 256); })
+    .then(function(bits){
+      var b = new Uint8Array(bits), hex = '';
+      for(var i=0;i<b.length;i++) hex += ('0' + b[i].toString(16)).slice(-2);
+      if(hex === A3_OWNER_HASH){
+        S.lic = S.lic || {};
+        S.lic.owner = true;
+        saveData();
+        try{ localStorage.removeItem('karm_own_try'); }catch(e){}
+        return true;
+      }
+      return false;
+    }).catch(function(){ return false; });
+}
 function licIsOwner(){
   try{
+    if(S.lic && S.lic.owner) return true;
     if(typeof A3LIB === 'undefined' || !A3_OWNER_REQ) return false;
     var body = String(A3_OWNER_REQ).replace(/[^0-9A-Za-z]/g,'').replace(/^[A-Za-z]{2}/, '').slice(0, 16);
     var want = A3LIB.dec(body);
@@ -2547,4 +2604,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-      }
+     }
