@@ -240,17 +240,24 @@ function vNode(id){
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
   if(n.type !== 'region'){
+    html += '<div class="sec"><div class="sec-head"><h2>'+(n.type === 'center' ? 'إجمالي المركز' : 'أرقام القرية')+'</h2><span class="count">مع كل اللي تحته</span></div>' + statsGrid(t) + '</div>';
+  }
+
+  if(n.type !== 'region'){
     if(!window.CH) window.CH = {};
     var churchOpen = !!window.CH[n.id];
     var diff = statsDiff(n.stats);
+    var hasSvc = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
+    var sv = n.svcList || [];
     html += '<div class="sec"><div class="churchblock">' +
       '<button class="churchhead" data-act="toggle-church" data-id="'+n.id+'">' +
-        '<span class="ch-t">'+(n.type === 'center' ? 'كنيسة المركز' : 'كنيسة القرية')+'</span>' +
-        '<span class="ch-sub">'+esc(n.church || 'لسه ما اتسجلتش')+'</span>' +
+        '<span class="ch-t">المزيد</span>' +
+        '<span class="ch-sub">'+esc(n.church || 'بيانات الكنيسة والراعي والخدمات')+'</span>' +
         '<span class="ch-more">'+(churchOpen ? 'أقل' : 'المزيد')+'</span>' +
       '</button>';
     if(churchOpen){
       html += '<div class="churchbody">' +
+        '<div class="ch-sec">بيانات الكنيسة</div>' +
         '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
         '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
         '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
@@ -263,55 +270,58 @@ function vNode(id){
                      '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a>' : '') +
           (n.email ? '<a class="btn sm" href="mailto:'+esc(n.email)+'">'+ico('doc',17)+' إيميل</a>' : '') +
         '</div>' +
-        '<div class="ch-nums-t">أرقام الكنيسة لوحدها</div>' +
+
+        '<div class="ch-sec">أرقام الكنيسة لوحدها</div>' +
         (diff !== 0
           ? '<div class="banner warn"><div class="b-txt">مجموع الفئات = <b>'+fmt(catSum(n.stats))+'</b>، والأفراد <b>'+fmt(n.stats.individuals)+'</b>. الفرق <b>'+fmt(Math.abs(diff))+'</b>.</div>' +
             '<button data-act="fix-stats" data-id="'+n.id+'">اضبط الأفراد</button></div>'
           : '') +
         statsGrid(n.stats, n.statsPrev) +
-      '</div>';
+
+        '<div class="ch-sec">الخدمات والمواعيد</div>' +
+        (hasSvc ? SVC_KEYS.map(function(k){
+            var v = (n.services[k[0]]||'').trim(); if(!v) return '';
+            return '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>';
+          }).join('') : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>') +
+
+        '<div class="ch-sec">الخدمات والمسؤولون</div>' +
+        '<div class="muted" style="margin-bottom:8px">عدد المخدومين وعدد الشباب <b>جوّه</b> الرعيّة — مش زيادة على الأفراد.</div>' +
+        (sv.length
+          ? '<table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
+            sv.map(function(x){
+              return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.served)+'</td><td>'+fmt(x.youth)+'</td></tr>';
+            }).join('') + '</table>'
+          : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
+
+        '<div class="ch-sec">الاحتياجات والمشاريع</div>' +
+        (!n.needsList || !n.needsList.length
+          ? '<div class="empty">مفيش احتياجات مسجلة.</div>'
+          : n.needsList.map(function(x){ return needRow(n, x, true); }).join('')) +
+
+        '<div class="ch-sec">ملاحظات</div>' +
+        '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
+        '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
+        (n.lat !== null && n.lat !== undefined && n.lat !== ''
+          ? '<div class="kv"><span class="k">الموقع</span><span class="v"><a href="'+mapsLink(n)+'" target="_blank" rel="noopener">افتح على الخريطة</a></span></div>' : '') +
+        '</div>';
     }
     html += '</div></div>';
+  } else {
+    var hasSvcR = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
+    if(hasSvcR){
+      html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
+        SVC_KEYS.map(function(k){ var v=(n.services[k[0]]||'').trim(); if(!v) return '';
+          return '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>'; }).join('') +
+        '</div></div>';
+    }
   }
 
-  if(n.type !== 'region'){
-    html += '<div class="sec"><div class="sec-head"><h2>'+(n.type === 'center' ? 'الإجمالي مع كل اللي تحته' : 'أرقام القرية')+'</h2></div>' + statsGrid(t) + '</div>';
+  if(n.type === 'region'){
+    html += '<div class="sec"><div class="sec-head"><h2>الاحتياجات والمشاريع</h2></div><div class="card">';
+    if(!n.needsList || !n.needsList.length) html += '<div class="empty">مفيش احتياجات مسجلة.</div>';
+    else n.needsList.forEach(function(x){ html += needRow(n, x, true); });
+    html += '</div></div>';
   }
-  var hasSvc = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
-  if(n.type !== 'region') html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">';
-  if(!hasSvc) html += '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>';
-  else SVC_KEYS.forEach(function(k){
-    var v = (n.services[k[0]]||'').trim(); if(!v) return;
-    html += '<div class="svc"><div class="sk">'+k[1]+'</div><div class="sv">'+esc(v)+'</div></div>';
-  });
-  html += '</div></div>';
-
-  if(n.type !== 'region'){
-    var sv = n.svcList || [];
-    html += '<div class="sec"><div class="sec-head"><h2>الخدمات والمسؤولون</h2><span class="count">'+sv.length+' خدمة</span></div><div class="card">' +
-      '<div class="muted" style="margin-bottom:8px">عدد المخدومين وعدد الشباب <b>جوّه</b> الرعيّة — مش زيادة على الأفراد ولا على إجمالي الكنيسة.</div>' +
-      (sv.length
-        ? '<table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>المخدومين</th><th>الشباب</th></tr>' +
-          sv.map(function(x){
-            return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.served)+'</td><td>'+fmt(x.youth)+'</td></tr>';
-          }).join('') + '</table>'
-        : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
-      '</div></div>';
-  }
-
-  html += '<div class="sec"><div class="sec-head"><h2>الاحتياجات والمشاريع</h2>' +
-    (n.needsList && n.needsList.length ? '<span class="count">'+n.needsList.filter(function(x){return x.status!=='done'}).length+' مفتوح</span>' : '') +
-    '</div><div class="card">';
-  if(!n.needsList || !n.needsList.length) html += '<div class="empty">مفيش احتياجات مسجلة.</div>';
-  else n.needsList.forEach(function(x){ html += needRow(n, x, true); });
-  html += '</div></div>';
-
-  if(n.type !== 'region') html += '<div class="sec"><div class="card">' +
-    '<div class="kv"><span class="k">ملاحظة</span><span class="v">'+esc(n.note || '—')+'</span></div>' +
-    '<div class="kv"><span class="k">آخر تحديث</span><span class="v">'+arDate(n.updatedAt)+'</span></div>' +
-    (n.lat !== null && n.lat !== undefined && n.lat !== ''
-      ? '<div class="kv"><span class="k">الموقع</span><span class="v"><a href="'+mapsLink(n)+'" target="_blank" rel="noopener">افتح على الخريطة</a></span></div>' : '') +
-    '</div></div>';
 
   var lg = logFor(n.id);
   if(lg.length){
