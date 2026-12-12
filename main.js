@@ -35,10 +35,13 @@ function route(){
   if(p[0] === 'needs') return { name:'needs' };
   if(p[0] === 'more') return { name:'more' };
   if(p[0] === 'archive') return { name:'archive' };
+  if(p[0] === 'fill' && p[1]) return { name:'fill', d:p[1] };
+  if(p[0] === 'links') return { name:'links' };
+  if(p[0] === 'inbox') return { name:'inbox' };
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', archive:'أرشيف السنين' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة' };
 
 function topbar(r){
   var title = TITLES[r.name] || APP_NAME;
@@ -56,6 +59,16 @@ function topbar(r){
 function render(){
   var r = route();
   var app = document.getElementById('app');
+  if(r.name === 'fill'){
+    app.innerHTML = vFill(r.d);
+    var tb0 = document.getElementById('topbar');
+    if(tb0) tb0.innerHTML = '<div class="ttl">تعبئة رعية</div>';
+    document.title = 'تعبئة رعية';
+    var nf = document.getElementById('undoFab'); if(nf) nf.hidden = true;
+    var nb = document.getElementById('tabbar'); if(nb) nb.style.display = 'none';
+    return;
+  }
+  var tbReset = document.getElementById('tabbar'); if(tbReset) tbReset.style.display = '';
   if(typeof licLocked === 'function' && licLocked() && typeof vLock === 'function'){
     try{
       var lockHtml = vLock();
@@ -81,6 +94,8 @@ function render(){
   else if(r.name === 'needs') app.innerHTML = vNeeds();
   else if(r.name === 'more') app.innerHTML = vMore();
   else if(r.name === 'archive') app.innerHTML = vArchive();
+  else if(r.name === 'links') app.innerHTML = vLinks();
+  else if(r.name === 'inbox') app.innerHTML = vInbox();
   else app.innerHTML = vHome();
   document.getElementById('topbar').innerHTML = topbar(r);
   var tabs = document.querySelectorAll('#tabbar a');
@@ -1212,6 +1227,33 @@ document.addEventListener('click', async function(ev){
     }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
     return;
   }
+  if(act === 'fill-link'){ fillCreateLink(el.getAttribute('data-id'), Number(el.getAttribute('data-days'))||FILL_DAYS_DEFAULT); return; }
+  if(act === 'fill-links-all'){ fillAllLinks(); return; }
+  if(act === 'fill-save'){
+    var ts0 = el.getAttribute('data-tk');
+    fillSaveDraft(ts0, fillCollectForm());
+    alert('اتحفظت على جهازك. تقدر ترجع تكمل بعدين من نفس اللينك.');
+    return;
+  }
+  if(act === 'fill-submit'){
+    var tkv = el.getAttribute('data-tk') || '';
+    var parts = tkv.split('|');
+    var pay = fillReadPayload(parts[0]);
+    if(!pay){ alert('اللينك مش مظبوط.'); return; }
+    fillSubmit(parts[1] || pay.tk, pay);
+    return;
+  }
+  if(act === 'fill-download'){
+    var tkv2 = el.getAttribute('data-tk') || '';
+    var parts2 = tkv2.split('|');
+    var pay2 = fillReadPayload(parts2[0]);
+    if(!pay2){ alert('اللينك مش مظبوط.'); return; }
+    fillDownload(parts2[1] || pay2.tk, pay2);
+    return;
+  }
+  if(act === 'inbox-read'){ inboxReadCode(); return; }
+  if(act === 'inbox-apply'){ inboxApply(el.getAttribute('data-key')); return; }
+  if(act === 'inbox-reject'){ inboxReject(el.getAttribute('data-key')); return; }
   if(act === 'undo'){ undoLast(); return; }
   if(act === 'reset-sheet'){ resetSheet(); return; }
   if(act === 'save-reset-pass'){ saveResetPass(); return; }
@@ -1894,3 +1936,174 @@ function uiAlert(msg){ return uiModal({ text: msg, ok: 'تمام' }); }
 function uiConfirm(msg){ return uiModal({ text: msg, ok: 'موافق', cancel: 'إلغاء' }); }
 window.alert = function(m){ try{ uiAlert(m); }catch(e){} };
 window.confirm = function(){ return false; };   /* أي نداء قديم لـconfirm يتلغي بأمان */
+
+/* ---------- لينكات تعبئة الرعايا ---------- */
+var FILL_DAYS_DEFAULT = 10;
+var FILL_GRACE_DAYS = 2;
+function enc64(s){
+  var b = new TextEncoder().encode(s), o = '';
+  for(var i=0;i<b.length;i++) o += String.fromCharCode(b[i]);
+  return btoa(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function dec64(s){
+  s = String(s||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length % 4) s += '=';
+  var raw = atob(s), u = new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++) u[i] = raw.charCodeAt(i);
+  return new TextDecoder().decode(u);
+}
+function fillPayload(n, days){
+  return { v:1, id:n.id, nm:n.name, tp:n.type, kd:n.kind||'', ch:n.church||'', pr:n.priest||'', ph:n.phone||'',
+    em:n.email||'', ad:n.address||'', hp:n.helpPriest||'', cm:(n.committee||[]).filter(function(x){return x;}),
+    st:n.stats||{}, sl:(n.svcList||[]).filter(function(x){return x && x.name;}), sc:n.sched||[],
+    fn:n.fin||{}, nd:(n.needsList||[]).filter(function(x){return x && x.text;}), nt:n.note||'',
+    tk:uid(), ex: Date.now() + (Number(days)||FILL_DAYS_DEFAULT)*86400000 };
+}
+function fillLink(n, days){
+  var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+  return base + '#/fill/' + enc64(JSON.stringify(fillPayload(n, days)));
+}
+function fillCreateLink(id, days){
+  var n = byId(id); if(!n) return;
+  var link = fillLink(n, days);
+  S.links = S.links || [];
+  var rec = S.links.filter(function(x){ return x.id === id; })[0];
+  var payload = JSON.parse(dec64(link.split('#/fill/')[1]));
+  if(!rec){ rec = { id:id, name:n.name, tok:payload.tk, at:Date.now(), exp:payload.ex, sentAt:0, replied:0 }; S.links.push(rec); }
+  else { rec.tok = payload.tk; rec.at = Date.now(); rec.exp = payload.ex; rec.replied = 0; }
+  saveData();
+  copyText(link);
+  alert('اتعمل لينك تعبئة لـ«' + n.name + '» صالح ' + (days||FILL_DAYS_DEFAULT) + ' يوم.\nاتنسخ — ابعته للكاهن على واتساب.');
+  if(rec) { rec.sentAt = Date.now(); saveData(); }
+  render();
+}
+function fillAllLinks(){
+  var nodes = S.nodes.filter(function(n){ return n.type !== 'region'; });
+  if(!nodes.length){ alert('مفيش قرى أو مراكز لسه.'); return; }
+  S.links = S.links || [];
+  var lines = nodes.map(function(n){
+    var link = fillLink(n, FILL_DAYS_DEFAULT);
+    var payload = JSON.parse(dec64(link.split('#/fill/')[1]));
+    var rec = S.links.filter(function(x){ return x.id === n.id; })[0];
+    if(!rec){ rec = { id:n.id, name:n.name, tok:payload.tk, at:Date.now(), exp:payload.ex, sentAt:0, replied:0 }; S.links.push(rec); }
+    else { rec.tok = payload.tk; rec.at = Date.now(); rec.exp = payload.ex; rec.replied = 0; }
+    return n.name + ': ' + link;
+  });
+  saveData();
+  copyText(lines.join('\n'));
+  alert('اتعمل ' + nodes.length + ' لينك (صالحين ' + FILL_DAYS_DEFAULT + ' يوم) واتنسخوا كلهم — الصقهم في واتساب.');
+  render();
+}
+function fillReadPayload(b64){
+  try{
+    var o = JSON.parse(dec64(b64));
+    if(!o || !o.id) return null;
+    return o;
+  }catch(e){ return null; }
+}
+function fillExpired(o){
+  if(!o || !o.ex) return false;
+  var now = Date.now();
+  var grace = FILL_GRACE_DAYS * 86400000;
+  // لو تاريخ الانتهاء بعيد جدًا عن ساعة الجهاز، نعتبر ساعة الجهاز مش مضبوطة ونتسامح
+  if(o.ex - now > 400 * 86400000) return false;
+  return now > (o.ex + grace);
+}
+function fillDraftKey(tk){ return 'karm_fill_' + tk; }
+function fillLoadDraft(tk){
+  try{ return JSON.parse(localStorage.getItem(fillDraftKey(tk)) || 'null') || {}; }catch(e){ return {}; }
+}
+function fillSaveDraft(tk, data){
+  try{ localStorage.setItem(fillDraftKey(tk), JSON.stringify(data)); }catch(e){}
+}
+function fillCollectForm(){
+  function val(id){ var e = document.getElementById(id); return e ? e.value : ''; }
+  function num(id){ var v = Number(val(id)); return isFinite(v) ? v : 0; }
+  var svc = [];
+  document.querySelectorAll('#fillSvc .frow').forEach(function(row){
+    var nm = (row.querySelector('.f-nm').value||'').trim();
+    if(!nm) return;
+    svc.push({ id: row.getAttribute('data-id')||uid(), name: nm,
+      leader: (row.querySelector('.f-ld').value||'').trim(),
+      servants: Number(row.querySelector('.f-sv').value)||0,
+      served: Number(row.querySelector('.f-sd').value)||0, youth:0, fixed:false });
+  });
+  var sched = [];
+  document.querySelectorAll('#fillSched .frow').forEach(function(row){
+    var nm = (row.querySelector('.f-nm').value||'').trim();
+    if(!nm) return;
+    sched.push({ id: row.getAttribute('data-id')||uid(), day: Number(row.getAttribute('data-day'))||0, name: nm, time: row.querySelector('.f-tm').value||'' });
+  });
+  var needs = [];
+  document.querySelectorAll('#fillNeeds .frow').forEach(function(row){
+    var t = (row.querySelector('.f-nt').value||'').trim();
+    if(!t) return;
+    needs.push({ id: row.getAttribute('data-id')||uid(), text: t, type:'other', status:'open' });
+  });
+  return {
+    ch: val('fChurch').trim(), pr: val('fPriest').trim(), ph: val('fPhone').trim(), em: val('fEmail').trim(),
+    ad: val('fAddress').trim(), nt: val('fNote').trim(),
+    st: { families:num('fFamilies'), individuals:num('fIndividuals'), men:num('fMen'), women:num('fWomen'),
+          children:num('fChildren'), youth:num('fYouth'), deacons:num('fDeacons') },
+    sl: svc, sc: sched, nd: needs,
+    fn: { income:{donations:num('fiDonations'), tithes:num('fiTithes')}, expenses:{utilities:num('feUtilities'), maintenance:num('feMaintenance')}, balance:num('fBalance'), budget:num('fBudget'), year: val('fFinYear').trim() }
+  };
+}
+function fillSubmit(tk, payload){
+  var data = fillCollectForm();
+  fillSaveDraft(tk, data);
+  var code = 'KARM-' + enc64(JSON.stringify({ v:1, id: payload.id, nm: payload.nm, tk: tk, at: Date.now(), d: data }));
+  copyText(code);
+  alert('جاهز! الكود اتنسخ — ابعته لأبونا على واتساب.\n(كمان تقدر تنزّله كملف من الزرار اللي تحت.)');
+  return code;
+}
+function fillDownload(tk, payload){
+  var data = fillCollectForm();
+  var body = JSON.stringify({ v:1, id: payload.id, nm: payload.nm, tk: tk, at: Date.now(), d: data }, null, 2);
+  download('karm-fill-' + (payload.nm||'village') + '.json', body, 'application/json');
+}
+function inboxReadCode(){
+  var ta = document.getElementById('inboxCode');
+  var raw = (ta && ta.value || '').trim();
+  if(!raw){ alert('الصق الكود اللي وصلك من الكاهن.'); return; }
+  var b64 = raw.replace(/^KARM-/i,'').trim();
+  var obj = null;
+  try{ obj = JSON.parse(dec64(b64)); }catch(e){ obj = null; }
+  if(!obj || !obj.id || !obj.d){ alert('الكود مش مفهوم. اتأكد إنه متلصق كامل.'); return; }
+  S.inbox = S.inbox || [];
+  S.inbox.unshift({ key: obj.id + '_' + (obj.at||Date.now()), at: obj.at||Date.now(), id: obj.id, nm: obj.nm||'', tk: obj.tk||'', data: obj.d });
+  saveData(); render();
+  alert('اتقرأ كود «' + (obj.nm||'') + '». راجعه تحت واضغط اعتماد.');
+}
+function inboxApply(key){
+  var item = (S.inbox||[]).filter(function(x){ return x.key === key; })[0];
+  if(!item) return;
+  var n = byId(item.id);
+  if(!n){ alert('القرية مش موجودة في التطبيق. ممكن تكون اتمسحت أو الاسم اتغير — لازم تتضاف الأول.'); return; }
+  pushUndo('اعتماد رد ' + (item.nm || n.name));
+  var d = item.data || {};
+  if(d.ch) n.church = d.ch;
+  if(d.pr) n.priest = d.pr;
+  if(d.ph) n.phone = d.ph;
+  if(d.em) n.email = d.em;
+  if(d.ad) n.address = d.ad;
+  if(typeof d.nt === 'string') n.note = d.nt;
+  if(d.st){ ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){ n.stats[k] = Number(d.st[k])||0; }); }
+  if(d.sl && d.sl.length) n.svcList = d.sl;
+  if(d.sc && d.sc.length) n.sched = d.sc;
+  if(d.nd && d.nd.length) n.needsList = d.nd;
+  if(d.fn){ n.fin = n.fin || blankFin(); n.fin.balance = Number(d.fn.balance)||0; n.fin.budget = Number(d.fn.budget)||0; n.fin.year = d.fn.year||'';
+    if(d.fn.income){ Object.keys(d.fn.income).forEach(function(k){ n.fin.income[k] = Number(d.fn.income[k])||0; }); }
+    if(d.fn.expenses){ Object.keys(d.fn.expenses).forEach(function(k){ n.fin.expenses[k] = Number(d.fn.expenses[k])||0; }); } }
+  n.approvedAt = null;
+  n.updatedAt = Date.now();
+  S.inbox = (S.inbox||[]).filter(function(x){ return x.key !== key; });
+  (S.links||[]).forEach(function(l){ if(l.id === item.id) l.replied = Date.now(); });
+  logAdd(n.id, 'اعتماد رد', 'اعتمد رد الكاهن على ' + (item.nm||n.name));
+  saveData(); render();
+  alert('اتعتمدت بيانات «' + (item.nm||n.name) + '». راجع الأرقام في صفحة القرية.');
+}
+function inboxReject(key){
+  S.inbox = (S.inbox||[]).filter(function(x){ return x.key !== key; });
+  saveData(); render();
+                 }
