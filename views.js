@@ -339,6 +339,7 @@ function vNode(id){
         '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
         '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
         ((n.helpPriest||'').trim() ? '<div class="kv"><span class="k">مساعدة الراعي في رعايا أخرى</span><span class="v">'+esc(n.helpPriest)+'</span></div>' : '') +
+        ((n.assistPriest||'').trim() ? '<div class="kv"><span class="k">راعي مساعد</span><span class="v">'+esc(n.assistPriest)+'</span></div>' : '') +
         '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
         '<div class="kv"><span class="k">إيميل الراعي</span><span class="v" dir="ltr">'+esc(n.email || '—')+'</span></div>' +
         ((n.monasteries||[]).filter(function(x){return x && String(x).trim();}).length
@@ -872,6 +873,7 @@ function unitBlock(u){
       '<div><b>الإيميل:</b> <span dir="ltr">'+esc(n.email || '—')+'</span></div>' +
       '<div><b>العنوان:</b> '+esc(n.address || '—')+'</div>' +
       ((n.helpPriest||'').trim() ? '<div><b>مساعدة الراعي في رعايا أخرى:</b> '+esc(n.helpPriest)+'</div>' : '') +
+      ((n.assistPriest||'').trim() ? '<div><b>راعي مساعد:</b> '+esc(n.assistPriest)+'</div>' : '') +
       (co ? '<div><b>الإحداثيات:</b> <span dir="ltr">'+esc(co)+'</span></div>' : '') +
     '</div>';
   if(n.logoImg || n.sealImg){
@@ -1368,6 +1370,7 @@ function vFill(b64){
   html += '<div class="sec"><div class="sec-head"><h2>بيانات الكنيسة</h2></div><div class="card">' +
     '<label class="f"><span>اسم الكنيسة</span><input id="fChurch" value="'+esc(d.ch||'')+'"></label>' +
     '<label class="f"><span>اسم الراعي</span><input id="fPriest" value="'+esc(d.pr||'')+'"></label>' +
+    '<label class="f"><span>راعي مساعد</span><input id="fAssist" value="'+esc(d.ap||'')+'" placeholder="اختياري"></label>' +
     '<label class="f"><span>مساعدة الراعي في رعايا أخرى</span><input id="fHelp" value="'+esc(d.hp||'')+'"></label>' +
     '<label class="f"><span>تليفون الراعي</span><input id="fPhone" dir="ltr" value="'+esc(d.ph||'')+'"></label>' +
     '<label class="f"><span>إيميل الراعي</span><input id="fEmail" dir="ltr" value="'+esc(d.em||'')+'"></label>' +
@@ -1376,12 +1379,12 @@ function vFill(b64){
 
   html += '<div class="sec"><div class="sec-head"><h2>الأعداد</h2></div><div class="card"><div class="grid2">' +
     STAT_KEYS.map(function(k){
-      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="f_'+k[0]+'" value="'+(Number(st[k[0]])||0)+'"></label>';
+      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" inputmode="numeric" id="f_'+k[0]+'" value="'+(Number(st[k[0]])||'')+'" placeholder="0"></label>';
     }).join('') + '</div>' +
     '<div class="muted" style="margin-top:6px">أفراد = رجال + نساء + أطفال + شباب (بيتحسب لوحده).</div>' +
     '<div class="hint" style="margin-top:10px">أرقام السنة اللي فاتت (للمقارنة)</div><div class="grid3">' +
     STAT_KEYS.map(function(k){
-      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" id="p_'+k[0]+'" value="'+(Number(pv[k[0]])||0)+'"></label>';
+      return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" id="p_'+k[0]+'" value="'+(Number(pv[k[0]])||'')+'" placeholder="0"></label>';
     }).join('') + '</div></div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">' +
@@ -1392,8 +1395,8 @@ function vFill(b64){
     '<div id="fillSvc">' + sl.map(function(x){
       return '<div class="frow" data-id="'+esc(x.id||'')+'"><input class="f-nm" value="'+esc(x.name||'')+'" placeholder="اسم الخدمة">' +
         '<div class="ne-row"><label class="svf"><span>المسؤول</span><input class="f-ld" value="'+esc(x.leader||'')+'"></label>' +
-        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="'+(Number(x.servants)||0)+'"></label>' +
-        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="'+(Number(x.served)||0)+'"></label></div>' +
+        '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="'+(Number(x.servants)||'')+'" placeholder="0"></label>' +
+        '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="'+(Number(x.served)||'')+'" placeholder="0"></label></div>' +
         '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button></div>';
     }).join('') + '</div>' +
     '<button type="button" class="btn sm" data-act="fill-svc-add">＋ ضيف خدمة</button></div></div>';
@@ -1423,14 +1426,14 @@ function vFill(b64){
 
   html += '<div class="sec"><div class="sec-head"><h2>الحسابات</h2><span class="count">اختياري</span></div><div class="card">' +
     '<div class="hint">بالجنيه — سيبها فاضية لو مش عارف</div><div class="grid2">' +
-    FIN_INCOME.map(function(k){ return '<label class="f"><span>دخل: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fi_'+k[0]+'" value="'+(Number((fn.income||{})[k[0]])||0)+'"></label>'; }).join('') +
+    FIN_INCOME.map(function(k){ return '<label class="f"><span>دخل: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fi_'+k[0]+'" value="'+(Number((fn.income||{})[k[0]])||'')+'" placeholder="0"></label>'; }).join('') +
     '</div><div class="grid2">' +
-    FIN_EXPENSE.map(function(k){ return '<label class="f"><span>مصروف: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fe_'+k[0]+'" value="'+(Number((fn.expenses||{})[k[0]])||0)+'"></label>'; }).join('') +
+    FIN_EXPENSE.map(function(k){ return '<label class="f"><span>مصروف: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fe_'+k[0]+'" value="'+(Number((fn.expenses||{})[k[0]])||'')+'" placeholder="0"></label>'; }).join('') +
     '</div><div class="grid2">' +
-    '<label class="f"><span>الرصيد الموجود</span><input type="number" inputmode="numeric" dir="ltr" id="fin_balance" value="'+(Number(fn.balance)||0)+'"></label>' +
-    '<label class="f"><span>الميزانية السنوية</span><input type="number" inputmode="numeric" dir="ltr" id="fin_budget" value="'+(Number(fn.budget)||0)+'"></label>' +
+    '<label class="f"><span>الرصيد الموجود</span><input type="number" inputmode="numeric" dir="ltr" id="fin_balance" value="'+(Number(fn.balance)||'')+'" placeholder="0"></label>' +
+    '<label class="f"><span>الميزانية السنوية</span><input type="number" inputmode="numeric" dir="ltr" id="fin_budget" value="'+(Number(fn.budget)||'')+'" placeholder="0"></label>' +
     '</div><div class="grid2">' +
-    FIN_DUES.map(function(k){ return '<label class="f"><span>مستحق: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fd_'+k[0]+'" value="'+(Number((fn.dues||{})[k[0]])||0)+'"></label>'; }).join('') +
+    FIN_DUES.map(function(k){ return '<label class="f"><span>مستحق: '+k[1]+'</span><input type="number" inputmode="numeric" dir="ltr" id="fd_'+k[0]+'" value="'+(Number((fn.dues||{})[k[0]])||'')+'" placeholder="0"></label>'; }).join('') +
     '<label class="f"><span>السنة المالية</span><input type="text" id="fin_year" value="'+esc(fn.year||'')+'" placeholder="2026"></label>' +
     '</div></div></div>';
 
@@ -1531,4 +1534,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-}
+    }
