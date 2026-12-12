@@ -166,6 +166,7 @@ function vHome(){
   html += '<section class="hero">' +
     (S.admin && S.admin.logo ? '<img class="ep-logo" src="'+S.admin.logo+'" alt="لوجو المطرانية">' : '') +
     '<h1 class="greet">'+esc(greetingText())+'</h1>' +
+    '<div class="eparchy-line">'+esc(S.eparchy)+'</div>' +
     pills(t) +
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
@@ -265,6 +266,7 @@ function vNode(id){
         ((n.committee||[]).filter(function(x){return x && x.trim();}).length
           ? '<div class="kv"><span class="k">لجنة الكنيسة</span><span class="v">'+esc((n.committee||[]).filter(function(x){return x && x.trim();}).join(' — '))+'</span></div>'
           : '') +
+        (n.address ? '<div class="kv"><span class="k">عنوان الكنيسة</span><span class="v">'+esc(n.address)+'</span></div>' : '') +
         '<div class="row" style="margin-top:10px">' +
           (n.phone ? '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
                      '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a>' : '') +
@@ -654,14 +656,14 @@ function vReport(){
   if(!regions.length) html += '<div class="empty">مفيش بيانات.</div>';
   regions.forEach(function(r){
     var rt = totals(r.id);
-    html += '<table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th><th>الاعتماد</th></tr>' +
-      '<tr class="reg"><td class="name">إجمالي المنطقة</td><td></td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
+    html += '<table><tr><th>'+esc(r.name)+'</th><th>الكنيسة</th><th>العنوان</th><th>أسرة</th><th>أفراد</th><th>رجال</th><th>نساء</th><th>أطفال</th><th>شباب</th><th>شمامسة*</th><th>الاعتماد</th></tr>' +
+      '<tr class="reg"><td class="name">إجمالي المنطقة</td><td></td><td></td><td>'+fmt(rt.families)+'</td><td>'+fmt(rt.individuals)+'</td><td>'+fmt(rt.men)+'</td><td>'+fmt(rt.women)+'</td><td>'+fmt(rt.children)+'</td><td>'+fmt(rt.youth)+'</td><td>'+fmt(rt.deacons)+'</td><td></td></tr>';
     kids(r.id).forEach(function(c){
       var cs = c.stats;
-      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+esc(c.church||'—')+'</td><td>'+fmt(cs.families)+'</td><td>'+fmt(cs.individuals)+'</td><td>'+fmt(cs.men)+'</td><td>'+fmt(cs.women)+'</td><td>'+fmt(cs.children)+'</td><td>'+fmt(cs.youth)+'</td><td>'+fmt(cs.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
+      html += '<tr><td class="name">'+esc(c.name)+'</td><td>'+esc(c.church||'—')+'</td><td>'+esc(c.address||'—')+'</td><td>'+fmt(cs.families)+'</td><td>'+fmt(cs.individuals)+'</td><td>'+fmt(cs.men)+'</td><td>'+fmt(cs.women)+'</td><td>'+fmt(cs.children)+'</td><td>'+fmt(cs.youth)+'</td><td>'+fmt(cs.deacons)+'</td><td>'+(c.approvedAt?arDate(c.approvedAt):'—')+'</td></tr>';
       kids(c.id).forEach(function(v){
         var vs = v.stats;
-        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+fmt(vs.families)+'</td><td>'+fmt(vs.individuals)+'</td><td>'+fmt(vs.men)+'</td><td>'+fmt(vs.women)+'</td><td>'+fmt(vs.children)+'</td><td>'+fmt(vs.youth)+'</td><td>'+fmt(vs.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
+        html += '<tr><td class="name">— '+esc(v.name)+'</td><td>'+esc(v.church||'—')+'</td><td>'+esc(v.address||'—')+'</td><td>'+fmt(vs.families)+'</td><td>'+fmt(vs.individuals)+'</td><td>'+fmt(vs.men)+'</td><td>'+fmt(vs.women)+'</td><td>'+fmt(vs.children)+'</td><td>'+fmt(vs.youth)+'</td><td>'+fmt(vs.deacons)+'</td><td>'+(v.approvedAt?arDate(v.approvedAt):'—')+'</td></tr>';
       });
     });
     html += '</table>';
@@ -788,4 +790,4 @@ function vGuide(){
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
-}
+                              }
