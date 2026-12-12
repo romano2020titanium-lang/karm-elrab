@@ -293,6 +293,11 @@ function vNode(id){
     '<button class="btn sm" data-act="rename" data-id="'+n.id+'">'+ico('pencil',15)+' تغيير الاسم</button>' +
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
+  if(n.type === 'village'){
+    html += '<div class="row" style="margin-top:8px">' +
+      '<a class="btn sm" href="#/people/'+esc(n.id)+'">'+ico('user',16)+' الشعب ('+((S.families||[]).filter(function(f){ return f.nodeId === n.id; }).length)+')</a>' +
+      '<button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button></div>';
+  }
   if(n.type !== 'region'){
     html += '<div class="row" style="margin-top:8px">' +
       '<button class="btn sm" data-act="fill-link" data-id="'+n.id+'" data-days="10">'+ico('upload',17)+' لينك تعبئة للكاهن</button></div>';
@@ -1199,9 +1204,23 @@ function vMore(){
     '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>ردود الكهنة</h2></div><div class="grid2 btns">' +
+    '<a class="btn" href="#/fam-inbox">'+ico('download')+' استيراد أسرة'+((S.families&&S.families.length)?(' ('+S.families.length+')'):'')+'</a>' +
     '<a class="btn" href="#/inbox">'+ico('download')+' وارد من الكهنة'+(S.inbox&&S.inbox.length?(' ('+S.inbox.length+')'):'')+'</a>' +
     '<a class="btn" href="#/links">'+ico('upload')+' لينكات القرى</a>' +
   '</div></div>';
+
+  var bc = (window.KarmBox && KarmBox.has()) ? KarmBox.conf() : null;
+  html += '<div class="sec"><div class="sec-head"><h2>إعداد الصندوق — لمرة واحدة فقط</h2><span class="count">'+(bc?'تم':'لسه')+'</span></div>' +
+    '<div class="card"><div class="muted">دي بيانات صندوق استمارات المطرانية. بتتسجل مرة واحدة على الجهاز ده، وبعدها كل استمارة توصل بتظهر لوحدها تحت القرية.</div>' +
+    '<label class="f"><span>رقم الشيت</span><input id="boxSheet" dir="ltr" value="'+esc(bc?bc.sheet:'')+'" placeholder="من لينك الشيت"></label>' +
+    '<div class="hint">من لينك الشيت: الرقم اللي بين /d/ و /edit.</div>' +
+    '<label class="f"><span>المفتاح السري</span><input id="boxKey" dir="ltr" type="text" autocomplete="off" spellcheck="false" placeholder="من تبويب «الإعداد» في الشيت"></label>' +
+    '<div class="hint">موجود في تبويب «الإعداد» جوه الشيت (خانة MAILBOX_ADMIN_KEY).</div>' +
+    '<label class="f"><span>لينك السكربت</span><input id="boxUrl" dir="ltr" value="'+esc(bc?bc.url:'')+'" placeholder="https://script.google.com/macros/s/.../exec"></label>' +
+    '<div class="hint">لينك النشر بتاع Apps Script (Web app) اللي بينتهي بـ/exec.</div>' +
+    (bc ? '<div class="row" style="margin-top:8px"><a class="btn sm" href="https://docs.google.com/spreadsheets/d/'+esc(bc.sheet)+'/edit" target="_blank" rel="noopener">افتح الشيت</a><button class="btn sm" data-act="box-pull">حدّث الاستمارات دلوقتي</button></div>' : '') +
+    '<button class="btn primary block" style="margin-top:10px" data-act="box-save">اختبر واحفظ</button>' +
+    '<div id="boxMsg" class="loc-msg" style="margin-top:8px">'+((window.KarmBox && KarmBox.has())?'الإعداد تم ✓ — اضغط «حدّث» لو عايز تتأكد إن الاتصال شغال.':'لسه ما اتضبطش.')+'</div></div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>إعدادات</h2></div><div class="grid2 btns">' +
     '<a class="btn" href="#/admin">'+ico('user')+' بيانات المسؤول</a>' +
@@ -1487,6 +1506,68 @@ function vLinks(){
 }
 
 /* ---------- وارد من الكهنة ---------- */
+function vFam(b64){
+  var o = famNode(b64);
+  if(!o) return '<div class="card"><div class="empty">اللينك مش مظبوط. اطلب لينك جديد من أبوك الكاهن.</div></div>';
+  var nm = o.name || 'استمارة أسرة';
+  var html = '<section class="hero"><h1>'+esc(nm)+'</h1><div class="sub">استمارة بيانات الأسرة' + (o.church ? ' — ' + esc(o.church) : '') + '</div></section>';
+  html += '<div class="card" style="margin-top:12px"><div class="muted">املا اللي تقدر عليه واضغط «اعمل الكود». الكود هتبعته لأبوك الكاهن وهو يضيفه عندنا.</div>' +
+    '<label class="f"><span>اسم رب الأسرة *</span><input id="famHead" type="text"></label>' +
+    '<label class="f"><span>اسم الأم</span><input id="famMother" type="text"></label>' +
+    '<label class="f"><span>عدد أفراد البيت</span><input id="famMembers" type="number" inputmode="numeric" dir="ltr" min="0"></label>' +
+    '<div class="fsec">الأطفال وأعمارهم</div><div id="famChildren">' + famChildRow() + '</div>' +
+    '<button class="btn sm" type="button" data-act="fam-add-child">＋ ضيف طفل</button>' +
+    '<div class="fsec">أرقام التليفونات</div><div id="famPhones">' + famPhoneRow() + '</div>' +
+    '<button class="btn sm" type="button" data-act="fam-add-phone">＋ ضيف رقم</button>' +
+    '<label class="f"><span>العنوان</span><input id="famAddress" type="text"></label>' +
+    '<label class="f"><span>ملاحظات</span><textarea id="famNotes" rows="3"></textarea></label>' +
+    '<div id="famBtnSend" class="row" style="margin-top:12px"><button class="btn primary block" type="button" data-act="fam-submit" data-b="'+esc(b64)+'">اعمل الكود</button></div>' +
+    '<div id="famMsg" class="loc-msg" style="display:none;margin-top:10px"></div>' +
+    '<div id="famResult" style="display:none;margin-top:10px"></div></div>';
+  return html;
+}
+function vFamInbox(){
+  var html = '<div class="card"><b>الصق كود الأسرة</b>' +
+    '<div class="muted" style="margin:6px 0 8px">الكود يبدأ بـKAMF-. بعد اللزق اضغط «معاينة» وتشوف البيانات والقرية قبل الإضافة.</div>' +
+    '<textarea id="famCodeIn" rows="4" dir="ltr" style="width:100%;font-size:12px"></textarea>' +
+    '<div class="row" style="margin-top:8px"><button class="btn primary" data-act="fam-preview">معاينة</button>' +
+    '<a class="btn" href="#/links">لينكات الأسر</a></div></div>' +
+    '<div id="famPrev"></div>';
+  html += '<div class="row" style="margin-top:10px"><button class="btn" data-act="box-pull">حدّث من الصندوق</button></div>';
+  var fams = (S.families||[]).slice().reverse().slice(0,20);
+  if(fams.length){
+    html += '<div class="sec"><div class="sec-head"><h2>آخر الأسر المضافة</h2><span class="count">'+(S.families||[]).length+'</span></div><div class="card">' +
+      fams.map(function(f){ var n = byId(f.nodeId); return '<div class="kv"><span class="k">'+esc(f.head)+'</span><span class="v">'+esc(n ? n.name : '—')+'</span></div>'; }).join('') + '</div></div>';
+  }
+  return html;
+}
+function vPeople(id){
+  var n = byId(id);
+  if(!n) return '<div class="card"><div class="empty">الصفحة دي مش موجودة.</div></div>';
+  var q = String(S.peopleQ||'').trim();
+  var all = (S.families||[]).filter(function(f){ return f.nodeId === id; }).concat(typeof boxFamList === 'function' ? boxFamList(id) : []);
+  var list = all.filter(function(f){ return famMatch(f, q); });
+  var html = '<section class="hero"><h1>الشعب</h1><div class="sub">'+esc(churchPlaceLabel(n))+'</div></section>' +
+    '<div class="card"><div class="muted">استمارات الأسر اللي وصلت للقرية. أعداد الدفاتر الرسمية مش بتتغير.</div>' +
+    '<div class="kv"><span class="k">عدد الأسر في '+esc(n.name)+'</span><span class="v">'+all.length+'</span></div>' +
+    '<div class="row" style="margin-top:8px"><input id="peopleQ" type="search" placeholder="ابحث بالاسم أو التليفون" value="'+esc(q)+'" style="flex:1">' +
+    '<button class="btn sm" data-act="people-search">ابحث</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button>' +
+    '<button class="btn sm" data-act="fam-export" data-id="'+esc(n.id)+'">'+ico('xls',16)+' Excel</button></div></div>';
+  if(!all.length) html += '<div class="empty">مفيش أسر مسجلة لسه. ابعت لينك الاستمارة للأسر، ولما يبعتوا الكود اضغط «استيراد أسرة».</div>';
+  else if(!list.length) html += '<div class="empty">مفيش نتايج للبحث ده.</div>';
+  else html += '<div class="sec"><div class="sec-head"><h2>الأسر</h2><span class="count">'+list.length+'</span></div>' + list.map(function(f){
+    return '<div class="card"><div class="kv"><span class="k">'+esc(f.head||'—')+'</span><span class="v" dir="ltr">'+esc((f.phones||[])[0]||'')+'</span></div>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
+      (f.mother?'الأم: '+esc(f.mother)+'<br>':'') +
+      (f.members?'عدد أفراد البيت: '+esc(f.members)+'<br>':'') +
+      ((f.children||[]).length?'الأطفال: '+esc(famKidsText(f))+'<br>':'') +
+      ((f.phones||[]).length?'التليفونات: <span dir="ltr">'+esc((f.phones||[]).join(' — '))+'</span><br>':'') +
+      (f.address?'العنوان: '+esc(f.address)+'<br>':'') +
+      (f.notes?'ملاحظات: '+esc(f.notes):'') + '</div></div>';
+  }).join('') + '</div>';
+  return html;
+}
 function vInbox(){
   var items = S.inbox || [];
   var html = '<div class="sec"><div class="sec-head"><h2>وارد من الكهنة</h2><span class="count">'+items.length+'</span></div>' +
@@ -1594,4 +1675,4 @@ function readAnnualForm(form,fd,place){
     if(Object.keys(row).length) out[y]=row; else delete out[y];
   });
   return out;
-        }
+     }
