@@ -38,7 +38,7 @@ function hasFin(f){
   return finIncome(f) + finExpense(f) + finDues(f) + (Number(f.balance)||0) + (Number(f.budget)||0) > 0 || !!String(f.year||'').trim();
 }
 var NEED_TYPES = [['restore','ترميم'],['help','مساعدة'],['other','حاجات تانية']];
-var STALE_DAYS = 180;
+var STALE_DAYS = 365;
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
 var APP_VERSION = '1.5';
