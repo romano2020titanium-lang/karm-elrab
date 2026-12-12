@@ -45,6 +45,7 @@ function topbar(r){
     ? '<button class="tb-btn" data-act="back">'+ico('back',20)+'</button>'
     : '<button class="tb-btn" data-act="go" data-to="#/guide">'+ico('help',20)+'</button>';
   html += '<div class="ttl">'+title+'</div>';
+  html += '<button class="tb-btn" data-act="lang" title="اللغة">'+(LANG === 'ar' ? 'ع' : LANG.toUpperCase())+'</button>';
   if(r.name === 'node') html += '<button class="tb-btn" data-act="edit" data-id="'+r.id+'">'+ico('pencil',18)+'</button>';
   else html += '<button class="tb-btn" data-act="theme">'+(document.documentElement.getAttribute('data-theme')==='dark'?'☀':'☾')+'</button>';
   return html;
@@ -77,6 +78,7 @@ function render(){
   document.title = APP_NAME + ' — ' + APP_SUB;
   bindFilterInputs();
   if(r.name === 'search') setupVoice();
+  if(typeof applyI18n === 'function') applyI18n(document.body);
 }
 function go(to){ location.hash = to; }
 
@@ -140,12 +142,12 @@ function nodeForm(n, type, parentId){
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مثلاً: مركز صدفا"></label>' +
     parentSel;
   if(type !== 'region'){
-    html += '<div class="hint">الأربعة الأساسيين</div>' +
+    html += '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
       '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="مثلاً: كنيسة مار جرجس"></label>' +
       '<label class="f"><span>اسم الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
       '<div class="grid2">' +
         '<label class="f"><span>رقم تليفون الراعي</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
-        '<label class="f"><span>إيميل الراعي</span><input type="email" name="email" value="'+esc(n.email||'')+'" dir="ltr" placeholder="name@example.com"></label>' +
+        '<label class="f"><span>إيميل الراعي</span><input type="email" name="email" value="'+esc(n.email||'')+'" dir="ltr"></label>' +
       '</div>' +
       '<div class="hint">أسماء لجنة الكنيسة</div>' +
       '<div class="grid2">' +
@@ -579,6 +581,7 @@ document.addEventListener('click', function(ev){
   if(act === 'back'){ history.length > 1 ? history.back() : go('#/'); return; }
   if(act === 'close-sheet'){ closeSheet(); return; }
   if(act === 'theme'){ toggleTheme(); return; }
+  if(act === 'lang'){ nextLang(); return; }
   if(act === 'toggle'){
     var tid = el.getAttribute('data-id');
     var tn = byId(tid);
