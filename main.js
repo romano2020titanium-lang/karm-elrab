@@ -34,10 +34,11 @@ function route(){
   if(p[0] === 'alerts') return { name:'alerts' };
   if(p[0] === 'needs') return { name:'needs' };
   if(p[0] === 'more') return { name:'more' };
+  if(p[0] === 'archive') return { name:'archive' };
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', archive:'أرشيف السنين' };
 
 function topbar(r){
   var title = TITLES[r.name] || APP_NAME;
@@ -68,6 +69,7 @@ function render(){
   else if(r.name === 'alerts') app.innerHTML = vAlerts();
   else if(r.name === 'needs') app.innerHTML = vNeeds();
   else if(r.name === 'more') app.innerHTML = vMore();
+  else if(r.name === 'archive') app.innerHTML = vArchive();
   else app.innerHTML = vHome();
   document.getElementById('topbar').innerHTML = topbar(r);
   var tabs = document.querySelectorAll('#tabbar a');
@@ -80,6 +82,7 @@ function render(){
   document.title = APP_NAME + ' — ' + APP_SUB;
   bindFilterInputs();
   if(r.name === 'search') setupVoice();
+  if(r.name === 'archive') bindArchiveSelects();
   if(typeof applyI18n === 'function') applyI18n(document.body);
 }
 function go(to){ location.hash = to; }
@@ -1077,6 +1080,45 @@ document.addEventListener('click', function(ev){
   if(act === 'excel'){ exportExcel(); return; }
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
+  if(act === 'archive-year'){
+    var curY = String(new Date().getFullYear());
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أرشفة السنة</h3><button data-act="close-sheet">✕</button></div>' +
+      '<div class="muted" style="margin-bottom:8px">هيتحفظ رقم كل مكان في السنة دي زي ما هو دلوقتي، وتقدر تقارن بعدين.</div>' +
+      '<label class="f"><span>السنة</span><input type="number" id="arcYear" value="'+curY+'" min="2000" max="2100" dir="ltr"></label>' +
+      '<button class="btn primary block" data-act="do-archive">أرشف دلوقتي</button>');
+    return;
+  }
+  if(act === 'do-archive'){
+    var yEl = document.getElementById('arcYear');
+    var yr = String((yEl && yEl.value) || '').trim();
+    if(!/^\d{4}$/.test(yr)){ alert('اكتب سنة صح (٤ أرقام).'); return; }
+    S.archive = S.archive || [];
+    var existing = S.archive.filter(function(a){ return a.year === yr; })[0];
+    if(existing && !confirm('السنة '+yr+' متأرشفة قبل كده. تحب تستبدلها بالأرقام الحالية؟')) return;
+    var snap = { year: yr, at: Date.now(), totals: { families:0, individuals:0, men:0, women:0, children:0, youth:0, deacons:0 }, nodes: [] };
+    S.nodes.filter(function(n){ return n.type === 'region'; }).forEach(function(r){
+      var t = totals(r.id);
+      ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){ snap.totals[k] += Number(t[k])||0; });
+    });
+    S.nodes.forEach(function(n){
+      snap.nodes.push({ id:n.id, name:n.name, type:n.type, parentId:n.parentId, church:n.church||'',
+        stats: { families:Number(n.stats.families)||0, individuals:Number(n.stats.individuals)||0, men:Number(n.stats.men)||0,
+                 women:Number(n.stats.women)||0, children:Number(n.stats.children)||0, youth:Number(n.stats.youth)||0, deacons:Number(n.stats.deacons)||0 } });
+    });
+    if(existing){ S.archive = S.archive.filter(function(a){ return a.year !== yr; }); }
+    S.archive.push(snap);
+    S.archive.sort(function(a,b){ return a.year < b.year ? 1 : -1; });
+    logAdd('', 'أرشيف', 'أرشف سنة ' + yr + ' — ' + snap.nodes.length + ' مكان');
+    saveData(); closeSheet(); render();
+    alert('اتأرشدت سنة ' + yr + ' (' + snap.nodes.length + ' مكان).');
+    return;
+  }
+  if(act === 'archive-del'){
+    var dy = el.getAttribute('data-year');
+    if(!confirm('تحذف أرشيف سنة ' + dy + '؟')) return;
+    S.archive = (S.archive||[]).filter(function(a){ return a.year !== dy; });
+    saveData(); render(); return;
+  }
   if(act === 'del-gallery'){
     var gn = byId(el.getAttribute('data-id')), gi = Number(el.getAttribute('data-idx'));
     if(gn && gn.gallery && gn.gallery[gi] != null){ gn.gallery.splice(gi,1); saveData(); render(); }
@@ -1542,3 +1584,10 @@ function buildTemplateXlsx(){
 }
 
 if(window.KARM_DRIVE && KARM_DRIVE.boot) { try{ KARM_DRIVE.boot(); }catch(e){} }
+
+function bindArchiveSelects(){
+  var a = document.getElementById('cmpA'), b = document.getElementById('cmpB');
+  function upd(){ S.archiveCmpA = a.value; S.archiveCmpB = b.value; saveData(); render(); }
+  if(a) a.addEventListener('change', upd);
+  if(b) b.addEventListener('change', upd);
+}
