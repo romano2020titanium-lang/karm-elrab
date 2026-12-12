@@ -200,7 +200,14 @@ function fix(d){
 function saveData(){
   S.updatedAt = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch(e){ alert('مش قادر أحفظ على الجهاز: ' + e.message); }
+  catch(e){
+    var msg = String((e && e.name) || '');
+    if(msg.indexOf('Quota') >= 0 || msg.indexOf('quota') >= 0 || /exceed/i.test(String(e && e.message))){
+      alert('المساحة على الجهاز مليت. امسح شوية صور قديمة (صور الكنيسة أو صور المسؤول) وبعدين جرّب تاني. بياناتك اللي فاتت محفوظة زي ما هي.');
+    } else {
+      alert('مش قادر أحفظ على الجهاز: ' + e.message);
+    }
+  }
 }
 
 /* ===== سجل التعديلات ===== */
@@ -375,4 +382,105 @@ function parseLatLng(txt){
 }
 function mapsLink(n){
   return 'https://www.google.com/maps/search/?api=1&query=' + n.lat + ',' + n.lng;
+}
+
+/* ===== تخزين الصور في IndexedDB (بدل ما تتخزن جوه البيانات) ===== */
+var PHOTO_CACHE = {};
+var PHOTO_DB = null;
+function photosDb(){
+  return new Promise(function(res, rej){
+    if(PHOTO_DB) return res(PHOTO_DB);
+    if(typeof indexedDB === 'undefined') return rej(new Error('no-idb'));
+    var r = indexedDB.open('karm_photos', 1);
+    r.onupgradeneeded = function(){ var d = r.result; if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos'); };
+    r.onsuccess = function(){ PHOTO_DB = r.result; res(PHOTO_DB); };
+    r.onerror = function(){ rej(r.error || new Error('idb')); };
+  });
+}
+function photoPut(id, dataUrl){
+  return photosDb().then(function(db){
+    return new Promise(function(res, rej){
+      var tx = db.transaction('photos','readwrite');
+      tx.objectStore('photos').put(dataUrl, id);
+      tx.oncomplete = function(){ PHOTO_CACHE[id] = dataUrl; res(id); };
+      tx.onerror = function(){ rej(tx.error || new Error('idb-put')); };
+      tx.onabort = function(){ rej(tx.error || new Error('idb-abort')); };
+    });
+  });
+}
+function photoDel(id){
+  return photosDb().then(function(db){
+    return new Promise(function(res){
+      var tx = db.transaction('photos','readwrite');
+      tx.objectStore('photos').delete(id);
+      tx.oncomplete = function(){ delete PHOTO_CACHE[id]; res(true); };
+    });
+  });
+}
+function photosLoadAll(){
+  return photosDb().then(function(db){
+    return new Promise(function(res){
+      var out = {};
+      var tx = db.transaction('photos','readonly');
+      var cur = tx.objectStore('photos').openCursor();
+      cur.onsuccess = function(){
+        var c = cur.result;
+        if(c){ out[c.key] = c.value; c.continue(); }
+        else { PHOTO_CACHE = out; res(out); }
+      };
+      cur.onerror = function(){ res(PHOTO_CACHE); };
+    });
+  });
+}
+function photoIsRef(v){ return typeof v === 'string' && v.indexOf('p:') === 0; }
+function photoSrc(ref){
+  if(!ref) return '';
+  if(photoIsRef(ref)) return PHOTO_CACHE[String(ref).slice(2)] || '';
+  return ref;
+}
+function photoSave(dataUrl){
+  var id = 'ph' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  return photoPut(id, dataUrl).then(function(){ return 'p:' + id; });
+}
+function photoStoreErr(){
+  alert('المساحة على الجهاز مليت. امسح شوية صور قديمة (صور الكنيسة أو صور المسؤول) وبعدين جرّب تاني.');
+}
+/* نقل أي صور متخزنة جوه البيانات (base64) لمكانها الجديد */
+function photosMigrate(){
+  var changed = false;
+  var jobs = [];
+  function take(v){
+    if(typeof v === 'string' && v.indexOf('data:image') === 0){ changed = true; return photoSave(v); }
+    return Promise.resolve(v);
+  }
+  (S.nodes||[]).forEach(function(n){
+    ['logoImg','sealImg','photoImg'].forEach(function(k){
+      if(n[k] && String(n[k]).indexOf('data:image') === 0){
+        var key = k;
+        jobs.push(take(n[k]).then(function(ref){ n[key] = ref; }));
+      }
+    });
+    if(Array.isArray(n.gallery) && n.gallery.length){
+      n.gallery = n.gallery.map(function(g,i){
+        if(String(g).indexOf('data:image') === 0){
+          var idx = i;
+          var p = take(g).then(function(ref){ n.gallery[idx] = ref; });
+          jobs.push(p);
+          return g;
+        }
+        return g;
+      });
+    }
+  });
+  if(!S.admin) S.admin = {};
+  ['photo','logo','reportLogo'].forEach(function(k){
+    if(S.admin[k] && String(S.admin[k]).indexOf('data:image') === 0){
+      var key = k;
+      jobs.push(take(S.admin[k]).then(function(ref){ S.admin[key] = ref; }));
+    }
+  });
+  return Promise.all(jobs).then(function(){
+    if(changed){ try{ saveData(); }catch(e){} }
+    return changed;
+  });
 }
