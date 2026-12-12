@@ -369,3 +369,5 @@ html[data-theme="dark"] .warncard{background:#2c2110;border-color:#4a3a1a}
 .rotype{background:#f1f5f9;color:#4b6076;font-weight:700;pointer-events:none}
 html[data-theme="dark"] .rotype{background:#1b2a36;color:#cfe3f2}
 html[data-theme="dark"] .churchblock{background:#16232e}
+.ttype{display:inline-block;font-size:10.5px;font-weight:700;color:#4b6076;background:rgba(15,43,70,.08);border-radius:6px;padding:1px 6px;vertical-align:middle;margin-inline-start:4px}
+html[data-theme="dark"] .ttype{color:#cfe3f2;background:rgba(255,255,255,.12)}
