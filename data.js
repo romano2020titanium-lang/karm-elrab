@@ -25,7 +25,7 @@ function newSeed(){
   function mk(o){
     var base = { id:uid(), type:'region', parentId:null, name:'', church:'', priest:'', phone:'',
       stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
-      needsList:[], note:'', lat:null, lng:null, approvedAt:null,
+      needsList:[], svcList:[], note:'', lat:null, lng:null, approvedAt:null,
       updatedAt:now, demo:true };
     for(var k in o) base[k]=o[k];
     return base;
@@ -33,16 +33,18 @@ function newSeed(){
   var r = mk({ type:'region', name:'المنطقة الجنوبية (مثال)', demo:true });
   var c = mk({ type:'center', parentId:r.id, name:'مركز صدفا (مثال)', demo:true,
     church:'كنيسة مار جرجس', priest:'الأب …', phone:'', note:'ده مثال بس — امسحه وابدأ ببياناتك.',
-    stats:{families:120,individuals:540,men:150,women:175,children:145,youth:58,deacons:12},
-    statsPrev:{families:110,individuals:505,men:145,women:165,children:135,youth:50,deacons:10},
+    stats:{families:120,individuals:528,men:150,women:175,children:145,youth:58,deacons:12},
+    statsPrev:{families:110,individuals:495,men:145,women:165,children:135,youth:50,deacons:10},
+    svcList:[{id:uid(),name:'مدارس الأحد',count:120},{id:uid(),name:'إيمان ونور',count:38}],
     services:{liturgies:'الجمعة ٦ م\nالأحد ٩ ص', sunday:'كل جمعة ١١ ص', meetings:'اجتماع عام كل أربع ٦ م', visitation:'', social:''},
     needsList:[{id:uid(),text:'مبنى لكنيسة جديدة',type:'restore',status:'open'},
                {id:uid(),text:'مساعدات لأسر محتاجة',type:'help',status:'done'}],
     lat:26.8550, lng:31.3600 });
   var v = mk({ type:'village', parentId:c.id, name:'قرية المثال (مثال)', demo:true,
     church:'كنيسة السيدة العذراء',
-    stats:{families:45,individuals:190,men:52,women:60,children:55,youth:19,deacons:4},
-    statsPrev:{families:42,individuals:181,men:50,women:58,children:52,youth:17,deacons:4},
+    stats:{families:45,individuals:186,men:52,women:60,children:55,youth:19,deacons:4},
+    statsPrev:{families:42,individuals:177,men:50,women:58,children:52,youth:17,deacons:4},
+    svcList:[{id:uid(),name:'مدارس الأحد',count:45}],
     services:{liturgies:'الأحد ٨ ص', sunday:'كل أحد بعد القداس', meetings:'', visitation:'افتقاد الأسر كل أسبوعين', social:''},
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', nodes:[r,c,v], lastBackup:null,
@@ -76,6 +78,7 @@ function fix(d){
     }
     delete n.needs;
     if(n.church === undefined) n.church = '';
+    if(!Array.isArray(n.svcList)) n.svcList = [];
     if(n.approvedAt === undefined) n.approvedAt = null;
     if(n.lat === undefined) n.lat = null;
     if(n.lng === undefined) n.lng = null;
@@ -185,7 +188,7 @@ function openNeeds(){
 /* ===== أدوات ===== */
 function catSum(st){
   st = st || {};
-  return (Number(st.men)||0) + (Number(st.women)||0) + (Number(st.children)||0) + (Number(st.youth)||0) + (Number(st.deacons)||0);
+  return (Number(st.men)||0) + (Number(st.women)||0) + (Number(st.children)||0) + (Number(st.youth)||0);
 }
 function statsDiff(st){
   st = st || {};
