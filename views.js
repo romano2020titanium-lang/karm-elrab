@@ -215,11 +215,13 @@ function vHome(){
   }
   if(typeof licTrialDaysLeft === 'function' && !licActive()){
     if(licTrialDaysLeft() > 0){
-      html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم.</div>' +
-        '<button data-act="go-activate">فعّل</button></div>';
+      html += '<div class="banner" style="margin-top:10px"><div class="b-txt">نسخة تجربة — فاضل '+licTrialDaysLeft()+' يوم. للتفعيل راسل أبونا شربل على واتساب 01556252525.</div>' +
+        '<button data-act="go-activate">فعّل</button>' +
+        '<a class="mini" style="margin-inline-start:6px" href="'+licWaUrl()+'" target="_blank" rel="noopener">واتساب</a></div>';
     } else {
-      html += '<div class="banner" style="margin-top:10px"><div class="b-txt">التجربة خلصت. فعّل البرنامج عشان يفضل شغال.</div>' +
-        '<button data-act="go-activate">فعّل</button></div>';
+      html += '<div class="banner" style="margin-top:10px"><div class="b-txt">التجربة خلصت. للتفعيل راسل أبونا شربل على واتساب 01556252525.</div>' +
+        '<button data-act="go-activate">فعّل</button>' +
+        '<a class="mini" style="margin-inline-start:6px" href="'+licWaUrl()+'" target="_blank" rel="noopener">واتساب</a></div>';
     }
   }
   if(demoCount()){
@@ -1214,7 +1216,6 @@ function vMore(){
     '<div class="kv"><span class="k">حالة التفعيل</span><span class="v">'+esc(typeof licStatusText==='function'?licStatusText():'—')+'</span></div>' +
     '<div class="row" style="margin-top:8px"><a class="btn sm" href="#/activate">تفعيل التطبيق / إدخال كود</a></div>' +
     '<div class="kv"><span class="k">عدد السجلات</span><span class="v">'+S.nodes.length+'</span></div>' +
-    '<div class="muted" style="margin-top:8px">'+esc(typeof appSub==='function'?appSub():'')+'</div>' +
   '</div><div class="home-credit"><div>تم الإعداد بواسطة الأب شربل سمير</div><div style="font-size:12px;opacity:.85;margin-top:2px">كاهن قبطي كاثوليكي</div></div></div>';
   return html;
 }
@@ -1279,6 +1280,20 @@ function vArchive(){
   return html;
 }
 
+/* ---------- كتلة التواصل للتفعيل (واتساب أبونا) ---------- */
+function licWaUrl(){
+  var code = '';
+  try{ code = (typeof licRequestCode === 'function') ? licRequestCode() : ''; }catch(e){ code = ''; }
+  var msg = 'عايز أفعّل برنامج The Lord\'s Vineyard' + (code ? (' — كود الطلب: ' + code) : '');
+  return 'https://wa.me/201556252525?text=' + encodeURIComponent(msg);
+}
+function licContactBlock(){
+  return '<div class="card" style="margin-top:10px">' +
+    '<div style="font-weight:800;margin-bottom:4px">للتفعيل راسل أبونا شربل على واتساب</div>' +
+    '<div class="muted" style="margin-bottom:8px">الرقم: <b dir="ltr" style="display:inline-block">01556252525</b> — الرسالة بتوصل بكود الطلب بتاعك جاهز.</div>' +
+    '<a class="btn primary block" href="'+licWaUrl()+'" target="_blank" rel="noopener">افتح واتساب وابعت كود الطلب</a>' +
+  '</div>';
+}
 /* ---------- شاشة التفعيل (بتتفتح من جوّه التطبيق) ---------- */
 function vActivate(){
   var code = '';
@@ -1296,7 +1311,8 @@ function vActivate(){
       : '<div class="muted" style="margin:6px 0 10px">كود الطلب بيظهر لما التفعيل يبقى متظبط على النسخة دي. لو محتاجه، اطلبه من صاحب البرنامج.</div>') +
     '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
     '<div id="licMsg" class="loc-msg" style="display:none"></div>' +
-    '<button class="btn primary block" data-act="lic-activate">فعّل الكود</button></div>';
+    '<button class="btn primary block" data-act="lic-activate">فعّل الكود</button></div>' +
+    licContactBlock();
 }
 
 /* ---------- شاشة التفعيل ---------- */
@@ -1309,13 +1325,13 @@ function vLock(){
       '<b>التطبيق محتاج تفعيل</b>' +
       '<div class="muted" style="margin:6px 0 10px">' +
         (d > 0 ? ('فاضل '+d+' يوم في التجربة.') : 'خلصت مدة التجربة.') +
-        ' ابعت كود الطلب اللي تحت لصاحب البرنامج، وهيوصلك كود تفعيل تحطه هنا.</div>' +
+        ' للتفعيل راسل أبونا شربل على واتساب (01556252525)، وهيوصلك كود تحطه هنا.</div>' +
       '<div class="muted"><b>كود الطلب</b></div>' +
       '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
       '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>' +
       '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
       '<button class="btn primary block" data-act="lic-activate">فعّل</button>' +
-    '</div>';
+    '</div>' + licContactBlock();
 }
 
 /* ---------- تعبئة الرعية (لينك الكاهن) ---------- */
@@ -1514,4 +1530,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-                                                                                                                                                                          }
+    }
