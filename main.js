@@ -2303,8 +2303,42 @@ function fillWaHref(txt){
   var base = ph ? ('https://wa.me/' + ph) : 'https://wa.me/';
   return base + '?text=' + encodeURIComponent(txt);
 }
+function fillCompact(data){
+  var o = {};
+  Object.keys(data).forEach(function(k){
+    var v = data[k];
+    if(v === '' || v === null || typeof v === 'undefined') return;
+    if(Array.isArray(v)){
+      if(!v.length) return;
+      var kept = v.filter(function(x){ return x && (typeof x !== 'string' || String(x).trim()); });
+      if(!kept.length) return;
+      o[k] = kept; return;
+    }
+    if(k === 'fn'){
+      var inc = v.income||{}, exp = v.expenses||{}, due = v.dues||{};
+      var any = Object.keys(inc).some(function(x){return Number(inc[x]);})
+             || Object.keys(exp).some(function(x){return Number(exp[x]);})
+             || Object.keys(due).some(function(x){return Number(due[x]);})
+             || Number(v.balance) || Number(v.budget) || String(v.year||'').trim();
+      if(any) o[k] = v;
+      return;
+    }
+    if(k === 'pv' || k === 'st'){
+      var anyN = Object.keys(v).some(function(x){ return Number(v[x]); });
+      if(anyN) o[k] = v;
+      return;
+    }
+    if(k === 'sv'){
+      var anyT = Object.keys(v).some(function(x){ return String(v[x]||'').trim(); });
+      if(anyT) o[k] = v;
+      return;
+    }
+    o[k] = v;
+  });
+  return o;
+}
 function fillMakeCode(vid, nm, data){
-  return 'KARM-' + enc64(JSON.stringify({ v:1, id:vid, nm:nm, at:Date.now(), d:data }));
+  return 'KARM-' + enc64(JSON.stringify({ v:1, id:vid, nm:nm, at:Date.now(), d:fillCompact(data) }));
 }
 function fillSubmit(vid, payload){
   var data = fillCollectForm();
@@ -2438,4 +2472,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-     }
+                              }
