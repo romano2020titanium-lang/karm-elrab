@@ -99,13 +99,15 @@ function svcRowEdit(x){
   return '<div class="neededit svcedit" data-sid="'+(x.id||'')+'" data-fixed="'+(fixed?1:0)+'">' +
     '<input type="text" class="sv-name" value="'+esc(x.name||'')+'" placeholder="اسم الخدمة"'+(fixed?' readonly':'')+'>' +
     '<div class="ne-row">' +
-      '<input type="text" class="sv-leader" value="'+esc(x.leader||'')+'" placeholder="المسؤول">' +
+      '<label class="svf"><span>المسؤول</span><input type="text" class="sv-leader" value="'+esc(x.leader||'')+'"></label>' +
     '</div>' +
     '<div class="ne-row">' +
-      '<input type="number" min="0" class="sv-served" value="'+(Number(x.served)||0)+'" placeholder="عدد المخدومين">' +
-      '<input type="number" min="0" class="sv-youth" value="'+(Number(x.youth)||0)+'" placeholder="عدد الشباب">' +
-      (fixed ? '' : '<button type="button" class="mini danger" data-act="sv-del">حذف</button>') +
-    '</div></div>';
+      '<label class="svf"><span>عدد الخدام</span><input type="number" min="0" inputmode="numeric" class="sv-servants" value="'+(Number(x.servants)||0)+'"></label>' +
+      '<label class="svf"><span>عدد المخدومين</span><input type="number" min="0" inputmode="numeric" class="sv-served" value="'+(Number(x.served)||0)+'"></label>' +
+      (fixed ? '' : '<button type="button" class="mini danger svdel" data-act="sv-del">حذف</button>') +
+    '</div>' +
+    '<input type="hidden" class="sv-youth" value="'+(Number(x.youth)||0)+'">' +
+    '</div>';
 }
 function needRowEdit(x){
   return '<div class="neededit" data-nid="'+x.id+'">' +
@@ -434,8 +436,9 @@ function saveNodeForm(form){
       if(!nm) continue;
       svList.push({ id: svRows[j].getAttribute('data-sid') || uid(), name: nm,
         leader: (svRows[j].querySelector('.sv-leader').value||'').trim(),
+        servants: Number(svRows[j].querySelector('.sv-servants').value)||0,
         served: Number(svRows[j].querySelector('.sv-served').value)||0,
-        youth: Number(svRows[j].querySelector('.sv-youth').value)||0,
+        youth: Number((svRows[j].querySelector('.sv-youth')||{value:0}).value)||0,
         fixed: svRows[j].getAttribute('data-fixed') === '1' });
     }
     n.svcList = svList;
@@ -522,12 +525,12 @@ function tableRows(){
   });
   rows.push([]);
   rows.push(['خدمات الرعية (أعداد داخل الرعيّة، مش زيادة على الأفراد)']);
-  rows.push(['المنطقة','المركز','القرية','الخدمة','المسؤول','عدد المخدومين','عدد الشباب']);
+  rows.push(['المنطقة','المركز','القرية','الخدمة','المسؤول','عدد الخدام','عدد المخدومين']);
   S.nodes.filter(function(n){ return n.type==='region'; }).forEach(function(r){
     kids(r.id).forEach(function(c){
-      (c.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, '', x.name, x.leader||'', x.served||0, x.youth||0]); });
+      (c.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, '', x.name, x.leader||'', x.servants||0, x.served||0]); });
       kids(c.id).forEach(function(v){
-        (v.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, v.name, x.name, x.leader||'', x.served||0, x.youth||0]); });
+        (v.svcList||[]).forEach(function(x){ if(x.name) rows.push([r.name, c.name, v.name, x.name, x.leader||'', x.servants||0, x.served||0]); });
       });
     });
   });
@@ -734,7 +737,7 @@ document.addEventListener('click', function(ev){
   }
   if(act === 'svc-add'){
     var sbox = document.getElementById('svcRows');
-    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', leader:'', served:0, youth:0, fixed:false }); sbox.appendChild(t2.firstChild); }
+    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', leader:'', servants:0, served:0, youth:0, fixed:false }); sbox.appendChild(t2.firstChild); }
     return;
   }
   if(act === 'svc-del'){
