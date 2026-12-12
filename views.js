@@ -234,8 +234,7 @@ function vHome(){
     '</div></div>';
 
   html += '<div class="home-ver">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>' +
-    '<div class="home-credit">Powered by Fr. Charbel Samir</div>' +
-    '<div class="footer-credit">Fr.charbel</div>';
+    '<div class="home-credit">Powered by Fr. Charbel Samir</div>';
   return html;
 }
 
