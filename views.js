@@ -189,8 +189,8 @@ function vHome(){
   var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
   var stale = staleNodes(), unap = unapprovedNodes(), needs = openNeeds();
   var html = '';
-  var heroLogo = (S.admin && (S.admin.photo || S.admin.logo || S.admin.reportLogo)) || '';
-  var heroPhoto = (S.admin && S.admin.photo) ? S.admin.photo : '';
+  var heroLogo = photoSrc((S.admin && (S.admin.photo || S.admin.logo || S.admin.reportLogo)) || '');
+  var heroPhoto = (S.admin && S.admin.photo) ? photoSrc(S.admin.photo) : '';
   html += '<section class="hero">' +
     '<div class="hero-head">' +
       (heroPhoto
@@ -305,10 +305,10 @@ function vNode(id){
             '<button class="btn sm" data-act="share-backup">نسخة على الموبايل</button>' +
           '</div></div>' +
         '<div class="ch-sec">صور الكنيسة</div>' +
-        (n.photoImg ? '<div><img src="'+n.photoImg+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '<div class="muted">لسه مفيش صورة واجهة.</div>') +
+        (photoSrc(n.photoImg) ? '<div><img src="'+photoSrc(n.photoImg)+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '<div class="muted">لسه مفيش صورة واجهة.</div>') +
         ((n.gallery||[]).length
           ? '<div class="gal-grid">' + n.gallery.map(function(g,i){
-              return '<div class="gal-item"><img src="'+g+'" alt="صورة الكنيسة '+(i+1)+'"></div>';
+              return '<div class="gal-item"><img src="'+photoSrc(g)+'" alt="صورة الكنيسة '+(i+1)+'"></div>';
             }).join('') + '</div>'
           : '') +
         (mapsLink(n)
@@ -317,8 +317,8 @@ function vNode(id){
         '<div class="ch-sec">بيانات الكنيسة</div>' +
         ((n.logoImg || n.sealImg)
           ? '<div class="church-imgs">' +
-              (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
-              (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم الكنيسة">' : '') +
+              (photoSrc(n.logoImg) ? '<img src="'+photoSrc(n.logoImg)+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
+              (photoSrc(n.sealImg) ? '<img src="'+photoSrc(n.sealImg)+'" class="ch-img seal" alt="ختم الكنيسة">' : '') +
             '</div>' : '') +
         '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
         '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
@@ -860,8 +860,8 @@ function unitBlock(u){
     '</div>';
   if(n.logoImg || n.sealImg){
     h += '<div class="church-imgs rep-imgs">' +
-      (n.logoImg ? '<img src="'+n.logoImg+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
-      (n.sealImg ? '<img src="'+n.sealImg+'" class="ch-img seal" alt="ختم الكنيسة">' : '') + '</div>';
+      (photoSrc(n.logoImg) ? '<img src="'+photoSrc(n.logoImg)+'" class="ch-img" alt="لوجو الكنيسة">' : '') +
+      (photoSrc(n.sealImg) ? '<img src="'+photoSrc(n.sealImg)+'" class="ch-img seal" alt="ختم الكنيسة">' : '') + '</div>';
   }
   h += '<div class="tscroll"><table><tr><th>الأعداد</th>'+REP_COLS+'</tr><tr class="reg"><td class="name">إجمالي '+esc(n.name||'')+'</td>'+numCells(s)+'</tr></table></div>';
 
@@ -960,8 +960,8 @@ function vReport(){
     '<div class="muted" style="margin-top:8px">العددي = جدول أرقام مختصر. المفصل = كل حاجة: الأعداد والخدمات والمواعيد والحسابات والاحتياجات واللجان وبيانات الكنيسة والراعي والملاحظات.</div></div>';
 
   html += '<div class="printsheet tpl'+tpl+'">';
-  var scLogo = (scope && scope.logoImg) ? scope.logoImg : ((S.admin && S.admin.reportLogo) ? S.admin.reportLogo : '');
-  var scSeal = (scope && scope.sealImg) ? scope.sealImg : '';
+  var scLogo = photoSrc((scope && scope.logoImg) ? scope.logoImg : ((S.admin && S.admin.reportLogo) ? S.admin.reportLogo : ''));
+  var scSeal = photoSrc((scope && scope.sealImg) ? scope.sealImg : '');
   var extra = (S.reportHeader||'').trim();
   html += '<div class="letterhead">' +
       (scLogo ? '<img class="rep-logo" src="'+scLogo+'" alt="لوجو">' : '') +
@@ -1416,4 +1416,4 @@ function vInbox(){
       '<button class="btn danger sm" data-act="inbox-reject" data-row="'+esc(it.row)+'">ارفض</button></div></div></div>';
   }).join('');
   return html;
-    }
+}
