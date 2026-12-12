@@ -42,6 +42,7 @@ var STALE_DAYS = 180;
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
 var APP_VERSION = '1.5';
+function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
 function priestNames(){ var out=[]; (S.nodes||[]).forEach(function(n){ var p=(n.priest||'').trim(); if(p && out.indexOf(p)<0) out.push(p); }); return out.sort(); }
 function blankStats(){ var o={}; STAT_KEYS.forEach(function(k){o[k[0]]=0}); return o; }
 function blankServices(){ var o={}; SVC_KEYS.forEach(function(k){o[k[0]]=''}); return o; }
@@ -122,6 +123,7 @@ function fix(d){
     if(n.church === undefined) n.church = '';
     if(n.email === undefined) n.email = '';
     if(n.helpPriest === undefined) n.helpPriest = '';
+    if(n.type === 'village' && n.kind !== 'حي') n.kind = 'قرية';
     if(n.address === undefined) n.address = '';
     if(n.logoImg === undefined) n.logoImg = '';
     if(n.sealImg === undefined) n.sealImg = '';
