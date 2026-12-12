@@ -140,7 +140,7 @@ function treeRow(n, depth){
     '</a>' +
     (n.demo ? '<span class="chip demo">مثال</span>' : '') +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
-    '<button class="tadd sib" data-act="add" data-type="'+n.type+'" data-parent="'+(n.parentId||'')+'" title="أضف '+esc(TYPES[n.type].label)+' جنب دي">＋</button>' +
+    (n.type === 'village' ? '' : '<button class="tadd sib" data-act="add" data-type="'+n.type+'" data-parent="'+(n.parentId||'')+'" title="أضف '+esc(TYPES[n.type].label)+' جنب دي">＋</button>') +
   '</div>';
   if(open && hasKids){
     html += '<div class="tkids">' + ch.map(function(c){ return treeRow(c, depth+1); }).join('') + '</div>';
