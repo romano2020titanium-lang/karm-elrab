@@ -208,6 +208,15 @@ function vHome(){
       '<button data-act="share-backup">نسخة احتياطية</button></div>';
   }
 
+  html += '<div class="card drivecard"><div class="drivecard-h"><b>النسخ الاحتياطي على الدرايف</b>' +
+      '<span class="chip '+(S.driveLinked ? 'ok' : 'wait')+'">'+(S.driveLinked ? 'مربوط' : 'مش مربوط')+'</span></div>' +
+      '<div class="muted" style="margin:4px 0 8px">'+driveStateText()+'</div>' +
+      '<div class="row">' +
+        '<button class="btn sm'+(S.driveLinked?'':' primary')+'" data-act="drive-link">'+ico('cloud',15)+' '+(S.driveLinked ? 'إعادة الربط' : 'اربط الدرايف')+'</button>' +
+        (typeof backupPending === 'function' && backupPending() ? '<button class="btn sm" data-act="share-backup">ارفع النسخة المستنية</button>' : '') +
+        '<button class="btn sm" data-act="share-backup">نسخة على الموبايل</button>' +
+      '</div></div>';
+
   if(demoCount()){
     html += '<div class="banner"><div class="b-txt">فيه بيانات للتجربة لعرض الشكل. امسحها عند البدء.</div>' +
       '<button data-act="clear-demo">امسح بيانات التجربة</button></div>';
@@ -724,6 +733,15 @@ function vLog(){
   return html;
 }
 
+function driveStateText(){
+  var pend = (typeof backupPending === 'function') && backupPending();
+  if(S.driveLinked){
+    return pend ? 'مربوط — فيه نسخة محفوظة على الموبايل مستنية الرفع، هتترفع لوحدها أول ما النت يرجع.'
+                : ('مربوط — آخر نسخة: ' + (S.lastBackup ? arDate(S.lastBackup) : 'لسه مفيش'));
+  }
+  return pend ? 'مش مربوط — فيه نسخة محفوظة على الموبايل مستنية الرفع. اضغط «اربط الدرايف» عشان تترفع.'
+              : 'مش مربوط. اضغط «اربط الدرايف» مرة واحدة، وبعدها النسخ هتترفع لوحدها.';
+}
 /* ---------- التقرير الرسمي ---------- */
 function reportNo(){
   var y = new Date().getFullYear();
