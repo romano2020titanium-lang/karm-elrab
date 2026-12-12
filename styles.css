@@ -337,7 +337,11 @@ html[data-theme="dark"] .st .sub{color:var(--gold2)}
 .tch2{font-size:12px;color:var(--muted);margin-top:1px}
 .minitbl{margin:2px 0 0}
 .minitbl th,.minitbl td{font-size:12.5px;padding:5px 4px}
-.svcedit .sv-leader,.svcedit .sv-served,.svcedit .sv-youth{flex:1}
+.svcedit .sv-leader,.svcedit .sv-served,.svcedit .sv-servants{flex:1;width:100%}
+.svcedit .svf{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.svcedit .svf>span{font-size:11.5px;font-weight:700;color:#41576b}
+html[data-theme="dark"] .svcedit .svf>span{color:#a9c4d8}
+.svcedit .ne-row .svdel{align-self:flex-end;height:34px}
 .svcedit .sv-name[readonly]{background:#f1f5f9;color:#41576b;font-weight:700}
 
 /* ---------- رسوم دائرية ومقارنة المناطق ---------- */
