@@ -172,7 +172,9 @@ function treeRow(n, depth){
       sub +
     '</a>' +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
-    (n.type === 'village' ? '' : '<button class="tadd" data-act="add" data-type="'+(n.type === 'region' ? 'center' : 'village')+'" data-parent="'+n.id+'" title="أضف '+(n.type === 'region' ? 'مركز' : 'قرية')+' جوّاها">＋</button>') +
+    (n.type === 'village' ? '' : (n.type === 'region'
+      ? '<button class="tadd" data-act="add" data-type="center" data-parent="'+n.id+'" title="أضف مركز جوّاها">＋</button>'
+      : '<button class="tadd" data-act="add-kind" data-parent="'+n.id+'" title="أضف قرية أو حي جوّاها">＋</button>')) +
   '</div>';
   if(open && hasKids){
     html += '<div class="tkids">' + ch.map(function(c){ return treeRow(c, depth+1); }).join('') + '</div>';
@@ -408,7 +410,7 @@ function vNode(id){
     if(!ch.length) html += '<div class="card"><div class="empty">مفيش '+TYPES[childType].plural+' لسه.</div></div>';
     else html += treeOf(ch);
     html += '<div class="row" style="margin-top:8px">' +
-      '<button class="btn primary addchild" data-act="add" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+(childType === 'village' ? 'قرية أو حي' : TYPES[childType].label)+'</button>' +
+      '<button class="btn primary addchild" data-act="'+(childType === 'village' ? 'add-kind' : 'add')+'" data-type="'+childType+'" data-parent="'+n.id+'">'+ico('plus',17)+' أضف '+(childType === 'village' ? 'قرية أو حي' : TYPES[childType].label)+'</button>' +
       '<button class="btn" data-act="quick-add" data-type="'+childType+'" data-parent="'+n.id+'">قايمة أسماء</button></div></div>';
   }
   html += '<div class="footer-credit">Fr.charbel</div>';
