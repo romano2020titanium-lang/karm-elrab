@@ -225,6 +225,39 @@ function openNeeds(){
   return out;
 }
 
+
+/* ===== فحص الأرقام المستحيلة ===== */
+function nodeWarnings(n){
+  var w = [];
+  if(!n || n.type === 'region') return w;
+  var st = n.stats || {};
+  var ind = Number(st.individuals)||0, fam = Number(st.families)||0, cat = catSum(st);
+  if(ind > 0 && cat > 0 && ind !== cat){
+    w.push('الأفراد ('+fmt(ind)+') مش مساوي مجموع الفئات: رجال + نساء + أطفال + شباب = '+fmt(cat));
+  }
+  if(fam > 0 && ind > 0 && fam > ind) w.push('عدد الأسر ('+fmt(fam)+') أكتر من عدد الأفراد — مستحيل');
+  if(Number(st.children) > ind && ind > 0) w.push('الأطفال ('+fmt(st.children)+') أكتر من إجمالي الأفراد');
+  if(Number(st.deacons) > ind && ind > 0) w.push('الشمامسة ('+fmt(st.deacons)+') أكتر من إجمالي الأفراد');
+  if(fam > 0 && ind > 0 && (ind / fam) > 12) w.push('متوسط الفرد في الأسرة '+ (Math.round(ind/fam*10)/10) +' — عالي جدًا، راجع الأرقام');
+  if(fam > 0 && ind > 0 && (ind / fam) < 1) w.push('متوسط الفرد في الأسرة أقل من واحد — راجع الأرقام');
+  ['families','individuals','men','women','children','youth','deacons'].forEach(function(k){
+    if(Number(st[k]) < 0) w.push('في رقم سالب في '+({families:'الأسر',individuals:'الأفراد',men:'الرجال',women:'النساء',children:'الأطفال',youth:'الشباب',deacons:'الشمامسة'}[k]));
+  });
+  (n.svcList||[]).forEach(function(x){
+    if(ind > 0 && Number(x.served) > ind) w.push('مخدومين «'+x.name+'» ('+fmt(x.served)+') أكتر من أفراد الرعية');
+    if(Number(x.youth) > Number(x.served) && Number(x.served) > 0) w.push('شباب «'+x.name+'» أكتر من مخدوميها');
+  });
+  return w;
+}
+function allWarnings(){
+  var out = [];
+  allPlaces().forEach(function(n){
+    var w = nodeWarnings(n);
+    if(w.length) out.push({ n:n, list:w });
+  });
+  return out;
+}
+
 /* ===== أدوات ===== */
 function catSum(st){
   st = st || {};
