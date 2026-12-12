@@ -118,7 +118,7 @@ function isIncomplete(n){
 }
 
 /* ---------- ألوان المناطق ---------- */
-var PALETTE = ['#0e7c86','#c98f10','#7c3aed','#2f9e44','#c92a2a','#0b6bcb','#b5179e','#e8590c'];
+var PALETTE = ['#0d3f73','#1f6fd0','#2f8fd8','#c98f10','#7c3aed','#4aa3e8','#b5179e','#e8590c'];
 function regionIndexOf(n){
   var reg = regionOf(n) || (n.type==='region' ? n : null);
   if(!reg) return -1;
@@ -128,7 +128,7 @@ function regionIndexOf(n){
 }
 function regionHex(n){
   var i = regionIndexOf(n);
-  return i < 0 ? '#0e7c86' : PALETTE[i % PALETTE.length];
+  return i < 0 ? '#1f6fd0' : PALETTE[i % PALETTE.length];
 }
 function hexToRgb(h){
   var m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);
@@ -616,7 +616,7 @@ function vMap(){
       }
     });
     pts.forEach(function(n){
-      var c = n.type === 'center' ? '#0e7c86' : '#c98f10';
+      var c = n.type === 'center' ? '#1f6fd0' : '#c98f10';
       var r = n.type === 'center' ? 7 : 5.5;
       var nm = n.name.length > 10 ? n.name.slice(0,9)+'…' : n.name;
       var lx = Math.min(W-62, Math.max(62, px(n.lng)));
@@ -625,7 +625,7 @@ function vMap(){
         '<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="11" fill="#15232f">'+esc(nm)+'</text></a>';
     });
     svg += '</svg>';
-    html += '<div class="card mapcard">'+svg+'<div class="mapleg"><span><i style="background:#0e7c86"></i>مركز</span><span><i style="background:#c98f10"></i>قرية</span></div>' +
+    html += '<div class="card mapcard">'+svg+'<div class="mapleg"><span><i style="background:#1f6fd0"></i>مركز</span><span><i style="background:#c98f10"></i>قرية</span></div>' +
       '<div class="muted" style="text-align:center">دوس على أي علامة تفتح بيانات المكان.</div>' +
       '<div class="muted" style="text-align:center;margin-top:4px">ده مخطط مواقع تقريبي، مش خريطة بشوارع.</div></div>';
   }
