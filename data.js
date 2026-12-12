@@ -73,7 +73,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.16';
+var APP_VERSION = '1.6.17';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
