@@ -232,7 +232,7 @@ function vHome(){
     '</div></div>';
 
   html += '<div class="home-ver">الإصدار '+(typeof APP_VERSION!=='undefined'?APP_VERSION:'')+'</div>' +
-    '<div class="home-credit">Powered by Father Charbel Samir</div>' +
+    '<div class="home-credit">Powered by Fr. Charbel Samir</div>' +
     '<div class="footer-credit">Fr.charbel</div>';
   return html;
 }
@@ -1091,4 +1091,4 @@ function vGuide(){
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
-                                                   }
+}
