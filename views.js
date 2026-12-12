@@ -172,7 +172,7 @@ function treeRow(n, depth){
       sub +
     '</a>' +
     (isIncomplete(n) ? '<span class="chip miss">ناقص</span>' : '') +
-    (n.type === 'village' ? '' : '<button class="tadd sib" data-act="add" data-type="'+n.type+'" data-parent="'+(n.parentId||'')+'" title="أضف '+esc(TYPES[n.type].label)+' جنب دي">＋</button>') +
+    (n.type === 'village' ? '' : '<button class="tadd" data-act="add" data-type="'+(n.type === 'region' ? 'center' : 'village')+'" data-parent="'+n.id+'" title="أضف '+(n.type === 'region' ? 'مركز' : 'قرية')+' جوّاها">＋</button>') +
   '</div>';
   if(open && hasKids){
     html += '<div class="tkids">' + ch.map(function(c){ return treeRow(c, depth+1); }).join('') + '</div>';
