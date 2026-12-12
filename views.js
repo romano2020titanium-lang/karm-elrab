@@ -145,7 +145,7 @@ function greetingText(){
   var base = h < 12 ? 'صباح الخير' : 'مساء الخير';
   var nm = (S.admin && S.admin.name ? String(S.admin.name).trim() : '');
   nm = nm.replace(/^(الأب|ابونا|أبونا|القمص|القس)\s+/, '');
-  return nm ? (base + ' أبونا ' + nm) : (base + ' أبونا');
+  return nm ? (base + ' أبونا ' + nm) : base;
 }
 
 /* ---------- الشجرة القابلة للفتح ---------- */
