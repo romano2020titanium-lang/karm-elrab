@@ -221,12 +221,14 @@ function nodeForm(n, type, parentId, kind){
         '<input type="file" id="nodeImgFile" accept="image/*" hidden>') +
 
       '<div class="fsec">الأعداد</div>' +
+      '<div class="hint" style="font-weight:700">⬅ أعداد السنة الحالية — هي دي اللي بتظهر في التقارير</div>' +
       '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
-      '<div class="grid3">' +
+      '<div class="grid3" style="border:2px solid #2e7d5b;border-radius:12px;padding:8px">' +
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="st_'+k[0]+'" value="'+(Number(n.stats[k[0]])||0)+'"></label>';
       }).join('') + '</div>' +
-      '<div class="hint">أرقام السنة اللي فاتت (للمقارنة)</div><div class="grid3">' +
+      '<div class="hint" style="margin-top:14px;font-weight:700">أرقام السنة اللي فاتت — للمقارنة بس، مش بتظهر في التقارير</div>' +
+      '<div class="grid3" style="border:1px dashed #9bb0c2;border-radius:12px;padding:8px;opacity:.9">' +
       STAT_KEYS.map(function(k){
         return '<label class="f"><span>'+k[1]+'</span><input type="number" min="0" name="pv_'+k[0]+'" value="'+(Number(n.statsPrev[k[0]])||0)+'"></label>';
       }).join('') + '</div>' +
@@ -2472,4 +2474,4 @@ function linksRefresh(){
       render();
     })
     .catch(function(){ if(el) el.textContent = 'مفيش نت — الحالة اللي تحت آخر حاجة معروفة.'; });
-                              }
+      }
