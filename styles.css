@@ -578,3 +578,6 @@ html[data-theme="dark"] .loc-msg.bad{background:#311a19;color:#f0b7b3;border-col
 .more-row .k{min-width:0}
 .more-row .v{flex:0 1 40%;overflow-wrap:anywhere}
 .churchhead .ch-sub{white-space:normal;overflow-wrap:anywhere;text-align:right}
+
+.softwarn{margin:8px 0;padding:8px 10px;border-radius:10px;background:#fff8e1;border:1px solid #f0d48a;color:#7a5b00;font-size:13px;line-height:1.7}
+html[data-theme="dark"] .softwarn{background:#2a2413;border-color:#5c4a1a;color:#f0d48a}
