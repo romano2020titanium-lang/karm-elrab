@@ -232,36 +232,43 @@ function vNode(id){
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
     '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
 
-  if(n.type !== 'region' && (n.priest || n.phone || n.church || n.email)){
-    html += '<div class="sec"><div class="card">' +
-      '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
-      '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
-      '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
-      '<div class="kv"><span class="k">إيميل الراعي</span><span class="v" dir="ltr">'+esc(n.email || '—')+'</span></div>' +
-      ((n.committee||[]).filter(function(x){return x && x.trim();}).length
-        ? '<div class="kv"><span class="k">لجنة الكنيسة</span><span class="v">'+esc((n.committee||[]).filter(function(x){return x && x.trim();}).join(' — '))+'</span></div>'
-        : '') +
-      '<div class="row" style="margin-top:10px">' +
-        (n.phone ? '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
-                   '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a>' : '') +
-        (n.email ? '<a class="btn sm" href="mailto:'+esc(n.email)+'">'+ico('doc',17)+' إيميل</a>' : '') +
-      '</div>' +
-      '</div></div>';
+  if(n.type !== 'region'){
+    var churchOpen = !!window.CH[n.id];
+    var diff = statsDiff(n.stats);
+    html += '<div class="sec"><div class="churchblock">' +
+      '<button class="churchhead" data-act="toggle-church" data-id="'+n.id+'">' +
+        '<span class="ch-t">'+(n.type === 'center' ? 'كنيسة المركز' : 'كنيسة القرية')+'</span>' +
+        '<span class="ch-sub">'+esc(n.church || 'لسه ما اتسجلتش')+'</span>' +
+        '<span class="ch-more">'+(churchOpen ? 'أقل' : 'المزيد')+'</span>' +
+      '</button>';
+    if(churchOpen){
+      html += '<div class="churchbody">' +
+        '<div class="kv"><span class="k">اسم الكنيسة</span><span class="v">'+esc(n.church || '—')+'</span></div>' +
+        '<div class="kv"><span class="k">اسم الراعي</span><span class="v">'+esc(n.priest || '—')+'</span></div>' +
+        '<div class="kv"><span class="k">تليفون الراعي</span><span class="v" dir="ltr">'+esc(n.phone || '—')+'</span></div>' +
+        '<div class="kv"><span class="k">إيميل الراعي</span><span class="v" dir="ltr">'+esc(n.email || '—')+'</span></div>' +
+        ((n.committee||[]).filter(function(x){return x && x.trim();}).length
+          ? '<div class="kv"><span class="k">لجنة الكنيسة</span><span class="v">'+esc((n.committee||[]).filter(function(x){return x && x.trim();}).join(' — '))+'</span></div>'
+          : '') +
+        '<div class="row" style="margin-top:10px">' +
+          (n.phone ? '<a class="btn sm" href="'+telHref(n.phone)+'">'+ico('phone',17)+' اتصال</a>' +
+                     '<a class="btn sm" href="'+waHref(n.phone)+'" target="_blank" rel="noopener">'+ico('chat',17)+' واتساب</a>' : '') +
+          (n.email ? '<a class="btn sm" href="mailto:'+esc(n.email)+'">'+ico('doc',17)+' إيميل</a>' : '') +
+        '</div>' +
+        '<div class="ch-nums-t">أرقام الكنيسة لوحدها</div>' +
+        (diff !== 0
+          ? '<div class="banner warn"><div class="b-txt">مجموع الفئات = <b>'+fmt(catSum(n.stats))+'</b>، والأفراد <b>'+fmt(n.stats.individuals)+'</b>. الفرق <b>'+fmt(Math.abs(diff))+'</b>.</div>' +
+            '<button data-act="fix-stats" data-id="'+n.id+'">اضبط الأفراد</button></div>'
+          : '') +
+        statsGrid(n.stats, n.statsPrev) +
+      '</div>';
+    }
+    html += '</div></div>';
   }
 
   if(n.type !== 'region'){
-    var diff = statsDiff(n.stats);
-    html += '<div class="sec"><div class="sec-head"><h2>أرقام '+esc(TYPES[n.type].label)+' نفسه</h2><span class="count">مع المقارنة بالسنة اللي فاتت</span></div>' +
-      (diff !== 0
-        ? '<div class="banner warn"><div class="b-txt">مجموع الفئات (رجال + نساء + أطفال + شباب + شمامسة) = <b>'+fmt(catSum(n.stats))+'</b>، والأفراد <b>'+fmt(n.stats.individuals)+'</b>. الفرق <b>'+fmt(Math.abs(diff))+'</b>.</div>' +
-          '<button data-act="fix-stats" data-id="'+n.id+'">اضبط الأفراد</button></div>'
-        : '') +
-      statsGrid(n.stats, n.statsPrev) + '</div>';
+    html += '<div class="sec"><div class="sec-head"><h2>'+(n.type === 'center' ? 'الإجمالي مع كل اللي تحته' : 'أرقام القرية')+'</h2></div>' + statsGrid(t) + '</div>';
   }
-  if(ch.length){
-    html += '<div class="sec"><div class="sec-head"><h2>الإجمالي مع كل اللي تحته</h2></div>' + statsGrid(t) + '</div>';
-  }
-
   var hasSvc = SVC_KEYS.some(function(k){ return (n.services[k[0]]||'').trim(); });
   if(n.type !== 'region') html += '<div class="sec"><div class="sec-head"><h2>الخدمات</h2></div><div class="card">';
   if(!hasSvc) html += '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل واكتبها.</div>';
