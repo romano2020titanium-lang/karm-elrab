@@ -1,6 +1,6 @@
 /* ===== كرم الرب — البيانات والحسابات ===== */
 var DEMO = (typeof window !== 'undefined' && !!window.KARM_DEMO);
-var KEY = DEMO ? 'parish_stats_demo_v1' : 'parish_stats_v1';
+var KEY = window.KARM_KEY || (DEMO ? 'parish_stats_demo_v1' : 'parish_stats_v1');
 var TYPES = {
   region:  { label:'منطقة', plural:'مناطق', ic:'🗺️' },
   center:  { label:'مركز',  plural:'مراكز', ic:'🏙️' },
