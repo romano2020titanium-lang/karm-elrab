@@ -720,6 +720,9 @@ document.addEventListener('click', function(ev){
   if(act === 'clear-photo'){ S.admin.photo = ''; saveData(); render(); return; }
   if(act === 'pick-logo'){ document.getElementById('logoFile').click(); return; }
   if(act === 'clear-logo'){ S.admin.logo = ''; saveData(); render(); return; }
+  if(act === 'pick-report-logo'){ document.getElementById('reportLogoFile').click(); return; }
+  if(act === 'clear-report-logo'){ S.admin.reportLogo = ''; saveData(); render(); return; }
+  if(act === 'set-tpl'){ S.reportTemplate = Number(el.getAttribute('data-n'))||1; saveData(); render(); return; }
   if(act === 'reset-filters'){
     window.EXP = {};
 window.F = { q:'', type:'all', region:'', famMin:'', famMax:'', indMin:'', indMax:'', noPriest:false, stale:false, unapproved:false };
@@ -743,6 +746,7 @@ document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');
+  if(ev.target && ev.target.id === 'reportLogoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'reportLogo');
 });
 function shrinkPhoto(file, kind){
   var img = new Image();
@@ -755,6 +759,7 @@ function shrinkPhoto(file, kind){
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     var data = cv.toDataURL('image/png');
     if(kind === 'logo'){ S.admin.logo = data; }
+    else if(kind === 'reportLogo'){ S.admin.reportLogo = data; }
     else { S.admin.photo = cv.toDataURL('image/jpeg', 0.82); }
     URL.revokeObjectURL(url);
     saveData(); render();
