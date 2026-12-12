@@ -1,4 +1,5 @@
 {
+  "id": "/karm-elrab/",
   "name": "كرم الرب — إعداد الرعايا في مطرانية أسيوط",
   "short_name": "كرم الرب",
   "description": "إعداد الرعايا في مطرانية أسيوط: مناطق ومراكز وقرى، بأعدادها وخدماتها وإجمالياتها.",
@@ -7,24 +8,26 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#f3f6fa",
   "theme_color": "#0f2b46",
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "2-icon-192.png",
+      "src": "1-app-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "1-icon-512.png",
+      "src": "2-app-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "1-icon-512.png",
+      "src": "3-app-icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
