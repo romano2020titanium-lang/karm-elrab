@@ -573,3 +573,8 @@ html[data-theme="dark"] .loc-msg.bad{background:#311a19;color:#f0b7b3;border-col
 .annual-table td{text-align:center}
 .annual-table small{font-weight:normal;white-space:nowrap}
 @media print{.annual-table tr{break-inside:avoid}.annual-table caption{break-after:avoid}}
+
+.more-row .k,.nc-sub,.tch2,.rep-unit-h,.churchline{overflow-wrap:anywhere;white-space:normal}
+.more-row .k{min-width:0}
+.more-row .v{flex:0 1 40%;overflow-wrap:anywhere}
+.churchhead .ch-sub{white-space:normal;overflow-wrap:anywhere;text-align:right}
