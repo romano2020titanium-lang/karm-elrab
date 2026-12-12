@@ -516,3 +516,9 @@ html[data-theme="dark"] .wc-list{color:#f0c14b}
 
 /* ---------- صورة المسؤول في الواجهة ---------- */
 .hero-photo{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+
+/* ---------- زرار التراجع ---------- */
+#undoFab{position:fixed;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:45;
+  background:#2e7d5b;color:#fff;border:0;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;
+  box-shadow:0 6px 16px rgba(0,0,0,.22);font-family:inherit}
+#undoFab:active{transform:scale(.97)}
