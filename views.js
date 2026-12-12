@@ -187,10 +187,15 @@ function vHome(){
   var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
   var stale = staleNodes(), unap = unapprovedNodes(), needs = openNeeds();
   var html = '';
+  var heroLogo = (S.admin && (S.admin.logo || S.admin.reportLogo)) || '';
   html += '<section class="hero">' +
-    (S.admin && S.admin.logo ? '<img class="ep-logo" src="'+S.admin.logo+'" alt="لوجو المطرانية">' : '') +
-    '<h1 class="greet">'+esc(greetingText())+'</h1>' +
-    '<div class="eparchy-line">'+esc(S.eparchy)+'</div>' +
+    '<div class="hero-head">' +
+      (heroLogo ? '<img class="hero-logo" src="'+heroLogo+'" alt="لوجو المطرانية">' : '') +
+      '<div class="hh-txt">' +
+        '<h1 class="greet">'+esc(greetingText())+'</h1>' +
+        '<div class="eparchy-line">'+esc(S.eparchy)+'</div>' +
+      '</div>' +
+    '</div>' +
     pills(t) +
     '<div class="hero-growth">الأفراد '+growthTag(t.individuals, t.prevIndividuals)+' والأسر '+growthTag(t.families, t.prevFamilies)+' عن السنة اللي فاتت</div>' +
     '</section>';
@@ -545,15 +550,27 @@ function vStats(){
 
   html += '<div class="sec"><div class="sec-head"><h2>الأفراد في كل منطقة</h2></div><div class="card">';
   if(!rows.length) html += '<div class="empty">ضيف مناطق الأول.</div>';
-  rows.slice().sort(function(a,b){ return b.t.individuals - a.t.individuals; }).forEach(function(x){
-    html += '<div class="bar"><div class="bl">'+esc(x.n.name)+'</div><div class="bt"><div class="bf" style="width:'+Math.round(x.t.individuals/maxInd*100)+'%"></div></div><div class="bv">'+fmt(x.t.individuals)+'</div></div>';
-  });
+  else {
+    var totInd = rows.reduce(function(s,x){ return s + x.t.individuals; }, 0) || 1;
+    html += '<div class="cmpdonuts">' + rows.slice().sort(function(a,b){ return b.t.individuals - a.t.individuals; }).map(function(x){
+      var share = x.t.individuals / totInd;
+      return '<div class="cmpcell"><div class="cmpcell-n">'+esc(x.n.name)+'</div>' +
+        donutSvg(share, regionHex(x.n), 82, Math.round(share*100)+'%', fmt(x.t.individuals)+' فرد') + '</div>';
+    }).join('') + '</div>';
+  }
   html += '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الأسر في كل منطقة</h2></div><div class="card">';
-  rows.forEach(function(x){
-    html += '<div class="bar"><div class="bl">'+esc(x.n.name)+'</div><div class="bt"><div class="bf" style="width:'+Math.round(x.t.families/maxFam*100)+'%"></div></div><div class="bv">'+fmt(x.t.families)+'</div></div>';
-  });
+  if(rows.length){
+    var totFam = rows.reduce(function(s,x){ return s + x.t.families; }, 0) || 1;
+    html += '<div class="cmpdonuts">' + rows.map(function(x){
+      var sh = x.t.families / totFam;
+      return '<div class="cmpcell"><div class="cmpcell-n">'+esc(x.n.name)+'</div>' +
+        donutSvg(sh, regionHex(x.n), 82, Math.round(sh*100)+'%', fmt(x.t.families)+' أسرة') + '</div>';
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="empty">مفيش أسر مسجلة لسه.</div>';
+  }
   html += '</div></div>';
 
   var places = allPlaces().map(function(n){ return {n:n, t:totals(n.id)}; })
@@ -1050,4 +1067,4 @@ function vGuide(){
   '<div class="card"><b>٩. الوضع الليلي</b><div class="muted" style="margin-top:6px">من «بيانات المسؤول» أو من الزرار في الرئيسية.</div></div>' +
   '<div class="card"><b>١٠. تثبيت التطبيق</b><div class="muted" style="margin-top:6px">افتح اللينك في كروم نفسه (مش من جوه واتساب)، وبعدين القائمة (⋮) ← «تثبيت التطبيق / Install app». كده بيدخل قايمة التطبيقات وبيشتغل من غير نت. لو ظهر «إضافة إلى الشاشة الرئيسية» بس، يبقى ده اختصار مش تثبيت.</div></div>' +
   '<div class="footer-credit">Fr.charbel</div>';
-          }
+    }
