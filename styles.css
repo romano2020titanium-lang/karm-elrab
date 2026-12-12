@@ -377,3 +377,34 @@ html[data-theme="dark"] .ttype{color:#cfe3f2;background:rgba(255,255,255,.12)}
 .ep-logo-sm{max-width:110px;max-height:110px;border-radius:10px;border:1px solid var(--line);padding:4px;background:#fff}
 .hero .greet{font-size:22px;line-height:1.35;margin:2px 0 4px}
 html[data-theme="dark"] .ep-logo-sm{background:#16232e}
+
+/* ---------- قوالب التقرير ---------- */
+.rep-logo{max-height:74px;max-width:150px;object-fit:contain;flex:none}
+.printsheet.tpl1 .letterhead{align-items:center;border-bottom:3px double #0f2b46;padding-bottom:8px}
+.printsheet.tpl1 .rep-logo{margin-inline-end:10px}
+.printsheet.tpl1 h2{text-align:center;font-size:19px;margin:14px 0 6px}
+.printsheet.tpl1 .lh-name{font-size:19px;font-weight:800}
+.printsheet.tpl2 .letterhead{background:#0f2b46;color:#fff;border:0;border-radius:10px;padding:10px 12px;align-items:center}
+.printsheet.tpl2 .lh-name{color:#fff;font-size:18px}
+.printsheet.tpl2 .lh-sub{color:#ffe9a8}
+.printsheet.tpl2 table th{background:#0f2b46;color:#fff}
+.printsheet.tpl2 h2{color:#0f2b46;border-bottom:2px solid #f0c14b;padding-bottom:4px;display:inline-block}
+.printsheet.tpl3 .letterhead{border-bottom:1px solid #9fb3c6;padding-bottom:5px;align-items:center}
+.printsheet.tpl3 .lh-name{font-size:15px;font-weight:700}
+.printsheet.tpl3 .lh-sub{font-size:11px}
+.printsheet.tpl3 h2{font-size:15px;margin:10px 0 4px}
+.printsheet.tpl3 table{font-size:11px}
+.printsheet.tpl3 table th,.printsheet.tpl3 table td{padding:3px 4px}
+.rep-logo{display:block}
+.printsheet .letterhead{display:flex;gap:10px}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff}
+  .noprint,#topbar,#tabbar,#sheetWrap{display:none!important}
+  .printsheet{box-shadow:none;border:0;margin:0;padding:0;width:auto}
+  table{page-break-inside:auto}
+  tr{page-break-inside:avoid;page-break-after:auto}
+  thead{display:table-header-group}
+  h2,.svchead{page-break-after:avoid}
+  .signrow{page-break-inside:avoid}
+}
