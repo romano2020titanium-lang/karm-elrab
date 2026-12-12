@@ -109,7 +109,7 @@ function svcRowEdit(x){
 }
 function needRowEdit(x){
   return '<div class="neededit" data-nid="'+x.id+'">' +
-    '<input type="text" class="ne-text" value="'+esc(x.text)+'" placeholder="مثلاً: ترميم مبنى الكنيسة">' +
+    '<input type="text" class="ne-text" value="'+esc(x.text)+'" placeholder="ترميم مبنى الكنيسة">' +
     '<div class="ne-row">' +
       '<select class="ne-type">'+NEED_TYPES.map(function(t){ return '<option value="'+t[0]+'"'+(x.type===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>' +
       '<select class="ne-status"><option value="open"'+(x.status!=='done'?' selected':'')+'>مفتوح</option><option value="done"'+(x.status==='done'?' selected':'')+'>تم</option></select>' +
@@ -139,11 +139,11 @@ function nodeForm(n, type, parentId){
   var html = '<div class="grab"></div><div class="sheet-head"><h3>'+(isNew?'أضف '+t.label:'تعديل: '+esc(n.name))+'</h3>' +
     '<button data-act="close-sheet">✕</button></div>' +
     '<form id="nodeForm" data-id="'+n.id+'" data-type="'+type+'">' +
-    '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مثلاً: مركز صدفا"></label>' +
+    '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مركز صدفا"></label>' +
     parentSel;
   if(type !== 'region'){
     html += '<div class="hint">الأعداد الأساسية: رجال، نساء، أطفال، شباب (المجموع بيتحسب لوحده)</div>' +
-      '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="مثلاً: كنيسة مار جرجس"></label>' +
+      '<label class="f"><span>اسم الكنيسة</span><input type="text" name="church" value="'+esc(n.church||'')+'" placeholder="كنيسة مار جرجس"></label>' +
       '<label class="f"><span>اسم الراعي</span><input type="text" name="priest" value="'+esc(n.priest)+'" placeholder="اسم الأب"></label>' +
       '<div class="grid2">' +
         '<label class="f"><span>رقم تليفون الراعي</span><input type="tel" name="phone" value="'+esc(n.phone)+'" dir="ltr" placeholder="01xxxxxxxxx"></label>' +
@@ -214,7 +214,7 @@ function schedSheet(id, day){
   var dn = (typeof DAYS !== 'undefined' && DAYS[day]) ? DAYS[day] : '';
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>موعد جديد — '+dn+'</h3><button data-act="close-sheet">✕</button></div>' +
     '<form id="schForm">' +
-      '<label class="f"><span>اسم الخدمة</span><input name="name" required placeholder="مثال: قداس الصباح"></label>' +
+      '<label class="f"><span>اسم الخدمة</span><input name="name" required placeholder="قداس الصباح"></label>' +
       '<label class="f"><span>المعاد</span><input name="time" type="time" value="18:00"></label>' +
       '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
     '</form>');
@@ -302,7 +302,7 @@ function addNameSheet(type, parentId){
     (where ? '<div class="muted" style="margin-bottom:8px">'+where+'</div>' : '') +
     '<form id="addNameForm" data-type="'+type+'" data-parent="'+(parent ? parent.id : '')+'">' +
     '<label class="f"><span>النوع</span><input type="text" class="rotype" value="'+t.label+'" readonly tabindex="-1"></label>' +
-    '<label class="f"><span>الاسم</span><input type="text" name="name" required autofocus placeholder="'+(type==='region'?'مثلاً: المنطقة الجنوبية':(type==='center'?'مثلاً: مركز صدفا':'مثلاً: قرية المثال'))+'"></label>' +
+    '<label class="f"><span>الاسم</span><input type="text" name="name" required autofocus placeholder="'+(type==='region'?'المنطقة الجنوبية':(type==='center'?'مركز صدفا':'قرية النصر'))+'"></label>' +
     '<div class="hint">الاسم بس. الأرقام والبيانات والخدمات تملأها بعدين من صفحة '+t.label+'.</div>' +
     '<button class="btn primary block" type="submit">أضف</button>' +
     '</form>');
@@ -724,7 +724,7 @@ document.addEventListener('click', function(ev){
     return;
   }
   if(act === 'clear-demo'){
-    if(!confirm('هيتمسح كل سجل معمول كمثال. متأكد؟')) return;
+    if(!confirm('هيتمسح كل السجلات اللي اتضافت للتجربة. متأكد؟')) return;
     S.nodes = S.nodes.filter(function(x){ return !x.demo; });
     saveData(); render(); return;
   }
