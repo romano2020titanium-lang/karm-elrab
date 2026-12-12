@@ -2309,6 +2309,17 @@ function uiConfirm(msg){ return uiModal({ text: msg, ok: 'موافق', cancel: '
 window.alert = function(m){ try{ uiAlert(m); }catch(e){} };
 window.confirm = function(){ return false; };   /* أي نداء قديم لـconfirm يتلغي بأمان */
 
+/* تحويل الأرقام العربية-الهندية والفارسية إلى إنجليزية قبل أي حساب */
+function arNum(v){
+  if(v === null || v === undefined) return 0;
+  var t = String(v).replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
+                   .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
+                   .replace(/[^0-9.-]/g, '');
+  var n = Number(t);
+  return isFinite(n) ? n : 0;
+}
+function arDigits(v){ return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); }); }
+
 /* ---------- صندوق استمارات المطرانية ---------- */
 function boxState(){ return (window.KarmBox && KarmBox.has()) ? 'مربوط' : 'مش مضبوط'; }
 function boxSave(){
@@ -2612,7 +2623,7 @@ function fillSaveDraft(vid, data){
 function fillDraftClear(vid){ try{ localStorage.removeItem(fillDraftKey(vid)); }catch(e){} }
 function fillCollectForm(){
   function val(id){ var e = document.getElementById(id); return e ? e.value : ''; }
-  function num(id){ var v = Number(val(id)); return isFinite(v) ? v : 0; }
+  function num(id){ return arNum(val(id)); }
   var svc = [];
   document.querySelectorAll('#fillSvc .frow').forEach(function(row){
     var nm = (row.querySelector('.f-nm').value||'').trim();
@@ -2742,7 +2753,7 @@ function inboxReadCode(){
   var obj = null;
   try{ obj = JSON.parse(dec64(b64)); }catch(e){ obj = null; }
   if(!obj || !obj.id || !obj.d){ alert('الكود مش مفهوم. اتأكد إنه متلصق كامل.'); return; }
-  if(!byId(obj.id)){ alert('الكود ده مش تابع لأي قرية عندك.'); return; }
+  if(!byId(obj.id)){ alert('القرية اللي في الكود مش موجودة عندك'+(obj.nm?(' («'+obj.nm+'»)'):'')+'.\nضيف القرية الأول من «الرئيسية» ← المناطق، وبعدها الصق الكود تاني.'); return; }
   S.inbox = S.inbox || [];
   if(S.inbox.some(function(x){ return Number(x.row) === Number(obj.at); })){ alert('الكود ده متقرا قبل كده.'); return; }
   S.inbox.unshift({ row: obj.at || Date.now(), vid: obj.id, nm: obj.nm || '', who: (obj.d && obj.d.who) || '', at: obj.at || Date.now(), nums: obj.d });
@@ -2763,26 +2774,26 @@ function inboxApply(row){
   if(d.pr) n.priest = d.pr;
   if(typeof d.hp === 'string') n.helpPriest = d.hp;
   if(typeof d.ap === 'string') n.assistPriest = d.ap;
-  if(d.ph) n.phone = d.ph;
+  if(d.ph) n.phone = arDigits(d.ph);
   if(d.em) n.email = d.em;
   if(d.ad) n.address = d.ad;
   if(typeof d.nt === 'string') n.note = d.nt;
   if(Array.isArray(d.cm)) n.committee = d.cm.slice(0,6);
   if(d.sv && typeof d.sv === 'object'){ n.services = n.services || blankServices(); Object.keys(d.sv).forEach(function(k){ n.services[k] = String(d.sv[k]||''); }); }
-  if(d.pv && typeof d.pv === 'object'){ n.statsPrev = Object.assign(blankStats(), n.statsPrev||{}); STAT_KEYS.forEach(function(k){ n.statsPrev[k[0]] = Number(d.pv[k[0]])||0; }); }
+  if(d.pv && typeof d.pv === 'object'){ n.statsPrev = Object.assign(blankStats(), n.statsPrev||{}); STAT_KEYS.forEach(function(k){ n.statsPrev[k[0]] = arNum(d.pv[k[0]]); }); }
   if(d.who) n.fillWho = d.who;
   if(d.monasteries) n.monasteries = d.monasteries.slice();
   if(d.consecrated) n.consecrated = d.consecrated.slice();
-  if(d.st){ STAT_KEYS.forEach(function(k){ n.stats[k[0]] = Number(d.st[k[0]])||0; }); }
-  if(d.sl && d.sl.length) n.svcList = d.sl;
+  if(d.st){ STAT_KEYS.forEach(function(k){ n.stats[k[0]] = arNum(d.st[k[0]]); }); }
+  if(d.sl && d.sl.length) n.svcList = d.sl.map(function(x){ return Object.assign({}, x, { servants: arNum(x.servants), served: arNum(x.served) }); });
   if(d.sc && d.sc.length) n.sched = d.sc;
   if(d.nd && d.nd.length) n.needsList = d.nd;
   if(d.fn){
     n.fin = n.fin || blankFin();
-    n.fin.balance = Number(d.fn.balance)||0; n.fin.budget = Number(d.fn.budget)||0; n.fin.year = d.fn.year||'';
-    if(d.fn.income){ Object.keys(d.fn.income).forEach(function(k){ n.fin.income[k] = Number(d.fn.income[k])||0; }); }
-    if(d.fn.expenses){ Object.keys(d.fn.expenses).forEach(function(k){ n.fin.expenses[k] = Number(d.fn.expenses[k])||0; }); }
-    if(d.fn.dues){ n.fin.dues = n.fin.dues || {}; Object.keys(d.fn.dues).forEach(function(k){ n.fin.dues[k] = Number(d.fn.dues[k])||0; }); }
+    n.fin.balance = arNum(d.fn.balance); n.fin.budget = arNum(d.fn.budget); n.fin.year = d.fn.year||'';
+    if(d.fn.income){ Object.keys(d.fn.income).forEach(function(k){ n.fin.income[k] = arNum(d.fn.income[k]); }); }
+    if(d.fn.expenses){ Object.keys(d.fn.expenses).forEach(function(k){ n.fin.expenses[k] = arNum(d.fn.expenses[k]); }); }
+    if(d.fn.dues){ n.fin.dues = n.fin.dues || {}; Object.keys(d.fn.dues).forEach(function(k){ n.fin.dues[k] = arNum(d.fn.dues[k]); }); }
   }
   n.updatedAt = Date.now();
   S.inbox = (S.inbox||[]).filter(function(x){ return Number(x.row) !== Number(row); });
