@@ -7,6 +7,32 @@ var TYPES = {
   center:  { label:'مركز',  plural:'مراكز', ic:'🏙️' },
   village: { label:'قرية',  plural:'قرى',   ic:'🏡' }
 };
+var ANNUAL_FIELDS = [
+  ['bap','المعموديات: الإجمالي'], ['bap0','المعموديات: أقل من سنة'], ['bap1','المعموديات: من ١ إلى ٧ سنين'], ['bap8','المعموديات: فوق ٧ سنين'],
+  ['mar','الزيجات: الإجمالي'], ['marCC','الزيجات: كاثوليكي مع كاثوليكي'], ['marCO','الزيجات: كاثوليكي مع غير كاثوليكي'],
+  ['deaths','الوفيات'], ['engagements','الخطوبات']
+];
+var ANNUAL_CENSUS=[['workingAway','شباب يعملون خارج الرعية'],['familiesMoved','عدد الأسر التي انتقلت من الرعية إلى رعية أخرى']];
+var ANNUAL_ALL=ANNUAL_FIELDS.concat(ANNUAL_CENSUS);
+function annualYear(){ return new Intl.DateTimeFormat('en',{timeZone:'Africa/Cairo',year:'numeric'}).format(new Date()); }
+function annualValidYear(y){ return /^\d{4}$/.test(y) && Number(y)>=1900 && Number(y)<=Number(annualYear())+1; }
+function annualValidNum(v){ return typeof v==='number'&&Number.isSafeInteger(v)&&v>=0; }
+function annualFixed(obj){
+  var out={};
+  Object.keys(obj||{}).filter(annualValidYear).forEach(function(y){
+    var v=obj[y], line={};
+    if(!v||typeof v!=='object') return;
+    ANNUAL_ALL.forEach(function(k){if(annualValidNum(v[k[0]])) line[k[0]]=v[k[0]];});
+    if(Object.keys(line).length) out[y]=line;
+  });
+  return out;
+}
+function annualValue(row,key){
+  if(annualValidNum(row[key])) return row[key];
+  var kids=key==='bap'?['bap0','bap1','bap8']:key==='mar'?['marCC','marCO']:[];
+  if(kids.length && kids.every(function(k){return annualValidNum(row[k]);})) return kids.reduce(function(a,k){return a+row[k];},0);
+  return null;
+}
 var STAT_KEYS = [
   ['families','أسر'], ['individuals','أفراد'], ['men','رجال'], ['women','نساء'],
   ['children','أطفال'], ['youth','شباب'], ['deacons','شمامسة']
@@ -46,7 +72,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.10';
+var APP_VERSION = '1.6.11';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 function nWord(n){ if(!n) return ''; if(n.type==='village') return (n.kind==='حي' ? 'حي' : 'قرية'); return (TYPES[n.type]||{}).label || ''; }
@@ -142,6 +168,7 @@ function fix(d){
     if(n.email === undefined) n.email = '';
     if(n.helpPriest === undefined) n.helpPriest = '';
     if(n.assistPriest === undefined) n.assistPriest = '';
+    n.annual = annualFixed(n.annual);
     if(n.type === 'village' && n.kind !== 'حي') n.kind = 'قرية';
     if(n.address === undefined) n.address = '';
     if(n.logoImg === undefined) n.logoImg = '';
