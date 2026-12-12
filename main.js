@@ -119,7 +119,7 @@ function needRowEdit(x){
 function nodeForm(n, type, parentId){
   var isNew = !n;
   if(isNew) n = { id:'', name:'', priest:'', phone:'', stats:blankStats(), statsPrev:blankStats(),
-    services:blankServices(), needsList:[], note:'', lat:null, lng:null, approvedAt:null, updatedAt:Date.now() };
+    services:blankServices(), needsList:[], sched:[], note:'', lat:null, lng:null, approvedAt:null, updatedAt:Date.now() };
   type = type || n.type;
   var t = TYPES[type];
   var parentSel = '';
@@ -207,6 +207,31 @@ function nodeForm(n, type, parentId){
     '</form>';
   openSheet(html);
   bindStatsCheck();
+}
+
+function schedSheet(id, day){
+  var n = byId(id); if(!n) return;
+  var dn = (typeof DAYS !== 'undefined' && DAYS[day]) ? DAYS[day] : '';
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>موعد جديد — '+dn+'</h3><button data-act="close-sheet">✕</button></div>' +
+    '<form id="schForm">' +
+      '<label class="f"><span>اسم الخدمة</span><input name="name" required placeholder="مثال: قداس الصباح"></label>' +
+      '<label class="f"><span>المعاد</span><input name="time" type="time" value="18:00"></label>' +
+      '<div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn" type="button" data-act="close-sheet">إلغاء</button></div>' +
+    '</form>');
+  var f = document.getElementById('schForm');
+  f.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var nm = (f.querySelector('[name=name]').value || '').trim();
+    if(!nm){ alert('اكتب اسم الخدمة الأول'); return; }
+    n.sched = n.sched || [];
+    n.sched.push({ id: uid(), day: day, name: nm, time: f.querySelector('[name=time]').value || '' });
+    n.updatedAt = Date.now();
+    saveData();
+    closeSheet();
+    window.CH = window.CH || {};
+    window.CH[n.id] = true;
+    render();
+  });
 }
 
 function bindStatsCheck(){
@@ -582,6 +607,12 @@ document.addEventListener('click', function(ev){
   if(act === 'close-sheet'){ closeSheet(); return; }
   if(act === 'theme'){ toggleTheme(); return; }
   if(act === 'lang'){ nextLang(); return; }
+  if(act === 'sch-add'){ schedSheet(el.getAttribute('data-id'), Number(el.getAttribute('data-day'))); return; }
+  if(act === 'sch-del'){
+    var sn3 = byId(el.getAttribute('data-id'));
+    if(sn3){ sn3.sched = (sn3.sched||[]).filter(function(x){ return x.id !== el.getAttribute('data-sch'); }); sn3.updatedAt = Date.now(); saveData(); render(); }
+    return;
+  }
   if(act === 'toggle'){
     var tid = el.getAttribute('data-id');
     var tn = byId(tid);
