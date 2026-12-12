@@ -87,7 +87,7 @@ function newSeed(){
     lat:26.8100, lng:31.4200 });
   return { eparchy:'مطرانية أسيوط للأقباط الكاثوليك', subtitle:'إعداد الرعايا في مطرانية أسيوط', nodes:[r,c,v], lastBackup:null,
     updatedAt:now, reportNo:0, log:[], snapshots:[],
-    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false, lastDriveUpload:0, archive:[] };
+    admin:{ name:'', title:'مسؤول إعداد الرعايا', phone:'', photo:'', signName:'الأب شربل سمير' }, driveLinked:false, lastDriveUpload:0, archive:[], lic:{} };
 }
 
 function newEmpty(){
@@ -106,6 +106,7 @@ function loadData(){
 }
 function fix(d){
   if(!d.archive) d.archive = [];
+  if(!d.lic) d.lic = {};
   d.nodes = (d.nodes||[]).map(function(n){
     if(!n.gallery) n.gallery = [];
     if(!n.photoImg) n.photoImg = '';
