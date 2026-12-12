@@ -197,6 +197,37 @@ function fix(d){
   d.reportNo = Number(d.reportNo)||0;
   return d;
 }
+/* ===== حماية من كتابة تاب قديم فوق تاب أحدث ===== */
+function adoptStored(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(!raw) return false;
+    var inc = JSON.parse(raw);
+    if(!inc || !inc.nodes) return false;
+    if(Number(inc.updatedAt||0) > Number(S.updatedAt||0)){
+      S = fix(inc);
+      try{ if(typeof closeSheet === 'function') closeSheet(); }catch(e){}
+      try{ render(); }catch(e){}
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+if(typeof window !== 'undefined'){
+  window.addEventListener('storage', function(e){
+    if(!e || e.key !== KEY) return;
+    try{
+      var inc = JSON.parse(e.newValue || 'null');
+      if(inc && inc.nodes && Number(inc.updatedAt||0) > Number(S.updatedAt||0)){
+        S = fix(inc);
+        try{ if(typeof closeSheet === 'function') closeSheet(); }catch(x){}
+        try{ render(); }catch(x){}
+      }
+    }catch(err){}
+  });
+  window.addEventListener('focus', function(){ try{ adoptStored(); }catch(e){} });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ adoptStored(); }catch(e){} } });
+}
 function saveData(){
   S.updatedAt = Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
