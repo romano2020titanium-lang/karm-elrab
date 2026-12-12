@@ -101,7 +101,7 @@ function loadData(){
     var raw = localStorage.getItem(KEY);
     if(raw){ var d = JSON.parse(raw); if(d && d.nodes) return fix(d); }
   }catch(e){}
-  return DEMO ? newEmpty() : newSeed();
+  return DEMO ? newEmpty() : newEmpty();
 }
 function fix(d){
   d.nodes = (d.nodes||[]).map(function(n){
