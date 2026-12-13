@@ -1,0 +1,484 @@
+/* صندوق استمارات المطرانية: نقل فقط، بدون أي عنوان أو مفتاح ثابت في الكود. */
+(function(g){
+  'use strict';
+  var SKEY = KEY + ':mailbox-v1';
+  function conf(){ try{ return JSON.parse(localStorage.getItem(SKEY)||'null'); }catch(e){ return null; } }
+  function saveConf(c){ try{ localStorage.setItem(SKEY, JSON.stringify(c)); return true; }catch(e){ return false; } }
+  function endpoint(v){
+    var u = new URL(String(v||''));
+    if(u.origin !== 'https://script.google.com' || u.username || u.password || u.search || u.hash) throw new Error('endpoint');
+    if(!/^\/macros\/s\/[A-Za-z0-9_-]{30,}\/exec$/.test(u.pathname)) throw new Error('endpoint');
+    return u.href;
+  }
+  function rid(){ var a=new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a,function(x){return ('0'+x.toString(16)).slice(-2);}).join(''); }
+  function b64url(buf){ var b=''; new Uint8Array(buf).forEach(function(x){ b+=String.fromCharCode(x); }); return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  async function post(body, timeout, url){
+    var c = conf(); var target = url || (c && c.url); if(!target) throw new Error('no-config');
+    var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, timeout||20000);
+    try{
+      var r = await fetch(endpoint(target), { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:ctl.signal });
+      if(!r.ok) throw new Error('http-'+r.status);
+      var j = await r.json();
+      if(!j || j.ok !== true) throw new Error((j && j.error) || 'bad-response');
+      return j;
+    } finally { clearTimeout(t); }
+  }
+  async function owner(params){
+    var c = conf(); if(!c) throw new Error('no-config');
+    var q = Object.assign({ ts: Date.now(), nonce: rid() }, params);
+    var msg = [q.action, q.ts, q.nonce, q.village||'', q.kind||'', q.days||0, q.after||0, q.check===true?'1':'0'].join('|');
+    var enc = new TextEncoder();
+    var key = await crypto.subtle.importKey('raw', enc.encode(c.key), { name:'HMAC', hash:'SHA-256' }, false, ['sign']);
+    q.auth = b64url(await crypto.subtle.sign('HMAC', key, enc.encode('karm-admin-v1:'+msg)));
+    return post(q);
+  }
+  g.KarmBox = {
+    conf: conf,
+    set: saveConf,
+    endpoint: endpoint,
+    /* تسجيل مفتاح جديد على الخدمة (مرة واحدة بس) — بيرجع {ok:true} أو يرمي error */
+    register: function(url, sheet, key){
+      var target;
+      try{ target = endpoint(url); }catch(e){ return Promise.reject(new Error('endpoint')); }
+      return post({ action:'register', key:String(key||''), sheet:String(sheet||''), ts:Date.now(), nonce:rid() }, 25000, target);
+    },
+    has: function(){ return !!conf(); },
+    check: function(){ return owner({ action:'pull', check:true }); },
+    issue: function(village, kind, days){ return owner({ action:'issue', village:village, kind:kind, days:days }); },
+    pull: function(after){ return owner({ action:'pull', after: after||0 }); },
+    submit: function(cap, request, data, url, fp){ return post({ action:'submit', cap:cap, request:request, data:data, fp:String(fp||'') }, 20000, url); }
+  };
+})(window);
+/* الشعب: صندوق المطرانية + استمارة الأسرة + الكود + الاستيراد */
+/* تحويل الأرقام العربية-الهندية والفارسية إلى إنجليزية قبل أي حساب */
+function arNum(v){
+  if(v === null || v === undefined) return 0;
+  var t = String(v).replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
+                   .replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); })
+                   .replace(/[^0-9.-]/g, '');
+  var n = Number(t);
+  return isFinite(n) ? n : 0;
+}
+function arDigits(v){ return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); }); }
+
+/* ---------- صندوق استمارات المطرانية ---------- */
+function boxState(){ return (window.KarmBox && KarmBox.has()) ? 'مربوط' : 'مش مضبوط'; }
+function boxSave(){
+  var sh=(document.getElementById('boxSheet')||{}).value||'';
+  var key=(document.getElementById('boxKey')||{}).value||'';
+  var url=(document.getElementById('boxUrl')||{}).value||'';
+  var msg=document.getElementById('boxMsg');
+  function bad(t){ if(msg){ msg.className='loc-msg bad'; msg.textContent=t; } }
+  var id=String(sh).trim().match(/[-\w]{25,}/);
+  if(!id){ bad('رقم الشيت مش صحيح.'); return; }
+  if(!/^[A-Za-z0-9_-]{43,200}$/.test(String(key).trim())){ bad('المفتاح السري مش صحيح.'); return; }
+  try{ KarmBox.endpoint(url); }catch(e){ bad('لينك السكربت مش صحيح.'); return; }
+  KarmBox.set({ sheet:id[0], key:String(key).trim(), url:String(url).trim() });
+  if(msg){ msg.className='loc-msg ok'; msg.textContent='الإعداد تم. بنتأكد من الاتصال…'; }
+  KarmBox.check().then(function(){
+    if(msg){ msg.className='loc-msg ok'; msg.textContent='الإعداد تم ✓ والاتصال باستمارات الرعية شغال.'; }
+    boxPull(true);
+  }).catch(function(e){
+    if(msg){ msg.className='loc-msg bad'; msg.textContent='الإعداد اتسجل، لكن الاتصال ما تمش ('+((e&&e.message)||'؟')+'). راجع المفتاح والرابط.'; }
+  });
+}
+function boxPull(manual){
+  if(!window.KarmBox || !KarmBox.has()){ if(manual) alert('لسه ما اتربطتش استمارات الرعية. اربطها من «المزيد» ← «ربط استمارات الرعية».'); return; }
+  if(navigator.onLine === false){ if(manual) alert('مفيش نت دلوقتي. الاستمارات هتظهر أول ما النت يرجع.'); return; }
+  var after = Number(S.boxCursor)||0;
+  KarmBox.pull(after).then(function(r){
+    var items = r.items || [];
+    if(!items.length && !manual) return;
+    S.boxItems = S.boxItems || [];
+    var seen = {}; S.boxItems.forEach(function(x){ seen[x.request] = 1; });
+    var beforePend = JSON.stringify(S.boxPending||[]);
+    var pool = (S.boxPending||[]).filter(function(x){ return x && x.request && !seen[x.request]; }).concat(items);
+    var added = 0, stillPending = [];
+    pool.forEach(function(it){
+      if(!it || !it.request || seen[it.request]) return;
+      if(!it.village || !byId(it.village)){ stillPending.push(it); return; }   /* القرية مش موجودة: بنحتفظ بيها بدل ما تضيع */
+      seen[it.request] = 1; added++;
+      var d0 = it.data || {};
+      var hasId0 = !!(d0.head || (d0.phones||[])[0]);
+      var fp0 = String(it.fp||'') || (hasId0 ? famFp(it.village, d0.head, (d0.phones||[])[0]) : '');
+      S.boxItems.push({ request:it.request, village:it.village, kind:it.kind, at:Number(it.at)||Date.now(), data:d0, fp:fp0 });
+    });
+    S.boxPending = stillPending;
+    S.boxCursor = Number(r.next)||after;
+    if(added || JSON.stringify(stillPending) !== beforePend) saveData();
+    if(manual){
+      var extra = stillPending.length ? (' وفي '+stillPending.length+' استمارة لقرى مش موجودة عندك — هتظهر أول ما تضيف القرية.') : '';
+      alert(added ? ('اتضافت '+added+' استمارة.'+extra) : ('مفيش استمارات جديدة.'+extra));
+    }
+    if(added || manual) render();
+  }).catch(function(e){ if(manual) alert('التحديث ما تمش: '+((e&&e.message)||'حاول تاني')); });
+}
+function boxFamList(nodeId){
+  var seenFp = {};
+  return (S.boxItems||[]).filter(function(x){ return x.kind === 'family' && x.village === nodeId; }).filter(function(x){
+    var d = x.data || {};
+    var hasId = !!(d.head || (d.phones||[])[0]);
+    /* لو مفيش بيانات كافية نبني بصمة محليًا؛ ولو لسه مجهولة ما ندمجش خالص */
+    var fp = String(x.fp || '') || (hasId ? famFp(x.village, d.head, (d.phones||[])[0]) : '');
+    var key = (hasId && fp) ? ('fp:' + fp) : ('req:' + String(x.request || Math.random()));
+    if(seenFp[key]) return false;          /* نفس الأسرة مرتين = سطر واحد */
+    seenFp[key] = 1; return true;
+  }).map(function(x){
+    var d = x.data || {};
+    return { head:String(d.head||'بدون اسم'), mother:String(d.mother||''), members:String(d.members||''),
+      children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
+      phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
+      at:x.at, fromBox:true };
+  });
+}
+function boxLink(id){
+  var n = byId(id); if(!n) return;
+  var base0 = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+  if(!window.KarmBox || !KarmBox.has()){
+    /* من غير ربط استمارات الرعية: لينك بدون cap — الاستمارة تطلع كود والكاهن يلزقه في «استيراد أسرة» */
+    var pay0 = { tp:'fam', v:n.id, name:n.name, church:n.church||'', ex:Date.now()+FAM_DAYS*86400000, cap:null, mb:'' };
+    showLinkSheet('fam', base0 + '#/fam/' + enc64(JSON.stringify(pay0)), 'لـ«'+n.name+'» — صالح '+FAM_DAYS+' يوم. الاستمارة هتوصل كود على واتساب لحد ما تربط استمارات الرعية.');
+    return;
+  }
+  KarmBox.issue(n.id, 'family', FAM_DAYS).then(function(r){
+    if(!r || typeof r.cap !== 'string') throw new Error('bad');
+    var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+    var pay = { tp:'fam', v:n.id, name:n.name, church:n.church||'', ex:Number(r.expires)||(Date.now()+FAM_DAYS*86400000), cap:r.cap, mb:(KarmBox.conf()||{}).url||'' };
+    var link = base + '#/fam/' + enc64(JSON.stringify(pay));
+    showLinkSheet('fam', link, 'لـ«'+n.name+'» — صالح '+FAM_DAYS+' يوم');
+  }).catch(function(e){ alert('مقدرناش نعمل اللينك: '+((e&&e.message)||'حاول تاني')); });
+}
+function famShowAgain(){
+  var again = document.getElementById('famAgain'); if(again) again.style.display = 'block';
+  var send = document.getElementById('famBtnSend'); if(send) send.style.display = 'none';
+}
+function famAgain(){
+  ['famHead','famMother','famMembers','famAddress','famNotes'].forEach(function(id){
+    var el = document.getElementById(id); if(el) el.value = '';
+  });
+  var ch = document.getElementById('famChildren'); if(ch) ch.innerHTML = famChildRow();
+  var ph = document.getElementById('famPhones'); if(ph) ph.innerHTML = famPhoneRow();
+  var m = document.getElementById('famMsg'); if(m){ m.style.display = 'none'; m.textContent = ''; }
+  var r = document.getElementById('famResult'); if(r){ r.style.display = 'none'; r.innerHTML = ''; }
+  var again = document.getElementById('famAgain'); if(again) again.style.display = 'none';
+  var send = document.getElementById('famBtnSend'); if(send) send.style.display = '';
+  var head = document.getElementById('famHead'); if(head){ try{ head.focus(); }catch(e){} }
+  window.scrollTo(0,0);
+}
+function boxSubmit(o, data){
+  var req = (window.__boxReq = window.__boxReq || {});
+  var key = o.cap.slice(-24);
+  if(!req[key]) req[key] = { id:null, body:null };
+  if(req[key].body !== JSON.stringify(data)){ req[key] = { id:(crypto.getRandomValues(new Uint8Array(16)) ? Array.from(crypto.getRandomValues(new Uint8Array(16)),function(x){return ('0'+x.toString(16)).slice(-2);}).join('') : String(Date.now())+Math.random()), body:JSON.stringify(data) }; }
+  var slot = req[key];
+  var hasId = !!(data.head || (data.phones||[])[0]);
+  var fp = hasId ? famFp(o.v, data.head, (data.phones||[])[0]) : '';
+  S.boxSentFp = S.boxSentFp || [];
+  if(fp && S.boxSentFp.indexOf(fp) >= 0){
+    famMsg('الأسرة دي اتبعتت قبل كده من الجهاز ده ✓ — مش محتاجة تتبعت تاني.', false);
+    famShowAgain();
+    return;
+  }
+  var btnBox = document.getElementById('famBtnSend'); if(btnBox) btnBox.style.display = 'none';
+  famMsg('بنرسل الاستمارة…', false);
+  KarmBox.submit(o.cap, slot.id, data, o.mb, fp).then(function(){
+    if(fp) S.boxSentFp.push(fp);
+    try{ saveData(); }catch(e){}
+    famMsg('الاستمارة وصلت ✓ هتظهر عند أبوك الكاهن تحت ' + (o.name || 'القرية') + '. لو فيه أسرة تانية، دوس «استمارة أسرة تانية».', false);
+    famShowAgain();
+  }).catch(function(e){
+    var why = (e && e.message) || '';
+    if(why === 'invalid-link'){ famMsg('اللينك ده مش صالح. اطلب لينك جديد من أبوك الكاهن.', true); return; }
+    famMsg('الاستمارة لسه ما وصلتش. جرّب تاني بعد شوية، أو ابعت الكود لأبوك.', true);
+    var b2 = document.getElementById('famBtnSend'); if(b2) b2.style.display = '';   /* يفضل يقدر يعيد المحاولة */
+    var r = document.getElementById('famResult');
+    if(r){ r.style.display='block'; r.innerHTML='<button class="btn" type="button" data-act="fam-code" data-b="'+esc(window.__boxB64||'')+'">اعمل كود بدل الإرسال</button>'; }
+  });
+}
+/* ---------- الشعب: استمارة الأسرة + الكود + الاستيراد ---------- */
+var FAM_DAYS = 10;
+function famNode(b64){
+  try{
+    var o = JSON.parse(dec64(String(b64||'')));
+    if(!o || typeof o.v !== 'string' || !o.v) return null;
+    // لينك الكنيسة مش لينك أسرة — منرجّعهوش هنا
+    if(o.tp && o.tp !== 'fam') return null;
+    o.name = famClean(o.name, 80);
+    o.church = famClean(o.church, 80);
+    return o;
+  }catch(e){ return null; }
+}
+function famFp(vid, head, phone){
+  var raw = String(vid) + '|' + String(head||'').trim() + '|' + String(phone||'').replace(/[^0-9]/g,'');
+  var h = 2166136261;
+  for(var i=0;i<raw.length;i++){ h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+function famClean(v, n){ return String(v==null?'':v).replace(/[<>]/g,'').trim().slice(0, n||80); }
+function famCollect(){
+  function v(id){ var e = document.getElementById(id); return e ? String(e.value||'').trim() : ''; }
+  var children = [], phones = [];
+  document.querySelectorAll('#famChildren .fam-ch').forEach(function(row){
+    var nm = famClean(row.querySelector('.fch-n').value, 60), ag = famClean(row.querySelector('.fch-a').value, 3);
+    if(nm || ag) children.push({ n:nm, a:ag });
+  });
+  document.querySelectorAll('#famPhones .fam-ph').forEach(function(row){
+    var p = String(row.querySelector('.fph-v').value||'').replace(/[^0-9+]/g,'');
+    if(p.length >= 7) phones.push(p.slice(0,15));
+  });
+  return { head:famClean(v('famHead'),80), mother:famClean(v('famMother'),60), members:famClean(v('famMembers'),3),
+    children:children.slice(0,15), phones:phones.slice(0,4), address:famClean(v('famAddress'),120), notes:famClean(v('famNotes'),240) };
+}
+function famSubmit(b64){
+  window.__boxB64 = b64;
+  var o = famNode(b64);
+  if(!o){ famMsg('اللينك مش مظبوط. اطلب لينك جديد من أبوك الكاهن.', true); return; }
+  var d = famCollect();
+  if(!d.head){ famMsg('اكتب اسم رب الأسرة الأول.', true); return; }
+  if(!d.phones.length){ famMsg('اكتب رقم تليفون واحد على الأقل.', true); return; }
+  if(o.cap && window.KarmBox && (o.mb || KarmBox.has())){ boxSubmit(o, d); return; }
+  var pay = { v:1, id:o.v, at:Date.now(), d:d, k:famFp(o.v, d.head, d.phones[0]) };
+  var code = 'KAMF-' + enc64(JSON.stringify(pay));
+  var el = document.getElementById('famResult');
+  if(el){
+    el.style.display = 'block';
+    el.innerHTML = '<div style="font-weight:700;margin-bottom:4px">الكود جاهز</div>' +
+      '<div class="muted">ابعته لأبوك الكاهن على واتساب، وهو يدوس «استيراد أسرة» ويلزقه.</div>' +
+      '<textarea id="famCode" readonly rows="5" dir="ltr" style="margin-top:8px;font-size:12px;width:100%">' + esc(code) + '</textarea>' +
+      '<div class="row" style="margin-top:8px">' +
+      '<button class="btn primary sm" type="button" data-act="fam-copy">انسخ الكود</button>' +
+      '<a class="btn sm" href="' + esc(fillWaHref(code)) + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
+      '</div>';
+  }
+  famMsg('اتعمل الكود. ابعته لأبوك الكاهن عشان يضيفه. لو فيه أسرة تانية، دوس «استمارة أسرة تانية».', false);
+  famShowAgain();
+}
+function famMsg(txt, bad){
+  var el = document.getElementById('famMsg');
+  if(!el) return;
+  el.style.display = 'block';
+  el.className = 'loc-msg ' + (bad ? 'bad' : 'ok');
+  el.textContent = txt;
+}
+function famParse(code){
+  var raw = String(code||'').trim().replace(/\s+/g,'');
+  if(raw.indexOf('KARM-') === 0) return { err:'ده كود استمارة كنيسة، مش أسرة. استخدم «وارد من الكهنة» من «المزيد».' };
+  if(raw.indexOf('KAMF-') !== 0) return { err:'الكود لازم يبدأ بـKAMF- (كود استمارة أسرة).' };
+  var o = null;
+  try{ o = JSON.parse(dec64(raw.slice(5))); }catch(e){ return { err:'الكود مش مكتمل أو فيه حرف ناقص.' }; }
+  if(!o || o.v !== 1 || !o.id || !o.d || typeof o.d !== 'object') return { err:'الكود مش مفهوم.' };
+  var n = byId(o.id);
+  if(!n) return { err:'القرية اللي في الكود مش موجودة عندك. راجع إن الكود من نفس النسخة.' };
+  var d = { head:famClean(o.d.head,80), mother:famClean(o.d.mother,60), members:famClean(o.d.members,3),
+    children:(Array.isArray(o.d.children)?o.d.children:[]).slice(0,15).map(function(c){ return { n:famClean(c&&c.n,60), a:famClean(c&&c.a,3) }; }),
+    phones:(Array.isArray(o.d.phones)?o.d.phones:[]).slice(0,4).map(function(p){ return String(p).replace(/[^0-9+]/g,'').slice(0,15); }).filter(function(p){ return p.length>=7; }),
+    address:famClean(o.d.address,120), notes:famClean(o.d.notes,240) };
+  if(!d.head) return { err:'الكود مش فيه اسم رب الأسرة.' };
+  if(!d.phones.length) return { err:'الكود مش فيه رقم تليفون صحيح.' };
+  var fp = famFp(o.id, d.head, d.phones[0]);
+  return { node:n, d:d, fp:fp, dup:(S.families||[]).some(function(f){ return f.fp === fp; }) };
+}
+function famPreview(){
+  var out = document.getElementById('famPrev');
+  if(!out) return;
+  var p = famParse((document.getElementById('famCodeIn')||{}).value || '');
+  if(p.err){ out.innerHTML = '<div class="loc-msg bad">'+esc(p.err)+'</div>'; return; }
+  var d = p.d;
+  out.innerHTML = '<div class="card"><div class="kv"><span class="k">القرية</span><span class="v">'+esc(p.node.name)+'</span></div>' +
+    '<div class="kv"><span class="k">رب الأسرة</span><span class="v">'+esc(d.head)+'</span></div>' +
+    (d.mother?'<div class="kv"><span class="k">الأم</span><span class="v">'+esc(d.mother)+'</span></div>':'') +
+    (d.members?'<div class="kv"><span class="k">عدد الأفراد</span><span class="v">'+esc(d.members)+'</span></div>':'') +
+    (d.children.length?'<div class="kv"><span class="k">الأطفال</span><span class="v">'+esc(d.children.map(function(c){ return c.n + (c.a?' ('+c.a+')':''); }).join('، '))+'</span></div>':'') +
+    '<div class="kv"><span class="k">التليفونات</span><span class="v" dir="ltr">'+esc(d.phones.join(' — '))+'</span></div>' +
+    (d.address?'<div class="kv"><span class="k">العنوان</span><span class="v">'+esc(d.address)+'</span></div>':'') +
+    (d.notes?'<div class="kv"><span class="k">ملاحظات</span><span class="v">'+esc(d.notes)+'</span></div>':'') +
+    (p.dup ? '<div class="loc-msg bad">الأسرة دي مضافة قبل كده (نفس الاسم والرقم). مش هتتكرر.</div>'
+           : '<button class="btn primary block" style="margin-top:10px" data-act="fam-import">أضف الأسرة تحت '+esc(p.node.name)+'</button>') +
+    '</div>';
+}
+function famImport(){
+  var p = famParse((document.getElementById('famCodeIn')||{}).value || '');
+  if(p.err){ alert(p.err); return; }
+  if(p.dup){ alert('الأسرة دي مضافة قبل كده.'); return; }
+  pushUndo('إضافة أسرة ' + p.d.head);
+  S.families = S.families || [];
+  S.families.push({ id:uid(), nodeId:p.node.id, head:p.d.head, mother:p.d.mother, members:p.d.members,
+    children:p.d.children, phones:p.d.phones, address:p.d.address, notes:p.d.notes,
+    at:Date.now(), up:Date.now(), fp:p.fp });
+  logAdd(p.node.id, 'أسرة', 'أضاف أسرة ' + p.d.head + ' تحت ' + p.node.name);
+  if(!saveWorkspace()){ S.families.pop(); return; }
+  var t = document.getElementById('famCodeIn'); if(t) t.value = '';
+  render();
+  alert('اتضافت أسرة «' + p.d.head + '» تحت ' + p.node.name + '.');
+}
+function famCreateLink(id){
+  var n = byId(id); if(!n) return;
+  var pay = { tp:'fam', v:n.id, name:n.name, ex: Date.now() + FAM_DAYS*86400000 };
+  var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+  var link = base + '#/fam/' + enc64(JSON.stringify(pay));
+  showLinkSheet('fam', link, 'لـ«' + n.name + '» — صالح ' + FAM_DAYS + ' يوم');
+}
+function famKidsText(f){ return (f.children||[]).map(function(c){ return c.n + (c.a ? ' (' + c.a + ')' : ''); }).join('، '); }
+function famMatch(f, q){
+  q = String(q||'').trim().toLowerCase();
+  if(!q) return true;
+  var digits = q.replace(/[^0-9]/g,'');
+  if(digits && (f.phones||[]).join(' ').replace(/[^0-9]/g,'').indexOf(digits) >= 0) return true;
+  return [f.head,f.mother,f.address,f.notes].join(' ').toLowerCase().indexOf(q) >= 0;
+}
+function famExportCsv(nodeId){
+  var n = byId(nodeId);
+  var rows = [['رب الأسرة','الأم','عدد الأفراد','الأطفال','التليفونات','العنوان','ملاحظات']];
+  (S.families||[]).filter(function(f){ return f.nodeId === nodeId; }).forEach(function(f){
+    rows.push([f.head||'', f.mother||'', f.members||'', famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
+  });
+  download('شعب-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
+}
+function famChildRow(){ return '<div class="frow fam-ch" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fch-n" placeholder="اسم الطفل" style="flex:2"><input class="fch-a" type="number" inputmode="numeric" dir="ltr" placeholder="السن" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
+function famPhoneRow(){ return '<div class="frow fam-ph" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fph-v" type="tel" dir="ltr" placeholder="01xxxxxxxxx" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
+
+
+/* ---------- إعداد ربط استمارات الرعية من لينك واحد ---------- */
+/* اللينك: app.html#/setup/<base64url({"u":scriptUrl,"s":sheetId})>
+   المفتاح السري بيتولّد على الجهاز — مش في اللينك ولا في الكود ولا في الريبو. */
+function setupB64url(buf){
+  var b = '';
+  new Uint8Array(buf).forEach(function(x){ b += String.fromCharCode(x); });
+  return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function setupKey(){
+  var b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  return setupB64url(b);
+}
+function setupParse(tok){
+  var o;
+  try{ o = JSON.parse(dec64(String(tok||''))); }catch(e){ return { err:'اللينك مش مكتمل — ممكن اتقصّ عند النسخ. اطلب لينك جديد.' }; }
+  if(!o || typeof o !== 'object') return { err:'اللينك مش مفهوم.' };
+  var u = String(o.u || o.url || '').trim();
+  var s = String(o.s || o.sheet || '').trim();
+  var idm = s.match(/[-\w]{25,}/);
+  if(!idm) return { err:'اللينك مش فيه رقم شيت صحيح.' };
+  try{ u = window.KarmBox.endpoint(u); }
+  catch(e){ return { err:'لينك السكربت مش صحيح — لازم يبدأ بـ script.google.com ويكون آخره /exec.' }; }
+  return { u:u, s:idm[0] };
+}
+function setupMsg(cls, txt){
+  var el = document.getElementById('setupMsg');
+  if(el){ el.className = 'loc-msg ' + cls; el.textContent = txt; }
+}
+function setupStep(txt){
+  var el = document.getElementById('setupSteps');
+  if(el) el.innerHTML += '<div>• ' + esc(txt) + '</div>';
+}
+function setupDone(){
+  var d = document.getElementById('setupDone');
+  if(d) d.style.display = 'block';
+}
+function setupTokenFromInput(v){
+  var t = String(v||'').trim();
+  if(!t) return '';
+  var i = t.indexOf('#/setup/');
+  if(i >= 0) t = t.slice(i + 8);
+  t = t.split(/[\s?#]/)[0];
+  return t.replace(/[^A-Za-z0-9_-]/g,'');
+}
+/* المسار المشترك: شاشة اللينك (setupRun) وخانة «لينك الربط» في «المزيد» (setupLinkStart) */
+function setupFlow(tok, ui){
+  var p = setupParse(tok);
+  if(p.err){ ui.msg('bad', p.err); return; }
+  var cur = null;
+  try{ cur = (window.KarmBox && KarmBox.conf()) || null; }catch(e){ cur = null; }
+  if(cur && cur.url === p.u && cur.sheet === p.s){
+    ui.msg('ok', 'الاستمارات مربوطة بالفعل على الجهاز ده. بنتأكد من الاتصال…');
+    KarmBox.check().then(function(){
+      ui.msg('ok', 'الربط شغال ✓ — الاستمارات بتوصل على الجهاز ده.');
+      ui.done();
+    }).catch(function(e){
+      ui.msg('bad', 'الربط محفوظ على الجهاز، لكن الاتصال ما تمش (' + ((e && e.message) || 'حاول تاني') + ').');
+      ui.done();
+    });
+    return;
+  }
+  if(cur && (cur.url !== p.u || cur.sheet !== p.s)){
+    ui.msg('bad', 'الجهاز ده مربوط بخدمة تانية بالفعل. مش هنغيّرها من اللينك ده.');
+    return;
+  }
+  ui.step('بنولّد مفتاح سري على الجهاز…');
+  var key;
+  try{ key = setupKey(); }catch(e){ ui.msg('bad', 'المتصفح ده مش بيدعم توليد مفتاح آمن. جرّب تفتح اللينك من كروم.'); return; }
+  ui.step('بنسجّل المفتاح على خدمة الاستمارات…');
+  ui.msg('ok', 'بنجهز الربط…');
+  KarmBox.register(p.u, p.s, key).then(function(){
+    KarmBox.set({ url:p.u, sheet:p.s, key:key });
+    ui.step('بنحفظ الإعداد على الجهاز…');
+    ui.step('بنتأكد من الاتصال…');
+    return KarmBox.check();
+  }).then(function(){
+    ui.msg('ok', 'تم الربط ✓ — استمارات الرعية بقت واصلة على الجهاز ده.');
+    ui.done();
+  }).catch(function(e){
+    var why = String((e && e.message) || '');
+    if(why === 'already-registered' || why === 'already_registered'){
+      ui.msg('bad', 'الخدمة دي متسجّلة بمفتاح قبل كده. اللينك ده ما ينفعش يتستخدم تاني — اطلب لينك جديد.');
+    } else if(why === 'endpoint' || why === 'no-config'){
+      ui.msg('bad', 'لينك السكربت مش صحيح.');
+    } else if(why.indexOf('http-') === 0){
+      ui.msg('bad', 'خدمة الاستمارات ردّت بخطأ (' + why + '). جرّب تاني بعد شوية.');
+    } else if(!why || /fetch|network|abort/i.test(why)){
+      ui.msg('bad', 'مفيش اتصال بخدمة الاستمارات. اتأكد من النت وجرّب اللينك تاني.');
+    } else {
+      ui.msg('bad', 'الربط ما تمش: ' + (why || 'مفيش اتصال') + '. اتأكد من النت وجرّب اللينك تاني.');
+    }
+    if(KarmBox.has()) ui.done();
+  });
+}
+function setupRun(tok){
+  var msgEl = document.getElementById('setupMsg');
+  if(!msgEl) return;
+  /* الراوت ممكن يتنفذ أكتر من مرة عند التحميل — منسجّلش المفتاح مرتين.
+     العلامة على عنصر الشاشة نفسه، فأول ما الشاشة تتبني من جديد المسار بيشتغل تاني. */
+  if(msgEl.getAttribute('data-run') === tok) return;
+  msgEl.setAttribute('data-run', tok);
+  setupFlow(tok, { msg:setupMsg, step:setupStep, done:setupDone });
+}
+/* من «المزيد» ← «ربط استمارات الرعية»: نفس المسار بالظبط، من غير أي راوت */
+function setupLinkStart(){
+  var inp = document.getElementById('boxLink');
+  var msgEl = document.getElementById('boxLinkMsg');
+  function msg(cls, txt){
+    if(!msgEl) return;
+    msgEl.style.display = 'block';
+    msgEl.className = 'loc-msg ' + cls;
+    msgEl.textContent = txt;
+  }
+  var tok = setupTokenFromInput(inp ? inp.value : '');
+  if(!tok){ msg('bad', 'الصق لينك الربط الأول.'); return; }
+  if(msgEl && msgEl.getAttribute('data-run') === tok) return;
+  if(msgEl) msgEl.setAttribute('data-run', tok);
+  setupFlow(tok, {
+    msg: msg,
+    step: function(t){ msg('ok', t); },
+    done: function(){
+      try{ if(inp) inp.value = ''; }catch(e){}
+      setTimeout(function(){
+        try{ render(); }catch(e){}
+        setTimeout(function(){          /* بعد ما الشاشة تتبني من جديد نرجّع رسالة النجاح ظاهرة */
+          var m2 = document.getElementById('boxLinkMsg');
+          if(m2){ m2.style.display = 'block'; m2.className = 'loc-msg ok';
+                  m2.textContent = 'تم الربط ✓ — استمارات الرعية بقت واصلة على الجهاز ده.'; }
+        }, 80);
+      }, 1500);
+    }
+  });
+}
+function vSetup(){
+  return '<div class="card" id="setupCard">' +
+    '<div class="sec-head"><h2>ربط استمارات الرعية</h2></div>' +
+    '<div class="muted" style="margin-bottom:8px">إعداد من لينك واحد — مفيش أرقام ولا مفاتيح تتكتب.</div>' +
+    '<div id="setupMsg" class="loc-msg">بنجهز الربط…</div>' +
+    '<div id="setupSteps" class="muted" style="margin-top:10px;line-height:1.9"></div>' +
+    '<div id="setupDone" style="display:none;margin-top:12px"><a class="btn primary block" href="#/">افتح التطبيق</a></div>' +
+    '<div class="muted" style="margin-top:14px;font-size:12px">الإعداد بيتحفظ على الجهاز ده بس.</div>' +
+    '</div>';
+}
