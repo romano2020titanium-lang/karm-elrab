@@ -1397,10 +1397,8 @@ function vMore(){
   '</div></div>';
 
   var bc = (window.KarmBox && KarmBox.has()) ? KarmBox.conf() : null;
-  var bcConflict = window.KarmBox && KarmBox.conflict();
   html += '<div class="sec"><div class="sec-head"><h2>ربط استمارات الرعية</h2><span class="count">'+(bc?'مربوط':'لسه')+'</span></div>' +
     '<div class="card" id="boxSetup">' +
-    (bcConflict ? '<div class="banner warn">فيه ربطين مختلفين محفوظين في نسختين من التطبيق. الربط الحالي ما اتغيرش.</div>' : '') +
     (bc ? '<div class="muted">الربط محفوظ على الجهاز ده. مش محتاج تلصق لينك الربط تاني.</div>' +
       '<div class="row" style="margin-top:8px"><a class="btn sm" href="https://docs.google.com/spreadsheets/d/'+esc(bc.sheet)+'/edit" target="_blank" rel="noopener">افتح الشيت</a><button class="btn sm" data-act="box-pull">حدّث الاستمارات دلوقتي</button><button class="btn sm danger" data-act="box-unlink">افصل الربط من الجهاز</button></div>' :
       '<div class="muted">الصق لينك الربط مرة واحدة على الجهاز ده. بعدها استمارات الأسر توصل من غير كود واتساب.</div>' +

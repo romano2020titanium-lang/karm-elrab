@@ -9,17 +9,25 @@
     if(!c || !/^[A-Za-z0-9_-]{43,200}$/.test(c.key||'') || !/^[A-Za-z0-9_-]{25,}$/.test(c.sheet||'')) return null;
     try{ return {sheet:c.sheet,key:c.key,url:endpoint(c.url)}; }catch(e){ return null; }
   }
-  function legacyRecords(){ return legacy.map(function(k){ return valid(read(k)); }).filter(Boolean); }
-  function conflict(records){ return records.length > 1 && JSON.stringify(records[0]) !== JSON.stringify(records[1]); }
+  function dropLegacy(){
+    legacy.forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+  }
+  /* نسخة واحدة بس من الربط على الجهاز: بنختار الربط المستخدم فعلًا، بننقله للمفتاح
+     الرسمي، وبنمسح أي نسخة قديمة — فمافيش اتنين نقارن بينهم تاني. */
+  function migrate(){
+    var saved = read(SKEY);
+    if(saved && saved.unlinked){ dropLegacy(); return; }
+    if(valid(saved)){ dropLegacy(); return; }
+    var pick = valid(read(KEY + ':mailbox-v1'));
+    for(var i = 0; i < legacy.length && !pick; i++) pick = valid(read(legacy[i]));
+    if(pick && saveConf(pick)) dropLegacy();
+  }
   function conf(){
     var saved = read(SKEY);
     if(saved && saved.unlinked) return null;
     var c = valid(saved); if(c) return c;
-    var records = legacyRecords();
-    // Never silently swap mailboxes if both entry points had different bindings.
-    if(conflict(records)) return valid(read(KEY + ':mailbox-v1'));
-    if(records.length){ saveConf(records[0]); return records[0]; }
-    return null;
+    migrate();
+    return valid(read(SKEY));
   }
   function saveConf(c){
     try{
@@ -74,7 +82,6 @@
     set: saveConf,
     canSave: canSave,
     unlink: unlink,
-    conflict: function(){ return !read(SKEY) && conflict(legacyRecords()); },
     endpoint: endpoint,
     /* تسجيل مفتاح جديد على الخدمة (مرة واحدة بس) — بيرجع {ok:true} أو يرمي error */
     register: function(url, sheet, key){
@@ -552,7 +559,6 @@ function setupTokenFromInput(v){
 function setupFlow(tok, ui){
   var p = setupParse(tok);
   if(p.err){ ui.msg('bad', p.err); return; }
-  if(KarmBox.conflict()){ ui.msg('bad', 'فيه ربطين مختلفين محفوظين في نسختين من التطبيق. مش هنغيّر الربط من اللينك ده.'); return; }
   var cur = null;
   try{ cur = (window.KarmBox && KarmBox.conf()) || null; }catch(e){ cur = null; }
   if(cur && cur.url === p.u && cur.sheet === p.s){
