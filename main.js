@@ -611,10 +611,15 @@ function nodeForm(n, type, parentId, kind){
         '<label class="f"><span>متوسط حضور الأعياد</span><input type="number" min="0" inputmode="numeric" name="att_feast" value="'+(attNum((n.att||{}).feast)===null?'':attNum((n.att||{}).feast))+'"></label>' +
       '</div>' +
       '<label class="f"><span>الشهر / السنة</span>'+attMonthSelect('','att_period',String((n.att||{}).period||''))+'</label>' +
-      '<div class="hint">أسماء لجنة الكنيسة</div>' +
+      '<div class="hint">أعضاء لجنة الكنيسة (الاسم والدور — مثال: م. فادي / أمين الصندوق)</div>' +
       '<div class="grid2">' +
         [0,1,2,3,4,5].map(function(i){
-          return '<label class="f"><span>عضو '+(i+1)+'</span><input type="text" name="cm_'+i+'" value="'+esc((n.committee||[])[i]||'')+'"></label>';
+          var cv = String((n.committee||[])[i]||''), cn = cv, cr = '';
+          var dash = cv.lastIndexOf(' — ');
+          if(dash > 0){ cn = cv.slice(0,dash); cr = cv.slice(dash+3); }
+          return '<label class="f"><span>عضو '+(i+1)+'</span>' +
+            '<input type="text" name="cm_'+i+'" placeholder="الاسم" value="'+esc(cn)+'">' +
+            '<input type="text" name="cmr_'+i+'" placeholder="الدور (اختياري)" value="'+esc(cr)+'" style="margin-top:4px"></label>';
         }).join('') +
       '</div>' +
       '<div class="hint">الرهبنات المساعدة</div>' +
@@ -1049,7 +1054,11 @@ function saveNodeForm(form){
     n.priest = (fd.get('priest')||'').trim();
     n.phone = (fd.get('phone')||'').trim();
     n.email = (fd.get('email')||'').trim();
-    n.committee = [0,1,2,3,4,5].map(function(i){ return (fd.get('cm_'+i)||'').trim(); });
+    n.committee = [0,1,2,3,4,5].map(function(i){
+      var nm = String(fd.get('cm_'+i)||'').trim(), rl = String(fd.get('cmr_'+i)||'').trim();
+      if(!nm) return '';
+      return rl ? (nm + ' — ' + rl) : nm;
+    });
     n.address = (fd.get('address')||'').trim();
     n.fin = n.fin || blankFin();
     FIN_INCOME.forEach(function(k){ n.fin.income[k[0]] = Number(fd.get('fi_'+k[0]))||0; });

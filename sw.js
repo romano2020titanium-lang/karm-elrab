@@ -1,4 +1,4 @@
-var CACHE = 'karm-elrab-v122';
+var CACHE = 'karm-elrab-v123';
 var VERSION = '156';
 var ASSETS = ['./','index.html','app.html','demo.html','mailbox-live.js?v=39','styles.css?v='+VERSION,'data.js?v='+VERSION,'views.js?v='+VERSION,'i18n.js?v='+VERSION,'app2.js?v=3','main.js?v='+VERSION,'manifest.webmanifest','1-app-icon-192.png','2-app-icon-512.png','3-app-icon-maskable-512.png'];
 self.addEventListener('install', function(e){

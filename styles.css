@@ -714,3 +714,5 @@ html[data-theme="dark"] .sacrlink{background:#12314f;color:#8cc4ff}
   #topbar,#tabbar,#sheetWrap,.noprint{display:none !important}
   .sacrrow .mini{display:none !important}
 }
+
+.rep-na{opacity:.6;font-size:13px;padding:6px 2px;border-bottom:1px dashed rgba(128,128,128,.35)}

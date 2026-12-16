@@ -1016,6 +1016,26 @@ function numCells(s){
   return '<td>'+fmt(s.families)+'</td><td>'+fmt(s.individuals)+'</td><td>'+fmt(s.men)+'</td><td>'+fmt(s.women)+'</td>' +
          '<td>'+fmt(s.children)+'</td><td>'+fmt(s.youth)+'</td><td>'+fmt(s.deacons)+'</td><td>'+fmt(s.servants)+'</td><td>'+fmt(s.served)+'</td>';
 }
+function numSummary(units){
+  var served=0, svcN=0, lead=0, cmN=0, inc=0, exp=0, bal=0, bud=0;
+  units.forEach(function(u){
+    var n = u.n || {};
+    (n.svcList||[]).forEach(function(x){ if(x && x.name){ svcN++; served += Number(x.served)||0; if(String(x.leader||'').trim()) lead++; } });
+    cmN += (n.committee||[]).filter(function(x){ return x && String(x).trim(); }).length;
+    if(n.fin){ inc += finIncome(n.fin); exp += finExpense(n.fin); bal += Number(n.fin.balance)||0; bud += Number(n.fin.budget)||0; }
+  });
+  return '<div class="svchead">ملخص الخدمات واللجنة والميزانية</div>' +
+    '<div class="tscroll"><table><tr><th>البند</th><th>العدد</th></tr>' +
+    '<tr><td class="name">عدد الخدمات</td><td>'+fmt(svcN)+'</td></tr>' +
+    '<tr><td class="name">خدمات ليه مسؤول</td><td>'+fmt(lead)+'</td></tr>' +
+    '<tr><td class="name">إجمالي المخدومين في الخدمات</td><td>'+fmt(served)+'</td></tr>' +
+    '<tr><td class="name">أعضاء اللجان</td><td>'+fmt(cmN)+'</td></tr>' +
+    '<tr><td class="name">إجمالي الدخل</td><td>'+fmt(inc)+'</td></tr>' +
+    '<tr><td class="name">إجمالي المصاريف</td><td>'+fmt(exp)+'</td></tr>' +
+    '<tr><td class="name">الرصيد</td><td>'+fmt(bal)+'</td></tr>' +
+    '<tr><td class="name">الميزانية</td><td>'+fmt(bud)+'</td></tr></table></div>' +
+    (svcN && !lead ? '<div class="rep-na">في خدمات من غير مسؤول مسجل</div>' : '');
+}
 function unitBlock(u){
   var n = u.n, h = '';
   var co = coordTxt(n);
@@ -1041,55 +1061,62 @@ function unitBlock(u){
   h += '<div class="tscroll"><table><tr><th>الأعداد</th>'+REP_COLS+'</tr><tr class="reg"><td class="name">إجمالي '+esc(n.name||'')+'</td>'+numCells(s)+'</tr></table></div>';
 
   var sv = (n.svcList||[]).filter(function(x){ return x && x.name; });
+  h += '<div class="svchead">الخدمات والمسؤولون</div>';
   if(sv.length){
-    h += '<div class="svchead">الخدمات والمسؤولون</div>' +
-      '<div class="tscroll"><table><tr><th>الخدمة</th><th>المسؤول</th><th>عدد الخدام</th><th>عدد المخدومين</th></tr>' +
+    h += '<div class="tscroll"><table><tr><th>الخدمة</th><th>المسؤول</th><th>عدد الخدام</th><th>عدد المخدومين</th></tr>' +
       sv.map(function(x){ return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.servants)+'</td><td>'+fmt(x.served)+'</td></tr>'; }).join('') +
       '</table></div>';
-  }
+  } else h += '<div class="rep-na">غير مسجل</div>';
   var sc = (n.sched||[]).slice().sort(function(a,b){ return DAYS.indexOf(DAYS[Number(a.day)||0]) - DAYS.indexOf(DAYS[Number(b.day)||0]); });
+  h += '<div class="svchead">المواعيد</div>';
   if(sc.length){
-    h += '<div class="svchead">المواعيد</div>' +
+    h +=
       '<div class="tscroll"><table><tr><th>اليوم</th><th>الخدمة</th><th>المعاد</th></tr>' +
       sc.map(function(x){ return '<tr><td class="name">'+esc(DAYS[Number(x.day)||0]||'')+'</td><td>'+esc(x.name||'')+'</td><td>'+timeAr(x.time)+'</td></tr>'; }).join('') +
       '</table></div>';
-  }
+  } else h += '<div class="rep-na">غير مسجل</div>';
+  h += '<div class="svchead">الحسابات (بالجنيه المصري)</div>';
   if(hasFin(n.fin)){
     var f = n.fin;
-    h += '<div class="svchead">الحسابات (بالجنيه المصري)</div>' +
+    h +=
       '<div class="tscroll"><table><tr><th>إجمالي الدخل</th><th>إجمالي المصاريف</th><th>الفارق</th><th>الرصيد</th><th>الميزانية</th><th>المستحقات</th><th>السنة</th></tr>' +
       '<tr><td>'+fmt(finIncome(f))+'</td><td>'+fmt(finExpense(f))+'</td><td>'+fmt(finDiff(f))+'</td><td>'+fmt(f.balance)+'</td><td>'+fmt(f.budget)+'</td><td>'+fmt(finDues(f))+'</td><td>'+esc(f.year||'—')+'</td></tr></table></div>';
-  }
+  } else h += '<div class="rep-na">غير مسجل</div>';
   var nd = (n.needsList||[]).filter(function(x){ return x && (x.text||'').trim(); });
+  h += '<div class="svchead">المشاريع والاحتياجات</div>';
   if(nd.length){
     var NT = { restore:'ترميم', build:'بناء', equip:'تجهيز', other:'أخرى' }, NS = { open:'مفتوح', done:'تم' };
-    h += '<div class="svchead">المشاريع والاحتياجات</div>' +
+    h +=
       '<div class="tscroll"><table><tr><th>الاحتياج</th><th>النوع</th><th>الحالة</th></tr>' +
       nd.map(function(x){ return '<tr><td class="name">'+esc(x.text)+'</td><td>'+esc(NT[x.type]||x.type||'—')+'</td><td>'+esc(NS[x.status]||x.status||'—')+'</td></tr>'; }).join('') +
       '</table></div>';
-  }
-  var cm = (n.committee||[]).filter(function(x){ return x && x.trim(); });
+  } else h += '<div class="rep-na">غير مسجل</div>';
+  var cm = (n.committee||[]).filter(function(x){ return x && String(x).trim(); });
+  h += '<div class="svchead">لجنة الكنيسة</div>';
   if(cm.length){
-    h += '<div class="svchead">اللجان</div>' +
-      '<div class="tscroll"><table><tr><th>عضو اللجنة</th></tr>' +
-      cm.map(function(x){ return '<tr><td class="name">'+esc(x)+'</td></tr>'; }).join('') + '</table></div>';
-  }
+    h += '<div class="tscroll"><table><tr><th>العضو</th><th>الدور</th></tr>' +
+      cm.map(function(x){
+        var t = String(x), dash = t.lastIndexOf(' — ');
+        var nm = dash > 0 ? t.slice(0,dash) : t, rl = dash > 0 ? t.slice(dash+3) : '';
+        return '<tr><td class="name">'+esc(nm)+'</td><td>'+esc(rl||'—')+'</td></tr>';
+      }).join('') + '</table></div>';
+  } else h += '<div class="rep-na">غير مسجل</div>';
+  h += '<div class="svchead">الحضور</div>';
   if(attHas(n.att)){
     var a = n.att;
-    h += '<div class="svchead">الحضور</div>' +
-      '<div class="tscroll"><table><tr><th>متوسط حضور قداس الأحد</th><th>متوسط حضور الأعياد</th><th>الشهر / السنة</th></tr>' +
+    h += '<div class="tscroll"><table><tr><th>متوسط حضور قداس الأحد</th><th>متوسط حضور الأعياد</th><th>الشهر / السنة</th></tr>' +
       '<tr><td>'+(attNum(a.sun)===null?'—':fmt(attNum(a.sun)))+'</td><td>'+(attNum(a.feast)===null?'—':fmt(attNum(a.feast)))+'</td><td>'+esc(attLabel(a.period) || a.period || '—')+'</td></tr></table></div>';
-  }
+  } else h += '<div class="rep-na">غير مسجل</div>';
   var rl = religList(n);
+  h += '<div class="svchead">الرهبنات المساعدة</div>';
   if(rl.length){
-    h += '<div class="svchead">الرهبنات المساعدة</div>' +
-      '<div class="tscroll"><table><tr><th>الرهبنة</th><th>الاسم</th><th>الخدمة</th></tr>' +
+    h += '<div class="tscroll"><table><tr><th>الرهبنة</th><th>الاسم</th><th>الخدمة</th></tr>' +
       rl.map(function(x){ return '<tr><td class="name">'+esc(x.o||'—')+'</td><td>'+esc(x.n||'—')+'</td><td>'+esc(x.r||'—')+'</td></tr>'; }).join('') +
       '</table></div>';
-  }
+  } else h += '<div class="rep-na">غير مسجل</div>';
   if((n.note||'').trim()){
     h += '<div class="rep-note"><b>ملاحظات:</b> '+esc(n.note)+'</div>';
-  }
+  } else h += '<div class="rep-note"><b>ملاحظات:</b> غير مسجل</div>';
   h += '</div>';
   return h;
 }
@@ -1207,6 +1234,7 @@ function vReport(){
     });
     if(!scope && acc) html += '<tr class="reg"><td class="name">إجمالي '+esc(lastRegion)+'</td>'+numCells(acc)+'</tr>';
     html += '<tr class="reg"><td class="name">الإجمالي</td>'+numCells(sums)+'</tr></table></div>';
+    html += numSummary(units);
   } else {
     var lastR = null;
     units.forEach(function(u){
