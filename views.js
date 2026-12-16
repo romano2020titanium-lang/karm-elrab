@@ -807,7 +807,7 @@ function nodeMoreSheet(id){
   var n = byId(id);
   if(!n){ alert('الصفحة دي مش موجودة.'); return; }
   var all = (S.log||[]).filter(function(e){ return e.nodeId === n.id; }).slice(0, 50);
-  var html = '<div class="grab"></div><div class="sheet-head"><h3>المزيد — '+esc(n.name)+'</h3><button data-act="close-sheet">✕</button></div>' +
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>المزيد — '+esc(n.name)+'</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="card" style="margin:0"><b>آخر التعديلات ('+all.length+')</b>' +
     (all.length ? all.map(function(e){
       return '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span><span class="ld">'+esc(e.detail)+'</span></div>';

@@ -726,7 +726,7 @@ function famOpenSheet(req){
   var fp = famBoxFp(it);
   var reg = (S.families||[]).some(function(f){ return f && f.fp === fp; });
   var rid = esc(String(it.request||''));
-  var html = '<div class="grab"></div><div class="sheet-head"><h3>استمارة أسرة</h3><button data-act="close-sheet">✕</button></div>' +
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>استمارة أسرة</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="card" style="margin:0">' +
     famInfoHtml({ villageId:it.village, at:it.at, kind:it.kind, request:it.request, fp:fp, reg:reg }) +
     famSectionsHtml(d) +
@@ -767,7 +767,7 @@ function famOpenReg(fid){
   var f = famRegItem(fid);
   if(!f){ alert('الأسرة دي مش موجودة عندك.'); return; }
   var fp = String(f.fp||'');
-  var html = '<div class="grab"></div><div class="sheet-head"><h3>أسرة مسجّلة</h3><button data-act="close-sheet">✕</button></div>' +
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>أسرة مسجّلة</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="card" style="margin:0">' +
     famInfoHtml({ villageId:f.nodeId, at:f.at, up:f.up, kind:'أسرة', request:'', fp:fp, reg:true }) +
     famSectionsHtml(f) +

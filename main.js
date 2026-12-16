@@ -276,7 +276,7 @@ function nodeForm(n, type, parentId, kind){
     parentSel = '<span id="parentFieldWrap">' + parentFieldHtml(type, curKind, (parentId || n.parentId || '')) + '</span>';
   }
   var html = '<div class="grab"></div><div class="sheet-head"><h3>'+(isNew?'أضف '+t.label:'تعديل: '+esc(n.name))+'</h3>' +
-    '<button data-act="close-sheet">✕</button></div>' +
+    '<button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<form id="nodeForm" data-id="'+n.id+'" data-type="'+type+'">' +
     '<label class="f"><span>الاسم</span><input type="text" name="name" required value="'+esc(n.name)+'" placeholder="مركز صدفا"></label>' +
     (type === 'village'
@@ -408,7 +408,7 @@ function schEditRows(n){
 function schedSheet(id, day){
   var n = byId(id); if(!n) return;
   var dn = (typeof DAYS !== 'undefined' && DAYS[day]) ? DAYS[day] : '';
-  openSheet('<div class="grab"></div><div class="sheet-head"><h3>موعد جديد — '+dn+'</h3><button data-act="close-sheet">✕</button></div>' +
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>موعد جديد — '+dn+'</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<form id="schForm">' +
       '<label class="f"><span>اسم الخدمة</span><input name="name" required placeholder="قداس الصباح"></label>' +
       '<label class="f"><span>المعاد</span><input name="time" type="time" value="18:00"></label>' +
@@ -545,7 +545,7 @@ function kindSheet(parentId){
   var parent = byId(parentId);
   var opts = childKindsOf(parent);
   var html = '<div class="grab"></div><div class="sheet-head"><h3>أضف تحت '+esc(parent?parent.name:'')+'</h3>' +
-    '<button data-act="close-sheet">✕</button></div>' +
+    '<button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="muted" style="margin:4px 0 10px">اختار النوع الأول، وبعدها هيفتح فورم الاسم على طول.</div>' +
     '<div class="row">' +
       opts.map(function(o){
@@ -562,11 +562,11 @@ function addNameSheet(type, parentId, kind){
     ? 'هتتضاف كمنطقة جديدة في المطرانية.'
     : (parent ? 'هتتضاف تحت: <b>'+esc(parent.name)+'</b>' : '');
   if(type !== 'region' && !parent){
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<div class="empty">'+(type === 'center' ? 'لازم تضيف منطقة الأول، وبعدها تضيف المركز جوّاها.' : 'لازم تضيف مركز الأول، وبعدها تضيف القرية جوّه.')+'</div>');
     return;
   }
-  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button data-act="close-sheet">✕</button></div>' +
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف '+t.label+'</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     (where ? '<div class="muted" style="margin-bottom:8px">'+where+'</div>' : '') +
     '<form id="addNameForm" data-type="'+type+'" data-parent="'+(parent ? parent.id : '')+'">' +
     (type === 'village'
@@ -669,7 +669,7 @@ function quickAddSheet(type, parentId){
   var prefRegion = '', prefCenter = '';
   if(p && p.type === 'region') prefRegion = p.id;
   if(p && p.type === 'center'){ prefCenter = p.id; prefRegion = p.parentId || ''; }
-  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف بالاسم</h3><button data-act="close-sheet">✕</button></div>' +
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>أضف بالاسم</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     (p ? '<div class="muted" style="margin-bottom:8px">هتتضاف تحت: <b>'+esc(p.name)+'</b></div>' : '') +
     '<label class="f"><span>النوع</span><select id="qtype">' +
       opts.map(function(o){
@@ -696,7 +696,7 @@ function quickAddSheet(type, parentId){
 function moveSheet(n){
   var kk = kindOf(n);
   var opts = parentCandidates(n.type, kk).filter(function(x){ return x.id !== n.id; });
-  var html = '<div class="grab"></div><div class="sheet-head"><h3>نقل: '+esc(n.name)+'</h3><button data-act="close-sheet">✕</button></div>' +
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>نقل: '+esc(n.name)+'</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<label class="f"><span>'+(n.type==='center'?'تحت أي منطقة':(kk==='حي'?'تحت أي مركز':(kk==='مربع'?'تحت أي حي':'تحت أي مركز أو حي')))+'</span><select id="moveTo">' +
     opts.map(function(o){
       var nm = (o.type === 'center' ? 'مركز ' : (isHay(o) ? 'حي ' : '')) + o.name;
@@ -1614,7 +1614,7 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'set-loc'){
     var ln = byId(id); if(!ln) return;
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>موقع: '+esc(ln.name)+'</h3><button data-act="close-sheet">✕</button></div>' +
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>موقع: '+esc(ln.name)+'</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<div class="muted" style="margin-bottom:10px">من جوجل مابس: دوس مطول على المكان ← «مشاركة» ← «نسخ الرابط»، والصقه هنا.</div>' +
       '<label class="f"><span>رابط أو إحداثيات</span><input type="text" id="locVal" dir="ltr" value="'+(ln.lat!==null&&ln.lat!==undefined&&ln.lat!==''?(ln.lat+', '+ln.lng):'')+'" placeholder="26.855, 31.360"></label>' +
       '<button class="btn primary block" data-act="save-loc" data-id="'+ln.id+'">حفظ الموقع</button>');
@@ -1635,13 +1635,13 @@ document.addEventListener('click', async function(ev){
     saveData(); render(); return;
   }
   if(act === 'rename-eparchy'){
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>اسم المطرانية</h3><button data-act="close-sheet">✕</button></div>' +
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>اسم المطرانية</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<label class="f"><span>الاسم</span><input type="text" id="epName" value="'+esc(S.eparchy)+'"></label>' +
       '<button class="btn primary block" data-act="save-eparchy">حفظ</button>');
     return;
   }
   if(act === 'rename-subtitle'){
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>السطر اللي تحت الاسم</h3><button data-act="close-sheet">✕</button></div>' +
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>السطر اللي تحت الاسم</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<label class="f"><span>النص</span><input type="text" id="subVal" value="'+esc(appSub())+'"></label>' +
       '<div class="hint">ده السطر اللي بيظهر تحت «'+esc(APP_NAME)+'» في الصفحة الرئيسية.</div>' +
       '<button class="btn primary block" data-act="save-subtitle">حفظ</button>');
@@ -1687,7 +1687,7 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'rename'){
     var rn = byId(id); if(!rn) return;
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>تغيير الاسم</h3><button data-act="close-sheet">✕</button></div>' +
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>تغيير الاسم</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<label class="f"><span>الاسم الجديد</span><input type="text" id="rnVal" value="'+esc(rn.name)+'"></label>' +
       '<button class="btn primary block" data-act="save-rename" data-id="'+rn.id+'">حفظ الاسم</button>');
     return;
@@ -1710,7 +1710,7 @@ document.addEventListener('click', async function(ev){
   if(act === 'go-activate'){ go('#/activate'); return; }
   if(act === 'copy-req'){ copyText(licRequestCode()); return; }
   if(act === 'own-open'){
-    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أنا صاحب البرنامج</h3><button data-act="close-sheet">✕</button></div>' +
+    openSheet('<div class="grab"></div><div class="sheet-head"><h3>أنا صاحب البرنامج</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<div class="muted" style="margin-bottom:8px">اكتب كلمة السر بتاعة صاحب البرنامج. الجهاز ده هيفتح على طول من غير كود.</div>' +
       '<label class="f"><span>كلمة السر</span><input id="ownPass" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
       '<div id="ownMsg" class="loc-msg" style="display:none"></div>' +
@@ -2275,7 +2275,7 @@ function showLinkSheet(kind, link, extra){
     ? 'اللينك ده بيفتح استمارة أسرة: اسم رب الأسرة، الأم، الأطفال، التليفونات.'
     : 'اللينك ده بيفتح استمارة كنيسة: بيانات الرعية والأعداد والخدمات.';
   var html = '<div class="grab"></div><div class="sheet-head"><h3>'+title+'</h3>' +
-    '<button data-act="close-sheet">✕</button></div>' +
+    '<button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="card" style="margin:0"><div class="muted">'+desc+'</div>' +
     (extra ? '<div class="muted" style="margin-top:4px">'+esc(extra)+'</div>' : '') +
     '<textarea id="linkOut" readonly rows="'+(isFam?4:5)+'" dir="ltr" style="width:100%;font-size:12px;margin-top:8px">'+esc(link)+'</textarea>' +

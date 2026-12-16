@@ -180,6 +180,10 @@ textarea{min-height:74px;resize:vertical}
 .sheet-head button{flex:0 0 auto}
 .sheet-head h3{margin:0;font-size:17px}
 .sheet-head button{border:0;background:#eef3f8;border-radius:12px;width:36px;height:36px;font-size:18px}
+/* زر الإغلاق ✕ مرسوم بالـCSS — مش معتمد على وجود الحرف في خط الجهاز */
+button.xclose{font-size:0;line-height:0;color:transparent;position:relative;display:inline-block}
+button.xclose::before,button.xclose::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:2px;border-radius:2px;background:var(--text);transform:translate(-50%,-50%) rotate(45deg)}
+button.xclose::after{transform:translate(-50%,-50%) rotate(-45deg)}
 .grab{width:44px;height:4px;border-radius:99px;background:#dfe7ef;margin:0 auto 10px}
 
 /* ---------- tab bar ---------- */
