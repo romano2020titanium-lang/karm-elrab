@@ -1726,6 +1726,10 @@ function vFam(b64){
     '<label class="f"><span>وظيفة الأب (اختياري)</span><input id="famFatherJob" type="text" list="famJobF" placeholder="مثال: مدرّس"></label>' +
     '<label class="f"><span>اسم الأم</span><input id="famMother" type="text"></label>' +
     '<label class="f"><span>وظيفة الأم (اختياري)</span><input id="famMotherJob" type="text" list="famJobM" placeholder="مثال: ربة منزل"></label>' +
+    '<label class="f"><span>الأسرة من أصل كاثوليكي؟</span><select id="famCatholic"><option value="">مش محدد</option><option value="yes">أيوه</option><option value="no">لا</option></select></label>' +
+    '<label class="f"><span>مين في الأسرة بيخدم في الكنيسة؟ (اختياري)</span><textarea id="famServes" rows="2" placeholder="اسم — الخدمة، وسطر لكل واحد"></textarea></label>' +
+    '<label class="f"><span>احتياجات خاصة أو مرض مزمن (اختياري)</span><input id="famSpecial" type="text" placeholder="لو مفيش سيبها فاضية"></label>' +
+    '<div class="muted" style="font-size:12px">الاحتياجات الخاصة بتظهر لصاحب الرعية بس — مش في أي تقرير ولا تصدير.</div>' +
     '<label class="f"><span>عدد أفراد البيت</span><input id="famMembers" type="number" inputmode="numeric" dir="ltr" min="0"></label>' +
     '<div class="fsec">الأطفال (الاسم، السن، الصف الدراسي، تليفون الطفل) — كل طفل في سطر</div><div id="famChildren">' + famChildRow() + '</div>' +
     '<button class="btn sm" type="button" data-act="fam-add-child">＋ ضيف طفل</button>' +
@@ -1887,10 +1891,12 @@ function vPeople(id){
   var grades = Object.keys(gradeMap).sort(function(a,b){ return gradeMap[b]-gradeMap[a] || a.localeCompare(b,'ar'); });
   var shown = entries.filter(function(e){
     if(q && !famMatch(e.f, q)) return false;
+    var cath = (S.peopleF && S.peopleF.cath) || '';
+    if(cath && String(((e.f||{}).catholic)||'') !== cath) return false;
     if(F.grade && !famKidsList((e.f||{}).children).some(function(c){ return String(c.g||'').trim() === F.grade; })) return false;
     return true;
   });
-  var filterOn = !!(F.grade || q);
+  var filterOn = !!(F.grade || q || (S.peopleF && S.peopleF.cath));
   var html = '<section class="hero"><h1>الرعية</h1><div class="sub">'+esc(churchPlaceLabel(n))+'</div></section>' +
     '<div class="card"><div class="muted">استمارات الأسر اللي وصلت للقرية. أعداد الدفاتر الرسمية مش بتتغير.</div>' +
     '<div class="kv"><span class="k">عدد الأسر في '+esc(n.name)+'</span><span class="v">'+(filterOn ? (shown.length + ' من ' + entries.length) : entries.length)+'</span></div>' +
@@ -1902,6 +1908,7 @@ function vPeople(id){
     '<div class="row" style="gap:6px;align-items:center">' +
       '<input id="peopleQ" type="search" placeholder="أسرة: اسم رب الأسرة أو التليفون" value="'+esc(q)+'" style="flex:1;font-size:13.5px;padding:8px 10px">' +
       '<button class="btn sm" data-act="people-search">ابحث</button>' +
+      '<button class="btn sm'+((S.peopleF&&S.peopleF.cath)?' primary':'')+'" data-act="people-cath" title="فلتر أصل كاثوليكي">'+esc((S.peopleF&&S.peopleF.cath)==='yes'?'كاثوليكي':((S.peopleF&&S.peopleF.cath)==='no'?'مش كاثوليكي':'الكل'))+'</button>' +
       (filterOn ? '<button class="xclose btn sm danger" data-act="people-fclear" title="مسح الفلتر">✕</button>' : '') +
     '</div>' +
     (grades.length ? '<div style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:2px">' +
@@ -1939,6 +1946,8 @@ function vPeople(id){
       (f.mother?'الأم: '+esc(f.mother)+'<br>':'') +
       (f.fatherJob?'وظيفة الأب: '+esc(f.fatherJob)+'<br>':'') +
       (f.motherJob?'وظيفة الأم: '+esc(f.motherJob)+'<br>':'') +
+      ('أصل كاثوليكي: '+esc(famCathLabel(f.catholic))+'<br>') +
+      ((Array.isArray(f.serves)&&f.serves.length)?'بيخدم في الكنيسة: '+esc(famServesText(f.serves))+'<br>':'') +
       (f.members?'عدد أفراد البيت: '+esc(f.members)+'<br>':'') +
       kidsHtml +
       ((f.phones||[]).length?'التليفونات: <span dir="ltr">'+esc((f.phones||[]).join(' — '))+'</span><br>':'') +

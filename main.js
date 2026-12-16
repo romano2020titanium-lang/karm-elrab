@@ -2012,6 +2012,18 @@ document.addEventListener('click', async function(ev){
   if(act === 'fam-copy'){ var fc = document.getElementById('famCode'); if(fc){ fc.focus(); fc.select(); copyText(fc.value); } return; }
   if(act === 'fam-add-child'){ var cbox = document.getElementById('famChildren'); if(cbox) cbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
   if(act === 'fam-kid-add'){ var kbox = document.getElementById('foKids'); if(kbox) kbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
+  if(act === 'fam-cath'){
+    var hv = document.getElementById('foCath'); if(hv) hv.value = el.getAttribute('data-v')||'';
+    var sibs = el.parentNode ? el.parentNode.querySelectorAll('[data-act="fam-cath"]') : [];
+    Array.prototype.forEach.call(sibs, function(b){ b.className = 'btn sm' + (b === el ? ' primary' : ''); });
+    return;
+  }
+  if(act === 'fam-serve-add'){ var sbox2 = document.getElementById('foServes'); if(sbox2) sbox2.insertAdjacentHTML('beforeend', famServeRow({})); return; }
+  if(act === 'people-cath'){
+    S.peopleF = S.peopleF || {};
+    S.peopleF.cath = S.peopleF.cath === '' || !S.peopleF.cath ? 'yes' : (S.peopleF.cath === 'yes' ? 'no' : '');
+    saveData(); render(); return;
+  }
   if(act === 'fam-ph-add'){ var pbox = document.getElementById('foPhones'); if(pbox) pbox.insertAdjacentHTML('beforeend', famPhoneRow('')); return; }
   if(act === 'fam-add-phone'){ var pbox = document.getElementById('famPhones'); if(pbox) pbox.insertAdjacentHTML('beforeend', famPhoneRow()); return; }
   if(act === 'fam-del-row'){ var rr = el.closest('.frow'); if(rr) rr.remove(); return; }

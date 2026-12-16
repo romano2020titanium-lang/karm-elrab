@@ -353,6 +353,9 @@ function famCollect(){
   });
   return { head:famClean(v('famHead'),80), mother:famClean(v('famMother'),60), members:famClean(v('famMembers'),3),
     fatherJob:famClean(v('famFatherJob'),60), motherJob:famClean(v('famMotherJob'),60),
+    catholic:(v('famCatholic') === 'yes' || v('famCatholic') === 'no') ? v('famCatholic') : '',
+    specialNeeds:famClean(v('famSpecial'),160),
+    serves:famServesParse(v('famServes')),
     children:children.slice(0,15), phones:phones.slice(0,4), address:famClean(v('famAddress'),120), notes:famClean(v('famNotes'),240) };
 }
 function famSubmit(b64){
@@ -505,9 +508,9 @@ function famMatch(f, q){
 }
 function famExportCsv(nodeId){
   var n = byId(nodeId);
-  var rows = [['رب الأسرة','وظيفة الأب','الأم','وظيفة الأم','عدد الأفراد','الأطفال','التليفونات','العنوان','ملاحظات']];
+  var rows = [['رب الأسرة','وظيفة الأب','الأم','وظيفة الأم','عدد الأفراد','أصل كاثوليكي','بيخدم في الكنيسة','الأطفال','التليفونات','العنوان','ملاحظات']];
   (S.families||[]).filter(function(f){ return f.nodeId === nodeId; }).forEach(function(f){
-    rows.push([f.head||'', f.fatherJob||'', f.mother||'', f.motherJob||'', f.members||'', famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
+    rows.push([f.head||'', f.fatherJob||'', f.mother||'', f.motherJob||'', f.members||'', famCathLabel(f.catholic), famServesText(f.serves), famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
   });
   download('الرعية-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
 }
@@ -794,6 +797,41 @@ function famJobDatalists(){
   return '<datalist id="famJobF">'+famJobList('father').map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join('')+'</datalist>' +
          '<datalist id="famJobM">'+famJobList('mother').map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join('')+'</datalist>';
 }
+/* ---------- تفاصيل إضافية للأسرة: أصل كاثوليكي / احتياجات خاصة / خدمة في الكنيسة ---------- */
+var FAM_SERVE_OPTS = ['مدارس الأحد','شمامسة','كورال','اجتماع شباب'];
+function famCathLabel(v){ return v === 'yes' ? 'أيوه' : (v === 'no' ? 'لا' : 'مش محدد'); }
+function famCathButtons(cur){
+  return '<div class="row" style="gap:8px">' +
+    '<button class="btn sm'+(cur==='yes'?' primary':'')+'" type="button" data-act="fam-cath" data-v="yes">أيوه</button>' +
+    '<button class="btn sm'+(cur==='no'?' primary':'')+'" type="button" data-act="fam-cath" data-v="no">لا</button>' +
+    '<input id="foCath" type="hidden" value="'+esc(cur||'')+'"></div>';
+}
+function famServeRow(x){
+  x = x || {};
+  return '<div class="frow fam-srv" style="display:block;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:8px;margin-bottom:8px">' +
+    '<div style="display:flex;gap:6px;align-items:center">' +
+      '<input class="fsv-n" type="text" placeholder="الاسم" value="'+esc(x.n||'')+'" style="flex:1">' +
+      '<button class="xclose mini danger" type="button" data-act="fam-del-row">✕</button></div>' +
+    '<input class="fsv-w" type="text" list="famServeOpts" placeholder="بيخدم في إيه؟ (مدارس الأحد، شمامسة، كورال…)" value="'+esc(x.w||'')+'" style="margin-top:6px;width:100%">' +
+    '</div>';
+}
+function famServesCollect(sel){
+  var out = [];
+  document.querySelectorAll(sel + ' .fam-srv').forEach(function(row){
+    var n = row.querySelector('.fsv-n'), w = row.querySelector('.fsv-w');
+    var nm = famClean(n ? n.value : '', 60), wh = famClean(w ? w.value : '', 60);
+    if(nm || wh) out.push({ n:nm, w:wh });
+  });
+  return out.slice(0, 12);
+}
+function famServesParse(text){
+  return String(text||'').split(/\n+/).map(function(line){
+    var t = famClean(line, 120); if(!t) return null;
+    var parts = t.split(/\s*[—–-]\s*|\s*:\s*/);
+    return { n: famClean(parts[0]||t, 60), w: famClean(parts.slice(1).join(' - '), 60) };
+  }).filter(Boolean).slice(0, 12);
+}
+function famServesText(list){ return (Array.isArray(list)?list:[]).map(function(x){ return (x.n||'') + (x.w ? ' — ' + x.w : ''); }).join(' | '); }
 function famSectionsHtml(d){
   d = d || {};
   var kids = famKidsList(d.children).map(famChildRow).join('');
@@ -811,7 +849,17 @@ function famSectionsHtml(d){
     '<button class="btn sm" type="button" data-act="fam-ph-add">＋ ضيف رقم</button>' +
     '<div class="fsec">العنوان والملاحظات</div>' +
     '<label class="f"><span>العنوان</span><input id="foAddress" type="text" value="'+esc(d.address||'')+'"></label>' +
-    '<label class="f"><span>ملاحظات</span><textarea id="foNotes" rows="2">'+esc(d.notes||'')+'</textarea></label>';
+    '<label class="f"><span>ملاحظات</span><textarea id="foNotes" rows="2">'+esc(d.notes||'')+'</textarea></label>' +
+    '<div class="fsec">الأسرة من أصل كاثوليكي؟</div>' +
+    famCathButtons(d.catholic) +
+    '<div class="muted" style="font-size:12px;margin-top:4px">لو ما اتحددتش بتتسجل «مش محدد».</div>' +
+    '<div class="fsec">مين في الأسرة بيخدم في الكنيسة</div>' +
+    '<datalist id="famServeOpts">'+FAM_SERVE_OPTS.map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join('')+'</datalist>' +
+    '<div id="foServes">'+(Array.isArray(d.serves)&&d.serves.length ? d.serves.map(famServeRow).join('') : famServeRow({}))+'</div>' +
+    '<button class="btn sm" type="button" data-act="fam-serve-add">＋ ضيف واحد بيخدم</button>' +
+    '<div class="fsec">احتياجات خاصة أو مرض مزمن</div>' +
+    '<label class="f"><span>التفاصيل (اختياري)</span><input id="foSpecial" type="text" value="'+esc(d.specialNeeds||'')+'"></label>' +
+    '<div class="muted" style="font-size:12px;margin-top:4px">ده بيظهر في ملف الأسرة عندك بس — مش في أي تقرير ولا تصدير ولا PDF.</div>';
 }
 function famFieldsRead(){
   function val(id){ var e = document.getElementById(id); return e ? String(e.value||'') : ''; }
@@ -821,6 +869,9 @@ function famFieldsRead(){
   var kids = famKidsCollect('#foKids');
   return { d: { head:head, mother:famClean(val('foMother'),60), members:famClean(val('foMembers'),3),
     fatherJob:famClean(val('foFatherJob'),60), motherJob:famClean(val('foMotherJob'),60),
+    catholic:(val('foCath') === 'yes' || val('foCath') === 'no') ? val('foCath') : '',
+    specialNeeds:famClean(val('foSpecial'),160),
+    serves:famServesCollect('#foServes'),
     children:kids, phones:phones, address:famClean(val('foAddress'),120), notes:famClean(val('foNotes'),240) } };
 }
 function famInfoHtml(o){
@@ -897,6 +948,7 @@ function famSaveEdits(req){
     if(f && f.fp === fp){
       f.head=it.data.head; f.mother=it.data.mother; f.members=it.data.members;
       f.fatherJob=it.data.fatherJob; f.motherJob=it.data.motherJob;
+      f.catholic=it.data.catholic||''; f.specialNeeds=it.data.specialNeeds||''; f.serves=it.data.serves||[];
       f.children=it.data.children; f.phones=it.data.phones; f.address=it.data.address; f.notes=it.data.notes; f.up=Date.now();
     }
   });
@@ -933,6 +985,7 @@ function famSaveReg(fid){
   if(r.err){ alert(r.err); return; }
   f.head=r.d.head; f.mother=r.d.mother; f.members=r.d.members;
   f.fatherJob=r.d.fatherJob; f.motherJob=r.d.motherJob;
+  f.catholic=r.d.catholic||''; f.specialNeeds=r.d.specialNeeds||''; f.serves=r.d.serves||[];
   f.children=r.d.children; f.phones=r.d.phones; f.address=r.d.address; f.notes=r.d.notes;
   f.up = Date.now();
   logAdd(f.nodeId, 'أسرة', 'عدّل أسرة ' + f.head, String(f.fp||''));
@@ -954,6 +1007,7 @@ function famRegister(req){
   S.families = S.families || [];
   S.families.push({ id:uid(), nodeId:it.village, head:String(d.head||''), mother:String(d.mother||''), members:String(d.members||''),
     fatherJob:String(d.fatherJob||''), motherJob:String(d.motherJob||''),
+    catholic:String(d.catholic||''), specialNeeds:String(d.specialNeeds||''), serves:famServesParse('').concat(Array.isArray(d.serves)?d.serves:[]),
     children:famKidsList(d.children), phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
     at:Number(it.at)||Date.now(), up:Date.now(), fp:fp });
   logAdd(it.village, 'أسرة', 'أضاف أسرة ' + (d.head||'') + ' من استمارة وصلت', fp);
