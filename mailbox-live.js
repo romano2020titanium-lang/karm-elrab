@@ -581,7 +581,12 @@ function setupParse(tok){
   if(!idm) return { err:'اللينك مش فيه رقم شيت صحيح.' };
   try{ u = window.KarmBox.endpoint(u); }
   catch(e){ return { err:'لينك السكربت مش صحيح — لازم يبدأ بـ script.google.com ويكون آخره /exec.' }; }
-  return { u:u, s:idm[0] };
+  var pp = null;
+  if(o.p && typeof o.p === 'object' && o.p.id){
+    pp = { id:String(o.p.id), name:String(o.p.name||''), type:(o.p.type==='center'?'center':'village'),
+           parentId:String(o.p.parentId||''), church:String(o.p.church||'') };
+  }
+  return { u:u, s:idm[0], p:pp };
 }
 function setupMsg(cls, txt){
   var el = document.getElementById('setupMsg');
@@ -603,6 +608,23 @@ function setupTokenFromInput(v){
   t = t.split(/[\s?#]/)[0];
   return t.replace(/[^A-Za-z0-9_-]/g,'');
 }
+/* الرعية اللي جوه لينك الربط: بتتضاف في شجرة التطبيق لو مش موجودة، والتطبيق بيفتح عليها */
+function setupApplyParish(pp){
+  if(!pp || !pp.id) return '';
+  S.nodes = S.nodes || [];
+  var n = null;
+  for(var i=0;i<S.nodes.length;i++){ if(S.nodes[i] && S.nodes[i].id === pp.id){ n = S.nodes[i]; break; } }
+  if(!n){
+    n = { id:pp.id, type:pp.type||'village', name:pp.name||'الرعية', parentId:pp.parentId||'',
+          church:pp.church||'', priest:'' };
+    S.nodes.push(n);
+  } else {
+    if(pp.name && !n.name) n.name = pp.name;
+    if(pp.church && !n.church) n.church = pp.church;
+  }
+  try{ saveData(); }catch(e){}
+  return n.id;
+}
 /* المسار المشترك: شاشة اللينك (setupRun) وخانة «لينك الربط» في «المزيد» (setupLinkStart) */
 function setupFlow(tok, ui){
   var p = setupParse(tok);
@@ -613,7 +635,9 @@ function setupFlow(tok, ui){
     ui.msg('ok', 'الاستمارات مربوطة بالفعل على الجهاز ده. بنتأكد من الاتصال…');
     KarmBox.check().then(function(){
       ui.msg('ok', 'الربط شغال ✓ — الاستمارات بتوصل على الجهاز ده.');
+      var pid = setupApplyParish(p.p);
       ui.done();
+      if(pid) setTimeout(function(){ location.hash = '#/people/' + pid; }, 900);
     }).catch(function(e){
       ui.msg('bad', 'الربط محفوظ على الجهاز، لكن الاتصال ما تمش (' + ((e && e.message) || 'حاول تاني') + ').');
       ui.done();
@@ -637,7 +661,9 @@ function setupFlow(tok, ui){
     return KarmBox.check();
   }).then(function(){
     ui.msg('ok', 'تم الربط ✓ — استمارات الرعية بقت واصلة على الجهاز ده.');
+    var pid = setupApplyParish(p.p);
     ui.done();
+    if(pid) setTimeout(function(){ location.hash = '#/people/' + pid; }, 1200);
   }).catch(function(e){
     var why = String((e && e.message) || '');
     if(why === 'already-registered' || why === 'already_registered'){
