@@ -1888,7 +1888,7 @@ function vSacr(){
   html += '<div class="card noprint"><div class="f"><span>السنة</span><div class="row" style="gap:6px;flex-wrap:wrap">' +
     years.map(function(y){ return '<button class="btn sm'+(String(y)===year?' primary':'')+'" data-act="sacr-year" data-y="'+esc(y)+'">'+esc(y)+'</button>'; }).join('') +
     '</div></div>' +
-    '<label class="f"><span>الرعية</span><select id="sacrParish" data-sacr-parish>' +
+    '<label class="f"><span>الرعية</span><select id="sacrParishPage" data-sacr-parish="1">' +
       '<option value=""'+(parish?'':' selected')+'>كل الرعايا — إجمالي بس</option>' +
       sacrParishes().map(function(n){ return '<option value="'+esc(n.id)+'"'+(parish===n.id?' selected':'')+'>'+esc(n.name)+'</option>'; }).join('') +
     '</select></label>' +

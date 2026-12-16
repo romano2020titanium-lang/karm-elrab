@@ -259,7 +259,7 @@ function sacrFamNode(fid){
 }
 function sacrParishField(){
   var cur = String((S.sacrF && S.sacrF.parish) || '');
-  return '<label class="f"><span>الرعية</span><select id="sacrParish">' +
+  return '<label class="f"><span>الرعية</span><select id="sacrParishSheet">' +
     '<option value="">بدون رعية</option>' +
     sacrParishes().map(function(n){ return '<option value="'+esc(n.id)+'"'+(cur===n.id?' selected':'')+'>'+esc(n.name)+'</option>'; }).join('') +
   '</select></label>';
@@ -364,7 +364,7 @@ function sacrSaveMarr(){
   var h = sacrVal('sk_h'), w = sacrVal('sk_w');
   if(!h || !w){ alert('اكتب اسم العريس واسم العروسة.'); return; }
   var hf = sacrVal('sf_h'), wf = sacrVal('sf_w');
-  var nodeId = sacrVal('sacrParish') || sacrFamNode(hf) || sacrFamNode(wf) || '';
+  var nodeId = sacrVal('sacrParishSheet') || sacrFamNode(hf) || sacrFamNode(wf) || '';
   var sc = sacrOf();
   sc.marriages.unshift({ id:uid(), at:Date.now(), hName:h, hFid:hf, hFromForm:!!hf, wName:w, wFid:wf, wFromForm:!!wf,
     date:sacrVal('smDate'), church:sacrVal('smChurch'), priest:sacrVal('smPriest'),
@@ -378,7 +378,7 @@ function sacrSaveBapt(){
   var c = sacrVal('sk_c'), f = sacrVal('sk_f');
   if(!c || !f){ alert('اكتب اسم الطفل واسم الأب.'); return; }
   var ff = sacrVal('sf_f');
-  var nodeId = sacrVal('sacrParish') || sacrFamNode(ff) || '';
+  var nodeId = sacrVal('sacrParishSheet') || sacrFamNode(ff) || '';
   var sc = sacrOf();
   sc.baptisms.unshift({ id:uid(), at:Date.now(), cName:c, cFid:sacrVal('sf_c'),
     fName:f, fFid:ff, fFromForm:!!ff, mName:sacrVal('sbMother'),
@@ -394,7 +394,7 @@ function sacrSaveDeath(){
   if(!name){ alert('اكتب اسم المتوفي.'); return; }
   var date = sacrVal('sdDate') || attToday();
   var f = fid ? famRegItem(fid) : null;
-  var nodeId = sacrVal('sacrParish') || (f ? String(f.nodeId||'') : '');
+  var nodeId = sacrVal('sacrParishSheet') || (f ? String(f.nodeId||'') : '');
   var sc = sacrOf();
   sc.deaths.unshift({ id:uid(), at:Date.now(), name:name, role:role, fid:fid||'', fromForm:!!fid,
     date:date, notes:sacrVal('sdNotes'), nodeId:nodeId });
@@ -1728,7 +1728,7 @@ document.addEventListener('input', function(ev){
 });
 document.addEventListener('change', function(ev){
   var t = ev.target;
-  if(t && t.getAttribute && t.getAttribute('data-sacr-parish')){
+  if(t && t.hasAttribute && t.hasAttribute('data-sacr-parish')){
     S.sacrF = S.sacrF || {};
     S.sacrF.parish = String(t.value||'');
     saveData(); render();
@@ -1903,7 +1903,7 @@ document.addEventListener('click', async function(ev){
         sFid = el.getAttribute('data-fid'), sNote = el.getAttribute('data-note'), sKind = el.getAttribute('data-kind');
     sacrFillLookup(sKey, sName, sFid, sNote);
     var sFam = sFid ? famRegItem(sFid) : null;
-    if(sFam){ var sSel = document.getElementById('sacrParish'); if(sSel) sSel.value = String(sFam.nodeId||''); }
+    if(sFam){ var sSel = document.getElementById('sacrParishSheet'); if(sSel) sSel.value = String(sFam.nodeId||''); }
     if(sKey === 'd'){
       var rEl = document.getElementById('sdRole'); if(rEl) rEl.value = sKind || 'other';
       sacrDeathPreview(sName, sFid, sKind);
