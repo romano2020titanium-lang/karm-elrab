@@ -1923,6 +1923,7 @@ document.addEventListener('click', async function(ev){
   if(act === 'fam-preview'){ famPreview(); return; }
   if(act === 'fam-import'){ famImport(); return; }
   if(act === 'fam-open'){ famOpenSheet(el.getAttribute('data-req')); return; }
+  if(act === 'fam-save-edits'){ famSaveEdits(el.getAttribute('data-req')); return; }
   if(act === 'fam-register'){ famRegister(el.getAttribute('data-req')); return; }
   if(act === 'fam-drop'){ famDrop(el.getAttribute('data-req')); return; }
   if(act === 'people-search'){ S.peopleQ = (document.getElementById('peopleQ')||{}).value || ''; render(); return; }

@@ -1696,7 +1696,14 @@ function vFamInbox(){
     '<a class="btn" href="#/fam-links">لينكات الأسر</a></div></div>' +
     '<div id="famPrev"></div>';
   html += '<div class="row" style="margin-top:10px"><button class="btn" data-act="box-pull">حدّث الاستمارات</button></div>';
-  var arrived = (S.boxItems||[]).filter(function(x){ return x.kind === 'family' && (S.boxDropped||[]).indexOf(String(x.request||'')) < 0; });
+  var seenA = {};
+  var arrived = (S.boxItems||[]).filter(function(x){
+    if(x.kind !== 'family') return false;
+    if((S.boxDropped||[]).indexOf(String(x.request||'')) >= 0) return false;
+    var kA = String(x.fp||'') || ('r:'+String(x.request||''));
+    if(seenA[kA]) return false;
+    seenA[kA] = 1; return true;
+  });
   html += '<div class="sec"><div class="sec-head"><h2>استمارات وصلت من اللينك</h2><span class="count">'+arrived.length+'</span></div>' +
     (arrived.length ? arrived.map(function(x){
       var d0 = x.data || {}; var n0 = byId(x.village);
