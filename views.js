@@ -1881,6 +1881,7 @@ function vPeople(id){
   var q = String(S.peopleQ||'').trim();
   var F = S.peopleF || (S.peopleF = { grade:'' });
   var entries = (typeof peopleAllFamilies === 'function') ? peopleAllFamilies(id) : [];
+  if(typeof famCapPrefetch === 'function') famCapPrefetch(id);   /* نجهز اللينك في الخلفية */
   var gradeMap = {};
   entries.forEach(function(e){
     famKidsList((e.f||{}).children).forEach(function(c){

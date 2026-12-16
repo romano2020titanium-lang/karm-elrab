@@ -2374,6 +2374,33 @@ window.KARM_DRIVE = (function(){
 })();
 
 /* شيت بيعرض اللينك اللي اتعمل ونوعه، بدل ما يتنسخ في الخلفية من غير ما تشوفه */
+/* شيت اللينك بيفتح فورًا بحالة «بنجهز…» وبعدين يتملي في مكانه */
+function showLinkSheetPending(n){
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>لينك استمارة أسرة</h3>' +
+    '<button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="muted">اللينك ده بيفتح استمارة أسرة: اسم رب الأسرة، الأم، الأطفال، التليفونات.</div>' +
+    '<div class="muted" id="linkPending" style="margin-top:6px">بنجهز اللينك…</div>' +
+    '<textarea id="linkOut" readonly rows="4" dir="ltr" style="width:100%;font-size:12px;margin-top:8px"></textarea>' +
+    '<div class="row" style="margin-top:8px">' +
+      '<button class="btn primary sm" id="linkCopy" data-act="link-sheet-copy" disabled>انسخ اللينك</button>' +
+      '<a class="btn sm" id="linkOpen" href="#" target="_blank" rel="noopener" style="pointer-events:none;opacity:.5">افتح اللينك</a>' +
+      '<button class="btn sm" data-act="close-sheet">اقفل</button>' +
+    '</div></div>');
+}
+function linkSheetFill(link, extra){
+  var ta = document.getElementById('linkOut'); if(!ta) return;
+  ta.value = link;
+  var p = document.getElementById('linkPending');
+  if(p){ p.className = 'muted'; p.textContent = extra || 'اللينك جاهز — دوس «انسخ اللينك».'; }
+  var cp = document.getElementById('linkCopy'); if(cp) cp.disabled = false;
+  var op = document.getElementById('linkOpen'); if(op){ op.href = link; op.style.pointerEvents = ''; op.style.opacity = '1'; }
+  try{ ta.focus(); ta.select(); }catch(e){}
+}
+function linkSheetFail(msg){
+  var p = document.getElementById('linkPending');
+  if(p){ p.className = 'loc-msg bad'; p.textContent = msg; }
+}
 function showLinkSheet(kind, link, extra){
   var isFam = (kind === 'fam');
   var title = isFam ? 'لينك استمارة أسرة' : 'لينك تعبئة الكاهن';

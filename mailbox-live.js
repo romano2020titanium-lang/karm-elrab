@@ -259,6 +259,42 @@ function peopleAllFamilies(id){
 function peopleFormsCount(nodeId){
   return (typeof peopleAllFamilies === 'function') ? peopleAllFamilies(nodeId).length : 0;
 }
+/* ---------- كاش لينك الاستمارة: نفس القرية = نفس اللينك، من غير سؤال كل مرة ---------- */
+function famCapGet(nodeId){
+  var c = (S.famCaps||{})[String(nodeId)];
+  if(!c || typeof c.cap !== 'string' || !c.cap) return null;
+  if(!(Number(c.exp) > Date.now() + 2*86400000)) return null;   /* بنجدد قبل الانتهاء بيومين */
+  return c;
+}
+function famCapPut(nodeId, r){
+  S.famCaps = S.famCaps || {};
+  S.famCaps[String(nodeId)] = { cap:String(r.cap||''), exp:Number(r.expires)||(Date.now()+FAM_DAYS*86400000),
+    mb:((KarmBox.conf()||{}).url||''), at:Date.now() };
+  saveData();
+}
+function famLinkFrom(n, cap, exp, mb){
+  var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
+  var pay = { tp:'fam', v:n.id, name:n.name, church:n.church||'', ex:Number(exp), cap:cap||null, mb:mb||'' };
+  return base + '#/fam/' + enc64(JSON.stringify(pay));
+}
+function famCapFetch(nodeId){
+  return KarmBox.issue(nodeId, 'family', FAM_DAYS).then(function(r){
+    if(!r || typeof r.cap !== 'string') throw new Error('bad');
+    famCapPut(nodeId, r);
+    return famCapGet(nodeId);
+  });
+}
+/* تجهيز مسبق في الخلفية أول ما صفحة الرعية تفتح — عشان أول دوسة تبقى فورية */
+function famCapPrefetch(nodeId){
+  try{
+    if(!window.KarmBox || !KarmBox.has() || navigator.onLine === false) return;
+    if(famCapGet(nodeId)) return;
+    famCapPrefetch.busy = famCapPrefetch.busy || {};
+    if(famCapPrefetch.busy[String(nodeId)]) return;
+    famCapPrefetch.busy[String(nodeId)] = 1;
+    famCapFetch(nodeId).catch(function(){}).then(function(){ delete famCapPrefetch.busy[String(nodeId)]; });
+  }catch(e){}
+}
 function boxLink(id){
   var n = byId(id); if(!n) return;
   var base0 = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
@@ -268,13 +304,18 @@ function boxLink(id){
     showLinkSheet('fam', base0 + '#/fam/' + enc64(JSON.stringify(pay0)), 'لـ«'+n.name+'» — صالح '+FAM_DAYS+' يوم. الاستمارة هتوصل كود على واتساب لحد ما تربط استمارات الرعية.');
     return;
   }
-  KarmBox.issue(n.id, 'family', FAM_DAYS).then(function(r){
-    if(!r || typeof r.cap !== 'string') throw new Error('bad');
-    var base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'app.html';
-    var pay = { tp:'fam', v:n.id, name:n.name, church:n.church||'', ex:Number(r.expires)||(Date.now()+FAM_DAYS*86400000), cap:r.cap, mb:(KarmBox.conf()||{}).url||'' };
-    var link = base + '#/fam/' + enc64(JSON.stringify(pay));
-    showLinkSheet('fam', link, 'لـ«'+n.name+'» — صالح '+FAM_DAYS+' يوم');
-  }).catch(function(e){ alert('مقدرناش نعمل اللينك: '+((e&&e.message)||'حاول تاني')); });
+  var hit = famCapGet(n.id);
+  if(hit){
+    showLinkSheet('fam', famLinkFrom(n, hit.cap, hit.exp, hit.mb), 'لـ«'+n.name+'» — صالح '+FAM_DAYS+' يوم');
+    return;
+  }
+  /* الشيت بيفتح فورًا، واللينك بيتحط أول ما يوصل — مفيش انتظار من غير ما يشوف حاجة */
+  showLinkSheetPending(n);
+  famCapFetch(n.id).then(function(c){
+    linkSheetFill(famLinkFrom(n, c.cap, c.exp, c.mb), 'اللينك جاهز لـ«'+n.name+'» — صالح '+FAM_DAYS+' يوم. دوس «انسخ اللينك».');
+  }).catch(function(e){
+    linkSheetFail('مقدرناش نجهز اللينك: '+((e&&e.message)||'حاول تاني'));
+  });
 }
 function famShowAgain(){
   var again = document.getElementById('famAgain'); if(again) again.style.display = 'block';
