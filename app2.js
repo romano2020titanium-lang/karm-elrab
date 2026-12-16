@@ -295,7 +295,12 @@ function licIsOwner(){
     return true;
   }catch(e){ return false; }
 }
-function licActive(){ if(licIsOwner()) return true; return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now(); }
+function licActive(){
+  if(licIsOwner()) return true;
+  /* جهاز مربوط برعية (لينك الربط) مش محتاج تفعيل — النسخة دي بتتسلّم للكهنة */
+  try{ if(window.KarmBox && KarmBox.has()) return true; }catch(e){}
+  return Number(S.lic && S.lic.exp) > 0 && Number(S.lic.exp) > Date.now();
+}
 /* مفتاح القفل: بيتفعّل بعد ما نتأكد إن كود التفعيل الحقيقي بيشتغل على جهاز أبونا.
    طالما false: التجربة بتظهر في بانر، وشاشة التفعيل شغالة، لكن مفيش قفل بيقفل البرنامج.
    وأي حال، لو مكتبة التفعيل مش متحمّلة، البرنامج بيفضل مفتوح. */
@@ -309,6 +314,7 @@ function licLocked(){
 }
 function licStatusText(){
   if(licIsOwner()) return 'مفعّل — جهاز صاحب البرنامج';
+  try{ if(window.KarmBox && KarmBox.has()) return 'مفعّل — نسخة رعية مربوطة'; }catch(e){}
   if(licActive()){
     var exp = Number(S.lic.exp);
     if(!exp) return 'مفعّل';
