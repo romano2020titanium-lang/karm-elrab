@@ -680,7 +680,20 @@ function setupFlow(tok, ui){
   }).catch(function(e){
     var why = String((e && e.message) || '');
     if(why === 'already-registered' || why === 'already_registered'){
-      ui.msg('bad', 'الخدمة دي متسجّلة بمفتاح قبل كده. اللينك ده ما ينفعش يتستخدم تاني — اطلب لينك جديد.');
+      ui.msg('bad', 'اللينك ده اتفتح على جهاز قبل كده — كل رعية بتقبل جهاز واحد بس. لو ده جهازك انت، خلّي المسؤول يصفّر المفتاح واضغط «جرّب تاني».');
+      var host2 = document.getElementById('setupMsg');
+      if(host2 && host2.parentNode && !document.getElementById('setupRetryBtn')){
+        var b2 = document.createElement('button');
+        b2.id = 'setupRetryBtn'; b2.className = 'btn primary block'; b2.type = 'button';
+        b2.textContent = 'جرّب تاني';
+        b2.addEventListener('click', function(){
+          try{ b2.remove(); }catch(e){}
+          var m = document.getElementById('setupMsg');
+          if(m) m.setAttribute('data-run','');
+          setTimeout(function(){ try{ setupRun(window.__setupTok); }catch(e){} }, 150);
+        });
+        host2.parentNode.insertBefore(b2, host2.nextSibling);
+      }
     } else if(why === 'storage'){
       ui.msg('bad', 'تم التسجيل على الخدمة، لكن المتصفح ما حفظش الربط. الإعداد مش مكتمل.');
     } else if(why === 'endpoint' || why === 'no-config'){
