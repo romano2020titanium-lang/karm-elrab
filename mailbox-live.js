@@ -620,6 +620,93 @@ function vSetup(){
     '</div>';
 }
 
+/* ---------- تعبئة «عدد المخدومين» تلقائيًا من أطفال أسر الشعب ---------- */
+function svcArNum(s){ return String(s==null?'':s).replace(/[٠-٩]/g,function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[۰-۹]/g,function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }); }
+function svcNorm(s){
+  var t = svcArNum(s).toLowerCase();
+  t = t.replace(/[\u064B-\u0652\u0640]/g,'');
+  t = t.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ئ/g,'ي').replace(/ؤ/g,'و');
+  t = t.replace(/[.\-_\/\\]+/g,' ').replace(/\s+/g,' ').trim();
+  return t;
+}
+function svcStageFromGrade(g){
+  var t = svcNorm(g);
+  if(!t) return '';
+  if(/^kg/.test(t) || /(^|\s)(kg|كي\s*جي|كيجي|حضانه|تمهيدي|تمهيدى|بيبي)(\s|$|[0-9])/.test(t)) return 'kg';
+  if(/ابتدائ|ابتداي|primary|بريمر/.test(t)) return 'prim';
+  if(/اعداد|prep/.test(t)) return 'prep';
+  if(/ثانو|second/.test(t)) return 'sec';
+  return '';
+}
+function svcStageFromAge(age){
+  var a = Number(svcArNum(age));
+  if(!a || a < 3) return '';
+  if(a <= 5) return 'kg';
+  if(a <= 11) return 'prim';
+  if(a <= 14) return 'prep';
+  if(a <= 17) return 'sec';
+  return 'big';
+}
+function svcStageOfChild(c){
+  var k = famKidNorm(c);
+  if(!k) return '';
+  var st = svcStageFromGrade(k.g);
+  if(st) return st;
+  return svcStageFromAge(k.a);
+}
+function svcBucketOfStage(st){
+  if(st === 'kg' || st === 'prim') return 'sunday';
+  if(st === 'prep') return 'prep';
+  if(st === 'sec') return 'sec';
+  return '';
+}
+function svcBucketForName(name){
+  var t = svcNorm(name);
+  if(!t) return '';
+  if(/مدارس\s*الاحد|مدرسه\s*الاحد|مدارس/.test(t)) return 'sunday';
+  if(/اعداد/.test(t)) return 'prep';
+  if(/ثانو/.test(t)) return 'sec';
+  return '';
+}
+/* أطفال أسر الشعب المسجّلة تحت الوحدة وكل اللي تحتها */
+function svcAutoInfo(nodeId){
+  var ids = peopleScopeIds(nodeId);
+  var out = { families:0, kids:0, sunday:0, prep:0, sec:0, unplaced:0 };
+  (S.families||[]).forEach(function(f){
+    if(!f || ids.indexOf(f.nodeId) < 0) return;
+    out.families++;
+    famKidsList(f.children).forEach(function(k){
+      out.kids++;
+      var b = svcBucketOfStage(svcStageOfChild(k));
+      if(b) out[b]++; else out.unplaced++;
+    });
+  });
+  return out;
+}
+/* بيكتب القيمة التلقائية في صفوف الخدمات اللي مصدرها الاستمارات، وما بيلمسش أرقامه اليدوية */
+function svcAutoSync(){
+  var changed = false;
+  (S.nodes||[]).forEach(function(n){
+    if(!n || !Array.isArray(n.svcList)) return;
+    var info = null;
+    n.svcList.forEach(function(x){
+      if(!x) return;
+      var b = svcBucketForName(x.name);
+      if(!b) return;
+      if(x.servedSrc !== 'auto' && x.servedSrc !== 'manual'){
+        x.servedSrc = Number(x.served) > 0 ? 'manual' : 'auto';
+        changed = true;
+      }
+      if(x.servedSrc === 'manual') return;
+      if(!info) info = svcAutoInfo(n.id);
+      var v = Number(info[b]) || 0;
+      if(Number(x.served) !== v){ x.served = v; changed = true; }
+    });
+  });
+  if(changed){ try{ saveData(); }catch(e){} }
+  return changed;
+}
+
 /* ---------- سحب تلقائي: الاستمارة توصل لوحدها من غير ما يدوس حاجة ---------- */
 var BOX_AUTO_AT = 0;
 function boxAutoPull(){
@@ -753,6 +840,7 @@ function famSaveEdits(req){
     }
   });
   logAdd(it.village, 'أسرة', 'عدّل استمارة أسرة ' + (r.d.head||''), fp);
+  try{ svcAutoSync(); }catch(e){}
   saveData();
   closeSheet();
   render();
@@ -786,6 +874,7 @@ function famSaveReg(fid){
   f.children=r.d.children; f.phones=r.d.phones; f.address=r.d.address; f.notes=r.d.notes;
   f.up = Date.now();
   logAdd(f.nodeId, 'أسرة', 'عدّل أسرة ' + f.head, String(f.fp||''));
+  try{ svcAutoSync(); }catch(e){}
   saveData();
   closeSheet();
   render();
@@ -807,6 +896,7 @@ function famRegister(req){
   logAdd(it.village, 'أسرة', 'أضاف أسرة ' + (d.head||'') + ' من استمارة وصلت', fp);
   if(!saveWorkspace()){ S.families.pop(); return; }
   S.boxItems = (S.boxItems||[]).filter(function(x){ return String(x.request||'') !== String(req); });
+  try{ svcAutoSync(); }catch(e){}
   saveData();
   closeSheet();
   render();

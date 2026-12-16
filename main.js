@@ -209,6 +209,44 @@ function locMsgShow(text, ok){
   box.textContent = text;
 }
 
+/* ---------- تعديل «عدد المخدومين» بيدك أو رجوعه للتلقائي ---------- */
+function svcNumSheet(nodeId, sid){
+  var n = byId(nodeId); if(!n) return;
+  var x = (n.svcList||[]).filter(function(r){ return r && String(r.id||'') === String(sid); })[0];
+  if(!x){ alert('الخدمة دي مش موجودة.'); return; }
+  var info = svcAutoInfo(n.id), b = svcBucketForName(x.name);
+  var autoVal = b ? (Number(info[b])||0) : null;
+  var manual = x.servedSrc === 'manual';
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>عدد المخدومين</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="muted" style="margin-bottom:8px">'+esc(x.name)+' — '+esc(n.name)+'</div>' +
+    (autoVal !== null
+      ? '<div class="kv"><span class="k">التلقائي من أسر الشعب</span><span class="v">'+fmt(autoVal)+'</span></div>'
+      : '<div class="muted">الخدمة دي مالهاش مصدر تلقائي — الرقم بيتكتب بإيدك.</div>') +
+    '<label class="f" style="margin-top:10px"><span>العدد اللي انت عايزه</span><input id="svcNumVal" type="number" inputmode="numeric" min="0" dir="ltr" value="'+(manual ? (Number(x.served)||0) : '')+'" placeholder="'+(autoVal !== null ? String(autoVal) : '0')+'"></label>' +
+    '<button class="btn primary block" style="margin-top:10px" type="button" data-act="svc-num-save" data-node="'+esc(String(n.id))+'" data-sid="'+esc(String(x.id||''))+'">حفظ كرقم يدوي</button>' +
+    (manual ? '<button class="btn block" style="margin-top:8px" type="button" data-act="svc-num-auto" data-node="'+esc(String(n.id))+'" data-sid="'+esc(String(x.id||''))+'">رجّع للتلقائي</button>' : '') +
+    '</div>');
+}
+function svcNumSave(nodeId, sid){
+  var n = byId(nodeId); if(!n) return;
+  var x = (n.svcList||[]).filter(function(r){ return r && String(r.id||'') === String(sid); })[0];
+  if(!x){ alert('الخدمة دي مش موجودة.'); return; }
+  var el = document.getElementById('svcNumVal');
+  var raw = String((el && el.value) || '').replace(/[^0-9]/g,'');
+  if(raw === ''){ alert('اكتب العدد.'); return; }
+  x.served = Number(raw) || 0; x.servedSrc = 'manual';
+  logAdd(n.id, 'خدمة', 'كتب عدد المخدومين في «'+x.name+'» يدوي: '+x.served);
+  saveData(); closeSheet(); render();
+}
+function svcNumAuto(nodeId, sid){
+  var n = byId(nodeId); if(!n) return;
+  var x = (n.svcList||[]).filter(function(r){ return r && String(r.id||'') === String(sid); })[0];
+  if(!x){ alert('الخدمة دي مش موجودة.'); return; }
+  x.servedSrc = 'auto';
+  logAdd(n.id, 'خدمة', 'رجّع عدد المخدومين في «'+x.name+'» للتلقائي');
+  svcAutoSync(); saveData(); closeSheet(); render();
+}
 function svcRowEdit(x){
   var fixed = !!x.fixed;
   return '<div class="neededit svcedit" data-sid="'+(x.id||'')+'" data-fixed="'+(fixed?1:0)+'">' +
@@ -780,18 +818,28 @@ function saveNodeForm(form){
     n.att = { sun: asun === '' ? null : (Number(arNum(asun)) || 0), feast: afea === '' ? null : (Number(arNum(afea)) || 0),
       period: String(fd.get('att_period')||'').trim() };
     var svRows = document.querySelectorAll('#svcRows .svcedit');
+    var prevSvc = {};
+    (n.svcList||[]).forEach(function(x){ if(x) prevSvc[String(x.id||'')] = x; });
     var svList = [];
     for(var j=0;j<svRows.length;j++){
       var nm = (svRows[j].querySelector('.sv-name').value||'').trim();
       if(!nm) continue;
-      svList.push({ id: svRows[j].getAttribute('data-sid') || uid(), name: nm,
+      var sid = svRows[j].getAttribute('data-sid') || uid();
+      var prev = prevSvc[String(sid)] || null;
+      var servedTyped = Number(svRows[j].querySelector('.sv-served').value)||0;
+      var src = prev && prev.servedSrc === 'manual' ? 'manual'
+              : (prev && prev.servedSrc === 'auto' && servedTyped === Number(prev.served)) ? 'auto'
+              : (servedTyped > 0 ? 'manual' : (prev && prev.servedSrc === 'auto' ? 'auto' : ''));
+      svList.push({ id: sid, name: nm,
         leader: (svRows[j].querySelector('.sv-leader').value||'').trim(),
         servants: Number(svRows[j].querySelector('.sv-servants').value)||0,
-        served: Number(svRows[j].querySelector('.sv-served').value)||0,
+        served: servedTyped,
+        servedSrc: src,
         youth: Number((svRows[j].querySelector('.sv-youth')||{value:0}).value)||0,
         fixed: svRows[j].getAttribute('data-fixed') === '1' });
     }
     n.svcList = svList;
+    try{ svcAutoSync(); }catch(e){}
     var schRowEls = document.querySelectorAll('#schEdit .schrow');
     var schList = [];
     for(var q=0;q<schRowEls.length;q++){
@@ -1607,6 +1655,9 @@ document.addEventListener('click', async function(ev){
     }
     return;
   }
+  if(act === 'svc-num'){ svcNumSheet(el.getAttribute('data-node'), el.getAttribute('data-sid')); return; }
+  if(act === 'svc-num-save'){ svcNumSave(el.getAttribute('data-node'), el.getAttribute('data-sid')); return; }
+  if(act === 'svc-num-auto'){ svcNumAuto(el.getAttribute('data-node'), el.getAttribute('data-sid')); return; }
   if(act === 'ne-del'){
     var row = el.closest('.neededit');
     if(row) row.remove();
@@ -2130,6 +2181,7 @@ if(route().name!=='fill'){
   autoSnapshot();
   photosLoadAll().then(function(){ return photosMigrate(); }).then(function(){ try{ render(); }catch(e){} }).catch(function(){ try{ render(); }catch(e){} });
 }
+try{ svcAutoSync(); }catch(e){}
 render();
 try{ flushBackupQueue(true); }catch(e){}
 if(!DEMO && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){

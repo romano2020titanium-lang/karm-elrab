@@ -454,8 +454,18 @@ function vNode(id){
         (sv.length
           ? '<div class="tscroll"><table class="minitbl"><tr><th>الخدمة</th><th>المسؤول</th><th>الخدام</th><th>المخدومين</th></tr>' +
             sv.map(function(x){
-              return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.servants)+'</td><td>'+fmt(x.served)+'</td></tr>';
-            }).join('') + '</table></div>'
+              var tag = x.servedSrc === 'auto' ? '<span class="svctag auto">تلقائي</span>'
+                      : (x.servedSrc === 'manual' ? '<span class="svctag man">يدوي</span>' : '');
+              var cell = '<button class="svcnum" data-act="svc-num" data-node="'+esc(String(n.id))+'" data-sid="'+esc(String(x.id||''))+'"><b>'+fmt(x.served)+'</b>'+tag+'</button>';
+              return '<tr><td class="name">'+esc(x.name)+'</td><td>'+esc(x.leader||'—')+'</td><td>'+fmt(x.servants)+'</td><td class="numc">'+cell+'</td></tr>';
+            }).join('') + '</table></div>' +
+            (function(){
+              var ai = svcAutoInfo(n.id);
+              var anyAuto = sv.some(function(x){ return x.servedSrc === 'auto'; });
+              if(!anyAuto) return '';
+              return '<div class="muted svcnote">الأرقام التلقائية في «المخدومين» من أطفال الأسر المسجّلة في الشعب تحت «'+esc(n.name)+'» ('+fmt(ai.families)+' أسرة، '+fmt(ai.kids)+' طفل) — الاستمارات اللي وصلت ولسه ما اتضافتش مش محسوبة.</div>' +
+                (ai.unplaced ? '<div class="muted svcnote">غير محدد: <b>'+fmt(ai.unplaced)+'</b> طفل (صف مش مفهوم أو أكبر من الثانوي) — مش داخل في أي خدمة.</div>' : '');
+            })()
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
 
 
