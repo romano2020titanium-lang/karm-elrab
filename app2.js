@@ -521,6 +521,42 @@ function uiModal(opts){
     setTimeout(function(){ var k = wrap.querySelector('[data-r="1"]'); if(k) k.focus(); }, 30);
   });
 }
+function uiPrompt(opts){
+  opts = opts || {};
+  return new Promise(function(resolve){
+    var wrap = document.createElement('div');
+    wrap.className = 'ui-modal';
+    var two = !!opts.confirm;
+    var inpStyle = 'width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.18);color:inherit;font:inherit;margin:6px 0;direction:'+(opts.ltr?'ltr':'rtl');
+    wrap.innerHTML = '<div class="ui-modal-card">' +
+      '<div class="ui-modal-txt"></div>' +
+      '<div class="ui-modal-hint" style="opacity:.75;font-size:13px;margin:4px 0 6px"></div>' +
+      '<input class="ui-modal-in" type="'+(opts.password?'password':'text')+'" autocomplete="off" autocapitalize="off" spellcheck="false" style="'+inpStyle+'">' +
+      (two ? '<input class="ui-modal-in2" type="password" autocomplete="off" spellcheck="false" style="'+inpStyle+'">' : '') +
+      '<div class="ui-modal-err" style="color:#ff9d8f;font-size:13px;min-height:18px"></div>' +
+      '<div class="ui-modal-row"><button class="btn" data-r="0">'+esc(opts.cancel||'إلغاء')+'</button>' +
+      '<button class="btn primary" data-r="1">'+esc(opts.ok||'تمام')+'</button></div></div>';
+    wrap.querySelector('.ui-modal-txt').textContent = String(opts.text||'');
+    var hintEl = wrap.querySelector('.ui-modal-hint');
+    if(opts.hint) hintEl.textContent = opts.hint; else hintEl.remove();
+    document.body.appendChild(wrap);
+    function done(v){ try{ wrap.remove(); }catch(e){} resolve(v); }
+    function submit(){
+      var a = wrap.querySelector('.ui-modal-in').value;
+      var err = wrap.querySelector('.ui-modal-err');
+      if(!String(a||'').length){ err.textContent = 'اكتب القيمة الأول.'; return; }
+      if(two){ var b2 = wrap.querySelector('.ui-modal-in2').value; if(a !== b2){ err.textContent = 'الكلمتين مش زي بعض.'; return; } }
+      done(a);
+    }
+    wrap.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-r]');
+      if(b){ if(b.getAttribute('data-r')==='1') submit(); else done(null); }
+      else if(ev.target === wrap) done(null);
+    });
+    wrap.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); submit(); } });
+    setTimeout(function(){ var i = wrap.querySelector('.ui-modal-in'); if(i) i.focus(); }, 30);
+  });
+}
 function uiAlert(msg){ return uiModal({ text: msg, ok: 'تمام' }); }
 function uiConfirm(msg){ return uiModal({ text: msg, ok: 'موافق', cancel: 'إلغاء' }); }
 window.alert = function(m){ try{ uiAlert(m); }catch(e){} };

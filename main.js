@@ -1602,6 +1602,41 @@ function withPhotos(o){
   }
   return copy;
 }
+/* ---------- النسخة المشفرة (WebCrypto: PBKDF2 + AES-GCM) ---------- */
+function b64u8(u8){ var s=''; for(var i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return btoa(s); }
+function u8b64(s){ var raw=atob(String(s||'')), o=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++) o[i]=raw.charCodeAt(i); return o; }
+function encDeriveKey(pass, salt, iter){
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(String(pass)), 'PBKDF2', false, ['deriveKey'])
+    .then(function(k){
+      return crypto.subtle.deriveKey({ name:'PBKDF2', salt:salt, iterations:iter, hash:'SHA-256' }, k,
+        { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+    });
+}
+function encBackupSave(){
+  if(typeof crypto === 'undefined' || !crypto.subtle){ alert('المتصفح ده مش بيدعم التشفير. جرّب Chrome حديث.'); return; }
+  uiPrompt({ text:'كلمة سر النسخة المشفرة', hint:'اكتبها مرتين. لو ضاعت، النسخة دي مش هتترجع تاني — مفيش استرجاع ولا تلميح.', password:true, confirm:true, ok:'اشفّر واحفظ', ltr:true })
+  .then(function(pass){
+    if(!pass) return;
+    var salt = new Uint8Array(16), iv = new Uint8Array(12), iter = 200000;
+    crypto.getRandomValues(salt); crypto.getRandomValues(iv);
+    var plain = JSON.stringify(withPhotos(S), null, 2);
+    return encDeriveKey(pass, salt, iter).then(function(key){
+      return crypto.subtle.encrypt({ name:'AES-GCM', iv:iv }, key, new TextEncoder().encode(plain));
+    }).then(function(buf){
+      var env = { karm:1, enc:'AES-GCM', iter:iter, salt:b64u8(salt), iv:b64u8(iv), data:b64u8(new Uint8Array(buf)) };
+      download('karm-elrab-' + stamp() + '-enc.json', JSON.stringify(env), 'application/json');
+      S.lastBackup = Date.now(); saveData(); render();
+      alert('النسخة المشفرة نزلت على جهازك.\nمحتاجة كلمة السر دي عند الاسترجاع — من غيرها الملف عديم الفايدة.');
+    });
+  }).catch(function(){ alert('مش قادر أشفر النسخة. جرّب تاني.'); });
+}
+function encDecryptEnvelope(env, pass){
+  if(!env || !env.data || !env.salt || !env.iv) return Promise.reject(new Error('الملف المشفر ناقص'));
+  var iter = Number(env.iter) || 200000;
+  return encDeriveKey(pass, u8b64(env.salt), iter).then(function(key){
+    return crypto.subtle.decrypt({ name:'AES-GCM', iv:u8b64(env.iv) }, key, u8b64(env.data));
+  }).then(function(buf){ return new TextDecoder().decode(buf); });
+}
 function exportData(){
   download('karm-elrab-' + stamp() + '.json', JSON.stringify(withPhotos(S), null, 2), 'application/json');
   S.lastBackup = Date.now(); saveData(); render();
@@ -1686,6 +1721,14 @@ function importData(file){
   rd.onload = async function(){
     try{
       var d = JSON.parse(rd.result);
+      if(d && d.enc){
+        var pass = await uiPrompt({ text:'الملف ده مشفر. اكتب كلمة السر اللي حطتها وقت الحفظ.', password:true, ok:'افتح', ltr:true });
+        if(!pass) return;
+        var plain = null;
+        try{ plain = await encDecryptEnvelope(d, pass); }
+        catch(e){ alert('كلمة السر غلط، أو الملف اتغيّر. جرّب تاني.'); return; }
+        d = JSON.parse(plain);
+      }
       if(!d || !d.nodes || !d.nodes.length) throw new Error('الملف مش فيه بيانات');
       var when = d.updatedAt ? arDateTime(d.updatedAt) : 'غير معروف';
       var cnt = (d.nodes||[]).length;
@@ -2070,6 +2113,12 @@ document.addEventListener('click', async function(ev){
     return;
   }
   if(act === 'export'){ exportData(); return; }
+  if(act === 'enc-save'){ encBackupSave(); return; }
+  if(act === 'famimp-pick'){ var fi=document.getElementById('famImpFile'); if(fi) fi.click(); return; }
+  if(act === 'famimp-tpl'){ famImpTemplate(); return; }
+  if(act === 'famimp-save'){ famImpSave(false); return; }
+  if(act === 'famimp-save-dup'){ famImpSave(true); return; }
+  if(act === 'famimp-cancel'){ FAMIMP=null; render(); return; }
   if(act === 'excel'){ exportExcel(); return; }
   if(act === 'copy-table'){ copyTable(); return; }
   if(act === 'import'){ document.getElementById('importFile').click(); return; }
@@ -2404,6 +2453,7 @@ document.addEventListener('change', function(ev){
   if(ev.target && ev.target.id === 'repScopeSel'){ S.reportScopeId = ev.target.value; saveData(); render(); return; }
   if(ev.target && ev.target.id === 'repPriestSel'){ S.reportScopePriest = ev.target.value; saveData(); render(); return; }
   if(ev.target && ev.target.id === 'importFile' && ev.target.files && ev.target.files[0]) importData(ev.target.files[0]);
+  if(ev.target && ev.target.id === 'famImpFile' && ev.target.files && ev.target.files[0]){ famImpReadFile(ev.target.files[0]); ev.target.value=''; }
   if(ev.target && ev.target.id === 'csvFile' && ev.target.files && ev.target.files[0]) importCSV(ev.target.files[0]);
   if(ev.target && ev.target.id === 'photoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0]);
   if(ev.target && ev.target.id === 'logoFile' && ev.target.files && ev.target.files[0]) shrinkPhoto(ev.target.files[0], 'logo');

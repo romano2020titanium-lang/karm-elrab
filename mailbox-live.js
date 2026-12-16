@@ -1177,3 +1177,136 @@ function famFilterFix(){
     });
   }catch(e){}
 }
+
+/* ================= استيراد أسر من Excel / CSV ================= */
+/* الأعمدة: القرية، رب الأسرة، الأم، عدد أفراد البيت، الأطفال، التليفونات، العنوان، ملاحظات */
+var FAMIMP = null;   /* {rows:[...], ok:n, bad:n, dup:n, fileName:''} */
+function famImpNorm(s){
+  return String(s==null?'':s).replace(/[\u064B-\u0652\u0640]/g,'')
+    .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function famImpHead(txt){
+  var t = famImpNorm(txt).replace(/[()\[\]:.،,"']/g,' ').replace(/\s+/g,' ').trim();
+  var map = {
+    'القرية':'node','قريه':'node','الحي':'node','الحي / القرية':'node','الرعية':'node','الرعيه':'node','المنطقة':'node',
+    'رب الاسرة':'head','اسم رب الاسرة':'head','رب الاسره':'head','الاسرة':'head','اسم الاسرة':'head','الاب':'head',
+    'الام':'mother','اسم الام':'mother','الوالدة':'mother','الوالده':'mother',
+    'عدد افراد البيت':'members','عدد الافراد':'members','افراد البيت':'members','العدد':'members',
+    'الاطفال':'children','الابناء':'children','الاولاد':'children',
+    'التليفونات':'phones','التليفون':'phones','الموبايل':'phones','الهاتف':'phones','ارقام التليفون':'phones',
+    'العنوان':'address','الشارع':'address',
+    'ملاحظات':'notes','ملاحظة':'notes'
+  };
+  return map[t] || '';
+}
+function famImpFindNode(name){
+  var want = famImpNorm(name);
+  if(!want) return null;
+  var cands = (S.nodes||[]).filter(function(n){ return n && n.name && n.type !== 'region'; });
+  var hit = cands.filter(function(n){ return famImpNorm(n.name) === want; })[0];
+  if(hit) return hit;
+  hit = cands.filter(function(n){ return famImpNorm(n.name).replace(/^(حي|مربع)\s+/,'') === want.replace(/^(حي|مربع)\s+/,''); })[0];
+  return hit || null;
+}
+function famImpSplitList(s){
+  return String(s==null?'':s).split(/[،,;؛|\/]+/).map(function(x){ return String(x).trim(); }).filter(Boolean);
+}
+function famImpParse(txt){
+  var lines = String(txt||'').replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n').filter(function(l){ return l.trim(); });
+  if(!lines.length) return { rows:[], ok:0, bad:0, dup:0, error:'الملف فاضي.' };
+  var head = csvSplit(lines[0]);
+  var idx = {}; var found = 0;
+  head.forEach(function(h,i){ var k = famImpHead(h); if(k && idx[k]==null){ idx[k]=i; found++; } });
+  if(!idx.head) return { rows:[], ok:0, bad:0, dup:0, error:'مفيش عمود «رب الأسرة» في أول صف. نزّل القالب واستخدم نفس الأعمدة.' };
+  var rows = [], okN = 0, badN = 0, dupN = 0, seen = {};
+  for(var i=1;i<lines.length;i++){
+    var c = csvSplit(lines[i]);
+    var get = function(k){ var j = idx[k]; return (j==null) ? '' : String(c[j]==null?'':c[j]).trim(); };
+    var head2 = get('head'), mother = get('mother'), nodeName = get('node');
+    if(!head2 && !mother && !nodeName) continue;   /* سطر فاضي */
+    var r = { n:i+1, head:head2, mother:mother, members:get('members'), children:famImpSplitList(get('children')),
+      phones:famImpSplitList(get('phones')), address:get('address'), notes:get('notes'), node:null, status:'', reason:'' };
+    var node = famImpFindNode(nodeName);
+    if(!nodeName){ r.status='bad'; r.reason='القرية فاضية'; }
+    else if(!node){ r.status='bad'; r.reason='القرية «'+nodeName+'» مش موجودة في البرنامج'; }
+    else if(!head2){ r.status='bad'; r.reason='اسم رب الأسرة فاضي'; }
+    else {
+      r.node = node;
+      var k = node.id + '|' + famImpNorm(head2);
+      if(seen[k]){ r.status='bad'; r.reason='مكرر جوه الملف نفسه'; }
+      else if(((S.families||[]).some(function(f){ return f && f.nodeId === node.id && famImpNorm(f.head) === famImpNorm(head2); }))){
+        r.status='dup'; r.reason='الأسرة دي موجودة بالفعل في «'+node.name+'»';
+      } else { r.status='ok'; seen[k] = 1; }
+    }
+    if(r.status==='ok') okN++; else if(r.status==='dup') dupN++; else badN++;
+    rows.push(r);
+  }
+  return { rows:rows, ok:okN, bad:badN, dup:dupN, error:'' };
+}
+function famImpHtml(){
+  if(!FAMIMP) return '';
+  if(FAMIMP.error) return '<div class="loc-msg bad" style="margin-top:10px">'+esc(FAMIMP.error)+'</div>';
+  var h = '<div style="margin-top:10px"><b>معاينة قبل الحفظ</b>' +
+    '<div class="muted" style="margin:4px 0 8px">هيتضاف <b>'+FAMIMP.ok+'</b> أسرة' +
+    (FAMIMP.dup?(' — و<b>'+FAMIMP.dup+'</b> موجودة بالفعل (مش هتتلمس)'):'') +
+    (FAMIMP.bad?(' — و<b>'+FAMIMP.bad+'</b> صف مرفوض'):'') + '.</div>' +
+    '<div class="tscroll"><table><tr><th>#</th><th>رب الأسرة</th><th>القرية</th><th>الحالة</th></tr>' +
+    FAMIMP.rows.slice(0,300).map(function(r){
+      var st = r.status==='ok' ? '<span class="chip ok">مقبول</span>'
+        : r.status==='dup' ? '<span class="chip wait">موجودة</span>'
+        : '<span class="chip bad">مرفوض</span>';
+      return '<tr><td>'+r.n+'</td><td class="name">'+esc(r.head||'—')+'</td><td>'+esc(r.node?r.node.name:(r.reason||''))+'</td><td>'+st+
+        (r.status==='bad'?'<div class="muted" style="font-size:12px">'+esc(r.reason)+'</div>':'')+'</td></tr>';
+    }).join('') + '</table></div>';
+  if(FAMIMP.rows.length>300) h += '<div class="muted">الجدول بيعرض أول ٣٠٠ صف بس — كله هيتحفظ زي ما هو.</div>';
+  if(FAMIMP.ok>0) h += '<div class="row" style="margin-top:10px"><button class="btn primary" data-act="famimp-save">أضف '+FAMIMP.ok+' أسرة</button>' +
+    (FAMIMP.dup>0?'<button class="btn" data-act="famimp-save-dup">أضف المكرر كمان ('+FAMIMP.dup+')</button>':'') +
+    '<button class="btn" data-act="famimp-cancel">إلغاء</button></div>';
+  else h += '<div class="row" style="margin-top:10px"><button class="btn" data-act="famimp-cancel">إلغاء</button></div>';
+  return h;
+}
+function famImpReadFile(file){
+  if(!file) return;
+  var nm = (file && file.name) || '';
+  var done = function(txt){ FAMIMP = famImpParse(txt); FAMIMP.fileName = nm; render(); };
+  if(/\.(xlsx|xlsm)$/i.test(nm)){
+    var rb = new FileReader();
+    rb.onload = function(){
+      xlsxReadRows(rb.result).then(function(rows){ done(rowsToCsv(rows)); })
+        .catch(function(){ alert('مش عارف أقرا ملف Excel ده.\nافتحه في Excel واعمله: File ← Save as ← CSV UTF-8، وارفع ملف الـCSV.'); });
+    };
+    rb.readAsArrayBuffer(file);
+    return;
+  }
+  var fr = new FileReader();
+  fr.onload = function(){ done(String(fr.result||'')); };
+  fr.readAsText(file, 'utf-8');
+}
+function famImpSave(includeDup){
+  if(!FAMIMP || !FAMIMP.rows) return;
+  var add = FAMIMP.rows.filter(function(r){ return r.status==='ok' || (includeDup && r.status==='dup'); });
+  if(!add.length){ alert('مفيش صفوف تتضاف.'); return; }
+  pushUndo('استيراد أسر من ملف');
+  S.families = S.families || [];
+  var before = S.families.length;
+  add.forEach(function(r){
+    S.families.push({ id:uid(), nodeId:r.node.id, head:r.head, mother:r.mother||'', members:r.members||'',
+      children:r.children||[], phones:r.phones||[], address:r.address||'', notes:r.notes||'',
+      at:Date.now(), up:Date.now(), fp:'' });
+    try{ logAdd(r.node.id, 'أسرة', 'استيراد أسرة ' + r.head + ' من ملف'); }catch(e){}
+  });
+  if(typeof saveWorkspace === 'function' && !saveWorkspace()){ S.families.length = before; alert('مش قادر أحفظ على الجهاز.'); return; }
+  saveData();
+  var n = add.length;
+  FAMIMP = null;
+  render();
+  alert('تمت إضافة ' + n + ' أسرة. اللي اترفض متسجل في المعاينة قبل الحفظ.');
+}
+function famImpTemplate(){
+  var node = (S.nodes||[]).filter(function(n){ return n && n.name && n.type !== 'region'; })[0];
+  var head = ['القرية','رب الأسرة','الأم','عدد أفراد البيت','الأطفال','التليفونات','العنوان','ملاحظات'];
+  var row = [node ? node.name : '', 'مثال: سمير يوسف', 'سميرة', '6', 'مريم، يوسف', '01556252525، 01000000000', 'البربا', ''];
+  var csv = '\uFEFF' + head.join(',') + '\n' + row.map(function(x){ return '"' + String(x).replace(/"/g,'""') + '"'; }).join(',') + '\n';
+  download('قالب-استيراد-أسر.csv', csv, 'text/csv');
+  alert('القالب نزل على جهازك.\nافتحه في Excel، امسح صف المثال، واكتب أسرك. القرية لازم تكون اسمها زي ما هو في البرنامج بالظبط.');
+}

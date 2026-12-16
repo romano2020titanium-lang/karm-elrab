@@ -1256,6 +1256,8 @@ function vBackup(){
       driveListHtml() + '</div>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="export">'+ico('download',18)+' نزّل نسخة</button>' +
     '<button class="btn" data-act="import">'+ico('upload',18)+' استرجع من ملف</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" data-act="enc-save">'+ico('save',18)+' احفظ نسخة مشفّرة بكلمة سر</button></div>' +
+    '<div class="muted" style="margin-top:6px">النسخة المشفرة ملهاش فايدة من غير كلمة السر. لو نسيتها، مفيش استرجاع. النسخ القديمة غير المشفرة بتترجع عادي زي الأول.</div>' +
     '<div class="hint">«احفظ في الدرايف» بيفتح مشاركة الموبايل: اختار درايف أو واتساب أو أي مكان. تابع حالة الحفظ على الجهاز والرفع من «المزيد».</div>' +
     '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="import-csv">'+ico('upload',18)+' استيراد من Excel / CSV</button></div>' +
@@ -1775,6 +1777,12 @@ function vFamInbox(){
     '<div class="row" style="margin-top:8px"><button class="btn primary" data-act="fam-preview">معاينة</button>' +
     '<a class="btn" href="#/fam-links">لينكات تسجيل الأسر</a></div></div>' +
     '<div id="famPrev"></div>';
+  html += '<div class="card"><b>استيراد أسر من ملف Excel / CSV</b>' +
+    '<div class="muted" style="margin:6px 0 8px">الأعمدة: القرية، رب الأسرة، الأم، عدد أفراد البيت، الأطفال (بينهم فاصلة)، التليفونات (بينهم فاصلة)، العنوان، ملاحظات. هتشوف معاينة قبل أي حفظ، والأسر الموجودة مش هتتلمس.</div>' +
+    '<div class="row"><button class="btn sm" data-act="famimp-tpl">نزّل القالب</button>' +
+    '<button class="btn sm primary" data-act="famimp-pick">اختار ملف</button></div>' +
+    '<input type="file" id="famImpFile" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>' +
+    '<div id="famImpBox">'+(typeof famImpHtml==='function'?famImpHtml():'')+'</div></div>';
   html += '<div class="row" style="margin-top:10px"><button class="btn" data-act="box-pull">حدّث الاستمارات</button></div>';
   var seenA = {};
   var arrived = (S.boxItems||[]).filter(function(x){
