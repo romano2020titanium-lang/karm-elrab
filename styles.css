@@ -184,6 +184,8 @@ textarea{min-height:74px;resize:vertical}
 button.xclose{font-size:0;line-height:0;color:transparent;position:relative;display:inline-block}
 button.xclose::before,button.xclose::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:2px;border-radius:2px;background:var(--text);transform:translate(-50%,-50%) rotate(45deg)}
 button.xclose::after{transform:translate(-50%,-50%) rotate(-45deg)}
+button.xclose.mini{font-size:0;line-height:0;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px}
+button.xclose.mini::before,button.xclose.mini::after{width:11px;height:2px}
 .grab{width:44px;height:4px;border-radius:99px;background:#dfe7ef;margin:0 auto 10px}
 
 /* ---------- tab bar ---------- */

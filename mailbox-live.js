@@ -436,7 +436,7 @@ function famChildRow(c){
   return '<div class="frow fam-ch" style="display:block;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:8px;margin-bottom:8px">' +
     '<div style="display:flex;gap:6px;align-items:center">' +
       '<input class="fch-n" type="text" placeholder="اسم الطفل" value="'+esc(c.n)+'" style="flex:1">' +
-      '<button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>' +
+      '<button class="xclose mini danger" type="button" data-act="fam-del-row">✕</button></div>' +
     '<div style="display:flex;gap:6px;margin-top:6px">' +
       '<input class="fch-a" type="number" inputmode="numeric" dir="ltr" min="0" placeholder="السن" value="'+esc(c.a)+'" style="flex:1">' +
       '<input class="fch-g" type="text" placeholder="الصف الدراسي" value="'+esc(c.g)+'" style="flex:2">' +
@@ -640,7 +640,7 @@ if(typeof window !== 'undefined'){
 function famPhoneRow(p){
   return '<div class="frow fam-ph" style="display:flex;gap:6px;align-items:center;margin-bottom:6px">' +
     '<input class="fph-v" type="tel" dir="ltr" placeholder="01xxxxxxxxx" value="'+esc(p||'')+'" style="flex:1">' +
-    '<button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>';
+    '<button class="xclose mini danger" type="button" data-act="fam-del-row">✕</button></div>';
 }
 function famPhonesCollect(sel){
   var out = [];

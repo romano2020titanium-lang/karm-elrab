@@ -326,7 +326,7 @@ function nodeForm(n, type, parentId, kind){
           (photoSrc(n.sealImg) ? '<img src="'+photoSrc(n.sealImg)+'" class="ch-img seal" alt="ختم">' : '') + '</div>' : '') +
         (photoSrc(n.photoImg) ? '<div style="margin-top:8px"><img src="'+photoSrc(n.photoImg)+'" class="ch-photo" alt="واجهة الكنيسة"></div>' : '') +
         ((n.gallery||[]).length ? '<div class="gal-grid">' + n.gallery.map(function(g,i){
-            return '<div class="gal-item"><img src="'+photoSrc(g)+'" alt="صورة"><button type="button" class="mini danger" data-act="del-gallery" data-id="'+n.id+'" data-idx="'+i+'">✕</button></div>';
+            return '<div class="gal-item"><img src="'+photoSrc(g)+'" alt="صورة"><button type="button" class="xclose mini danger" data-act="del-gallery" data-id="'+n.id+'" data-idx="'+i+'">✕</button></div>';
           }).join('') + '</div>' : '') +
         '<input type="file" id="nodeImgFile" accept="image/*" hidden>') +
 
@@ -1870,7 +1870,7 @@ document.addEventListener('click', async function(ev){
         '<label class="svf"><span>المسؤول</span><input class="f-ld"></label>' +
         '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0"></label>' +
         '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0"></label></div>' +
-        '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button>';
+        '<button type="button" class="xclose mini danger" data-act="fill-svc-del">✕</button>';
       box.appendChild(d);
     }
     return;
@@ -1883,7 +1883,7 @@ document.addEventListener('click', async function(ev){
       var r = document.createElement('div');
       r.className = 'frow';
       r.innerHTML = '<label class="svf"><span>الساعة</span><input class="f-tm" type="time" value="18:00"></label>' +
-        '<input class="f-nm" placeholder="اسم الموعد"><button type="button" class="mini danger" data-act="fill-sch-del">✕</button>';
+        '<input class="f-nm" placeholder="اسم الموعد"><button type="button" class="xclose mini danger" data-act="fill-sch-del">✕</button>';
       rows.appendChild(r);
     }
     return;
@@ -1896,7 +1896,7 @@ document.addEventListener('click', async function(ev){
       r3.className = 'frow';
       r3.innerHTML = '<input class="f-nt" placeholder="احتياج أو مشروع"><select class="f-ty">' +
         NEED_TYPES.map(function(t){ return '<option value="'+t[0]+'">'+t[1]+'</option>'; }).join('') +
-        '</select><button type="button" class="mini danger" data-act="fill-ne-del">✕</button>';
+        '</select><button type="button" class="xclose mini danger" data-act="fill-ne-del">✕</button>';
       nb.appendChild(r3);
     }
     return;

@@ -388,7 +388,7 @@ function sha256hex(s){
 function hasResetPass(){ return !!(S.admin && S.admin.resetPass); }
 function resetSheet(){
   var has = hasResetPass();
-  openSheet('<div class="grab"></div><div class="sheet-head"><h3>تصفير البرنامج</h3><button data-act="close-sheet">✕</button></div>' +
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>تصفير البرنامج</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="banner warn"><div class="b-txt">ده هيمسح كل المناطق والمراكز والقرى والأرقام والملاحظات نهائيًا. الترخيص هيفضل زي ما هو.</div></div>' +
     (has ? '' :
       '<label class="f"><span>ظبط كلمة سر للتصفير (مرة واحدة)</span><input type="password" id="rpNew" dir="ltr" autocomplete="new-password"></label>' +

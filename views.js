@@ -1500,7 +1500,7 @@ function fillSchedDay(di, items){
     '<div class="schrows">' + (items||[]).map(function(x){
       return '<div class="frow"><label class="svf"><span>الساعة</span><input class="f-tm" type="time" value="'+esc(x.time||'18:00')+'"></label>' +
         '<input class="f-nm" value="'+esc(x.name||'')+'" placeholder="اسم الموعد">' +
-        '<button type="button" class="mini danger" data-act="fill-sch-del">✕</button></div>';
+        '<button type="button" class="xclose mini danger" data-act="fill-sch-del">✕</button></div>';
     }).join('') + '</div></div>';
 }
 function vFill(b64){
@@ -1556,7 +1556,7 @@ function vFill(b64){
         '<div class="ne-row"><label class="svf"><span>المسؤول</span><input class="f-ld" value="'+esc(x.leader||'')+'"></label>' +
         '<label class="svf"><span>خدام</span><input class="f-sv" type="number" min="0" value="'+(Number(x.servants)||'')+'"></label>' +
         '<label class="svf"><span>مخدومين</span><input class="f-sd" type="number" min="0" value="'+(Number(x.served)||'')+'"></label></div>' +
-        '<button type="button" class="mini danger" data-act="fill-svc-del">✕</button></div>';
+        '<button type="button" class="xclose mini danger" data-act="fill-svc-del">✕</button></div>';
     }).join('') + '</div>' +
     '<button type="button" class="btn sm" data-act="fill-svc-add">＋ ضيف خدمة</button></div></div>';
 
@@ -1603,7 +1603,7 @@ function vFill(b64){
     '<div id="fillNeeds">' + nd.map(function(x){
       return '<div class="frow"><input class="f-nt" value="'+esc(x.text||'')+'" placeholder="احتياج أو مشروع">' +
         '<select class="f-ty">' + NEED_TYPES.map(function(t){ return '<option value="'+t[0]+'"'+(x.type===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('') + '</select>' +
-        '<button type="button" class="mini danger" data-act="fill-ne-del">✕</button></div>';
+        '<button type="button" class="xclose mini danger" data-act="fill-ne-del">✕</button></div>';
     }).join('') + '</div>' +
     '<button type="button" class="btn sm" data-act="fill-ne-add">＋ ضيف حاجة</button>' +
     '<label class="f" style="margin-top:10px"><span>ملاحظات</span><textarea id="fNote">'+esc(d.nt||'')+'</textarea></label></div></div>';
@@ -1739,7 +1739,7 @@ function vFamInbox(){
     '<div class="row" style="gap:6px;align-items:center">' +
       '<input id="famFq" type="search" placeholder="أسرة: اسم رب الأسرة أو التليفون" value="'+esc(F.q||'')+'" style="flex:1;font-size:13.5px;padding:8px 10px">' +
       '<button class="btn sm" data-act="fam-fq">دوّر</button>' +
-      (filterOn ? '<button class="btn sm danger" data-act="fam-fclear" title="مسح الفلتر">✕</button>' : '') +
+      (filterOn ? '<button class="xclose btn sm danger" data-act="fam-fclear" title="مسح الفلتر">✕</button>' : '') +
     '</div>' +
     '<div style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:2px">' +
       '<button class="btn sm'+((F.grade) ? '' : ' primary')+'" data-act="fam-grade" data-g="">كل الصفوف ('+arrived.length+')</button>' +
@@ -1796,7 +1796,7 @@ function vPeople(id){
     '<div class="row" style="gap:6px;align-items:center">' +
       '<input id="peopleQ" type="search" placeholder="أسرة: اسم رب الأسرة أو التليفون" value="'+esc(q)+'" style="flex:1;font-size:13.5px;padding:8px 10px">' +
       '<button class="btn sm" data-act="people-search">ابحث</button>' +
-      (filterOn ? '<button class="btn sm danger" data-act="people-fclear" title="مسح الفلتر">✕</button>' : '') +
+      (filterOn ? '<button class="xclose btn sm danger" data-act="people-fclear" title="مسح الفلتر">✕</button>' : '') +
     '</div>' +
     (grades.length ? '<div style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:2px">' +
       '<button class="btn sm'+(F.grade ? '' : ' primary')+'" data-act="people-grade" data-g="">كل الصفوف</button>' +
