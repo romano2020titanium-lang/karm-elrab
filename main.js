@@ -210,6 +210,45 @@ function locMsgShow(text, ok){
 }
 
 /* ---------- تعديل «عدد المخدومين» بيدك أو رجوعه للتلقائي ---------- */
+/* ---------- تسجيل حضور خدمة (رقم واحد لكل خدمة في كل اجتماع) ---------- */
+function attToday(){ var d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function attAddSheet(nodeId){
+  var n = byId(nodeId); if(!n) return;
+  var opts = [{ id:'mass', name:'قداس الأحد' }].concat((n.svcList||[]).filter(function(x){ return x && x.name; })
+    .map(function(x){ return { id:String(x.id||x.name), name:x.name }; }));
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>سجّل حضور</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="muted" style="margin-bottom:8px">'+esc(n.name)+' — رقم واحد لكل خدمة في كل اجتماع.</div>' +
+    '<label class="f"><span>الخدمة</span><select id="attSvc">'+opts.map(function(o){ return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'; }).join('')+'</select></label>' +
+    '<label class="f"><span>التاريخ</span><input id="attDate" type="date" value="'+attToday()+'"></label>' +
+    '<label class="f"><span>عدد الحاضرين</span><input id="attCount" type="number" inputmode="numeric" min="0" dir="ltr" placeholder="0"></label>' +
+    '<button class="btn primary block" style="margin-top:10px" type="button" data-act="att-save" data-node="'+esc(String(n.id))+'">حفظ</button>' +
+    '</div>');
+}
+function attSave(nodeId){
+  var n = byId(nodeId); if(!n) return;
+  var sel = document.getElementById('attSvc'), dEl = document.getElementById('attDate'), cEl = document.getElementById('attCount');
+  var svcId = sel ? String(sel.value||'') : '';
+  var svcName = (sel && sel.options[sel.selectedIndex]) ? String(sel.options[sel.selectedIndex].text||'') : '';
+  var date = String((dEl && dEl.value) || '').slice(0,10);
+  var raw = String((cEl && cEl.value) || '').replace(/[^0-9]/g,'');
+  if(!svcId || !date){ alert('اختار الخدمة والتاريخ.'); return; }
+  if(raw === ''){ alert('اكتب عدد الحاضرين.'); return; }
+  n.attLog = attLogFixed((n.attLog||[]).concat([{ id:uid(), svcId:svcId, svcName:svcName, date:date, count:Number(raw)||0, at:Date.now() }]));
+  logAdd(n.id, 'حضور', 'سجّل حضور «'+svcName+'» يوم '+date+': '+Number(raw));
+  saveData(); closeSheet(); render();
+}
+function attDel(nodeId, id){
+  var n = byId(nodeId); if(!n) return;
+  var e = attLogOf(n).filter(function(x){ return String(x.id) === String(id); })[0];
+  if(!e) return;
+  uiConfirm('تحذف تسجيل حضور «'+(e.svcName||'')+'» يوم '+e.date+'؟').then(function(ok){
+    if(!ok) return;
+    n.attLog = attLogOf(n).filter(function(x){ return String(x.id) !== String(id); });
+    logAdd(n.id, 'حضور', 'حذف تسجيل حضور «'+(e.svcName||'')+'» يوم '+e.date);
+    saveData(); render();
+  });
+}
 function svcNumSheet(nodeId, sid){
   var n = byId(nodeId); if(!n) return;
   var x = (n.svcList||[]).filter(function(r){ return r && String(r.id||'') === String(sid); })[0];
@@ -641,7 +680,7 @@ function saveAddName(form){
     kind: (type === 'village' ? wantKind : undefined),
     church:'', priest:'', phone:'', email:'', committee:blankCommittee(),
     stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
-    needsList:[], svcList:blankSvcList(), note:'', lat:null, lng:null, approvedAt:null,
+    needsList:[], svcList:blankSvcList(), attLog:[], note:'', lat:null, lng:null, approvedAt:null,
     updatedAt:Date.now(), demo:false };
   S.nodes.push(n);
   logAdd(n.id, 'إضافة', 'أضاف '+typeLabel(type, n.kind)+': '+name + (parent ? ' تحت '+parent.name : ''));
@@ -1118,7 +1157,7 @@ function findOrMake(type, name, parentId){
   if(hit) return hit;
   var n = { id:uid(), type:type, name:name, parentId:parentId||null, church:'', priest:'', phone:'', email:'', address:'',
     helpPriest:'', assistPriest:'', committee:blankCommittee(), stats:blankStats(), statsPrev:blankStats(), services:blankServices(),
-    svcList:blankSvcList(), needsList:[], sched:[], fin:blankFin(), note:'', lat:null, lng:null,
+    svcList:blankSvcList(), attLog:[], needsList:[], sched:[], fin:blankFin(), note:'', lat:null, lng:null,
     logoImg:'', sealImg:'', photoImg:'', gallery:[], approvedAt:null, updatedAt:Date.now() };
   if(type === 'village') n.kind = 'قرية';
   S.nodes.push(n);
@@ -1655,6 +1694,9 @@ document.addEventListener('click', async function(ev){
     }
     return;
   }
+  if(act === 'att-add'){ attAddSheet(el.getAttribute('data-node')); return; }
+  if(act === 'att-save'){ attSave(el.getAttribute('data-node')); return; }
+  if(act === 'att-del'){ attDel(el.getAttribute('data-node'), el.getAttribute('data-id')); return; }
   if(act === 'svc-num'){ svcNumSheet(el.getAttribute('data-node'), el.getAttribute('data-sid')); return; }
   if(act === 'svc-num-save'){ svcNumSave(el.getAttribute('data-node'), el.getAttribute('data-sid')); return; }
   if(act === 'svc-num-auto'){ svcNumAuto(el.getAttribute('data-node'), el.getAttribute('data-sid')); return; }

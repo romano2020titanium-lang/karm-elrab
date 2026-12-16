@@ -73,7 +73,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.57';
+var APP_VERSION = '1.6.58';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 /* أنواع الوحدة الرعوية: قرية / حي / مربع — الحي اللي جواه مربعات أو قرى مش بيتحسب لوحده عشان ما يحصلش عد مزدوج */
@@ -202,6 +202,36 @@ function attMonthSelect(id, name, sel){
 }
 function attNum(v){ return (v === null || v === undefined || v === '') ? null : (isFinite(Number(v)) ? Number(v) : null); }
 function attHas(a){ return !!(a && (attNum(a.sun) !== null || attNum(a.feat) !== null)); }
+/* ---------- متوسط الحضور: سجل اجتماعات لكل خدمة (رقم واحد لكل خدمة في كل اجتماع) ---------- */
+var ATT_WINDOW = 4;
+function attLogFixed(list){
+  return (Array.isArray(list)?list:[]).filter(function(e){ return e && typeof e === 'object'; }).map(function(e){
+    return { id:e.id||uid(), svcId:String(e.svcId||''), svcName:String(e.svcName||''),
+      date:String(e.date||'').slice(0,10), count:Math.max(0, Number(e.count)||0), at:Number(e.at)||Date.now() };
+  }).filter(function(e){ return e.svcId && e.date; })
+    .sort(function(a,b){ return (a.date === b.date) ? (b.at - a.at) : (a.date < b.date ? 1 : -1); });
+}
+function attLogOf(n){ return (n && Array.isArray(n.attLog)) ? n.attLog : []; }
+function attSvcList(n){
+  var seen = {}, out = [];
+  attLogOf(n).forEach(function(e){ if(!seen[e.svcId]){ seen[e.svcId] = 1; out.push({ id:e.svcId, name:e.svcName || e.svcId }); } });
+  return out;
+}
+function attSvcAvg(n, svcId, k){
+  var list = attLogOf(n).filter(function(e){ return e.svcId === svcId; }).slice(0, k || ATT_WINDOW);
+  if(!list.length) return null;
+  return Math.round(list.reduce(function(s,e){ return s + e.count; }, 0) / list.length);
+}
+function attSvcMeetings(n, svcId, k){
+  return attLogOf(n).filter(function(e){ return e.svcId === svcId; }).slice(0, k || ATT_WINDOW).length;
+}
+function attOverall(n, k){
+  var vals = [];
+  attSvcList(n).forEach(function(s){ var v = attSvcAvg(n, s.id, k); if(v !== null) vals.push(v); });
+  if(!vals.length) return null;
+  return Math.round(vals.reduce(function(s,v){ return s + v; }, 0) / vals.length);
+}
+function attOverallMeetings(n){ return attLogOf(n).length; }
 // الرهبنات المساعدة: كل صف { o: اسم الرهبنة, n: اسم الراهب أو الراهبة, r: الخدمة أو الدور }
 // monasteries القديمة (أسماء لوحدها) بتتقرا هنا كمان لحد ما تتعدل من الفورم.
 function religList(node){
@@ -229,6 +259,7 @@ function fix(d){
     if(!Array.isArray(n.monasteries)) n.monasteries = [];
     if(!Array.isArray(n.relig)) n.relig = [];
     n.att = { sun: attNum((n.att||{}).sun), feast: attNum((n.att||{}).feast), period: String((n.att||{}).period||'') };
+    n.attLog = attLogFixed(n.attLog);
     if(!Array.isArray(n.consecrated)) n.consecrated = [];
     if(!n.photoImg) n.photoImg = '';
     n.stats = Object.assign(blankStats(), n.stats||{});

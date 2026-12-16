@@ -469,6 +469,9 @@ function vNode(id){
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
 
 
+        '<div class="ch-sec">متوسط الحضور</div>' +
+        attBlockHtml(n) +
+
         '<div class="ch-sec">المواعيد</div>' +
         schedBlock(n) +
         '<div class="ch-sec">حسابات الكنيسة</div>' +
@@ -670,6 +673,55 @@ function vCompare(){
 }
 
 /* ---------- الإحصائيات ---------- */
+/* ---------- متوسط الحضور ---------- */
+function attBlockHtml(n){
+  var overall = attOverall(n), svcs = [], seenSvc = {};
+  (n.svcList||[]).forEach(function(x){
+    if(!x || !x.name) return;
+    var id = String(x.id||x.name);
+    if(seenSvc[id]) return;
+    seenSvc[id] = 1; svcs.push({ id:id, name:x.name });
+  });
+  attSvcList(n).forEach(function(x){ if(!seenSvc[x.id]){ seenSvc[x.id] = 1; svcs.push(x); } });
+  var html = '<div class="muted" style="margin-bottom:8px;font-size:12.5px">المتوسط على آخر '+ATT_WINDOW+' اجتماعات لكل خدمة. الرقم العام = متوسط متوسطات الخدمات اللي ليها تسجيل.</div>';
+  if(!svcs.length){
+    html += '<div class="empty">لسه مفيش تسجيل حضور.</div>';
+  } else {
+    html += '<div class="tscroll"><table class="minitbl"><tr><th>الخدمة</th><th>متوسط الحضور</th><th>اجتماعات محسوبة</th></tr>' +
+      svcs.map(function(x){
+        var avg = attSvcAvg(n, x.id);
+        return '<tr><td class="name">'+esc(x.name)+'</td><td>'+(avg===null?'<span class="muted" style="font-weight:400">لسه مفيش تسجيل</span>':'<b>'+fmt(avg)+'</b>')+'</td><td class="muted">'+(avg===null?'—':fmt(attSvcMeetings(n, x.id)))+'</td></tr>';
+      }).join('') + '</table></div>' +
+      (overall===null ? '<div class="empty">لسه مفيش تسجيل حضور — أول ما تسجّل رقم هيتحسب المتوسط هنا.</div>'
+                      : '<div class="kv tot"><span class="k">متوسط الحضور العام</span><span class="v">'+fmt(overall)+' حاضر</span></div>');
+  }
+  var a = n.att || {};
+  if(attHas(a)){
+    html += '<div class="muted svcnote">المسجّل بإيدك: قداس الأحد '+(attNum(a.sun)===null?'—':fmt(attNum(a.sun)))+' • الأعياد '+(attNum(a.feast)===null?'—':fmt(attNum(a.feast)))+(String(a.period||'').trim()?(' • '+esc(attLabel(a.period)||a.period)):'')+'</div>';
+  }
+  var recent = attLogOf(n).slice(0,6);
+  if(recent.length){
+    html += '<div class="muted" style="font-size:12.5px;margin-top:10px">آخر التسجيلات</div>' +
+      recent.map(function(e){
+        return '<div class="logrow"><span class="lt">'+esc(e.date)+'</span><span class="lb">'+esc(e.svcName||'')+'</span><span class="ld">'+fmt(e.count)+' حاضر</span>' +
+          '<button class="mini danger xclose" type="button" data-act="att-del" data-node="'+esc(String(n.id))+'" data-id="'+esc(String(e.id))+'" aria-label="حذف">✕</button></div>';
+      }).join('');
+  }
+  html += '<div class="row" style="margin-top:10px"><button class="btn primary sm" type="button" data-act="att-add" data-node="'+esc(String(n.id))+'">＋ سجّل حضور</button></div>';
+  return html;
+}
+function attStatsHtml(){
+  var places = allPlaces().map(function(n){ return { n:n, avg:attOverall(n), meets:attOverallMeetings(n) }; })
+    .filter(function(x){ return x.avg !== null; })
+    .sort(function(a,b){ return b.avg - a.avg; });
+  if(!places.length) return '<div class="empty">لسه مفيش تسجيل حضور في أي رعية.</div>';
+  var ep = Math.round(places.reduce(function(s,x){ return s + x.avg; }, 0) / places.length);
+  return '<div class="kv tot"><span class="k">متوسط الحضور في المطرانية</span><span class="v">'+fmt(ep)+' حاضر</span></div>' +
+    '<div class="muted" style="font-size:12.5px;margin:6px 0 10px">على آخر '+ATT_WINDOW+' اجتماعات لكل خدمة، ومتوسط الرعايا اللي ليها تسجيل.</div>' +
+    places.map(function(x){
+      return '<a class="kv" href="#/n/'+x.n.id+'"><span class="k">'+esc(x.n.name)+'</span><span class="v">'+fmt(x.avg)+' حاضر • '+fmt(x.meets)+' تسجيل</span></a>';
+    }).join('');
+}
 function vStats(){
   var t = eparchyTotals();
   var regions = S.nodes.filter(function(n){ return n.type === 'region'; });
@@ -678,6 +730,8 @@ function vStats(){
 
   var html = '<section class="hero"><h1>إحصائيات المطرانية</h1><div class="sub">'+arDate(Date.now())+'</div>'+pills(t)+'</section>';
   html += '<div class="sec"><div class="sec-head"><h2>كل الأرقام</h2></div>'+statsGrid(t)+'</div>';
+
+  html += '<div class="sec"><div class="sec-head"><h2>متوسط الحضور</h2></div><div class="card">' + attStatsHtml() + '</div></div>';
 
   html += '<div class="sec"><div class="sec-head"><h2>الأفراد في كل منطقة</h2></div><div class="card">';
   if(!rows.length) html += '<div class="empty">أضف منطقة أولًا.</div>';
