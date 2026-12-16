@@ -642,11 +642,21 @@ function famRegister(req){
   alert('اتضافت أسرة «' + (d.head||'') + '» تحت ' + n.name + '.');
 }
 function famDrop(req){
+  var it = famBoxItem(req);
+  var fp = it ? famBoxFp(it) : '';
+  function same(x){
+    if(String(x.request||'') === String(req)) return true;
+    return !!(fp && String(x.fp||'') === fp);
+  }
   uiConfirm('تحذف الاستمارة دي من الوارد؟ البيانات اللي في الشيت مش هتتأثر.').then(function(ok){
     if(!ok) return;
-    S.boxDropped = (S.boxDropped||[]).filter(function(r){ return r !== String(req); });
-    S.boxDropped.push(String(req));
-    S.boxItems = (S.boxItems||[]).filter(function(x){ return String(x.request||'') !== String(req); });
+    S.boxDropped = S.boxDropped || [];
+    (S.boxItems||[]).forEach(function(x){
+      if(!same(x)) return;
+      var r = String(x.request||'');
+      if(r && S.boxDropped.indexOf(r) < 0) S.boxDropped.push(r);
+    });
+    S.boxItems = (S.boxItems||[]).filter(function(x){ return !same(x); });
     saveData();
     closeSheet();
     render();
