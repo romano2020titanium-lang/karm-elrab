@@ -125,7 +125,9 @@ function boxSave(){
 function boxPull(manual){
   if(!window.KarmBox || !KarmBox.has()){ if(manual) alert('لسه ما اتربطتش استمارات الرعية. اربطها من «المزيد» ← «ربط استمارات الرعية».'); return; }
   if(navigator.onLine === false){ if(manual) alert('مفيش نت دلوقتي. الاستمارات هتظهر أول ما النت يرجع.'); return; }
-  var after = Number(S.boxCursor)||0;
+  /* مسح كامل كل مرة: رقم الصف في الشيت بيتكرر بعد أي حذف، فالسحب من آخر رقم
+     كان بيخلي أي استمارة تاخد نفس الرقم مستحيلة الظهور. التكرار مأمّن برقم الطلب. */
+  var after = 0;
   KarmBox.pull(after).then(function(r){
     var items = r.items || [];
     if(!items.length && !manual) return;
@@ -141,14 +143,20 @@ function boxPull(manual){
       var d0 = it.data || {};
       var hasId0 = !!(d0.head || (d0.phones||[])[0]);
       var fp0 = String(it.fp||'') || (hasId0 ? famFp(it.village, d0.head, (d0.phones||[])[0]) : '');
+      /* لو الأسرة دي مسجلة خلاص بالكود، مش بنكررها تاني تحت «الشعب» */
+      if(fp0 && (S.families||[]).some(function(f){ return f && f.fp === fp0; })){ seen[it.request] = 1; return; }
       S.boxItems.push({ request:it.request, village:it.village, kind:it.kind, at:Number(it.at)||Date.now(), data:d0, fp:fp0 });
     });
     S.boxPending = stillPending;
-    S.boxCursor = Number(r.next)||after;
-    if(added || JSON.stringify(stillPending) !== beforePend) saveData();
+    var nextCursor = Number(r.next)||Number(after)||0;
+    var moved = nextCursor !== (Number(S.boxCursor)||0);
+    S.boxCursor = nextCursor;
+    if(added || moved || JSON.stringify(stillPending) !== beforePend) saveData();
     if(manual){
       var extra = stillPending.length ? (' وفي '+stillPending.length+' استمارة لقرى مش موجودة عندك — هتظهر أول ما تضيف القرية.') : '';
       alert(added ? ('اتضافت '+added+' استمارة.'+extra) : ('مفيش استمارات جديدة.'+extra));
+    } else if(added){
+      alert('وصلت '+added+' استمارة أسرة جديدة.');
     }
     if(added || manual) render();
   }).catch(function(e){ if(manual) alert('التحديث ما تمش: '+((e&&e.message)||'حاول تاني')); });
@@ -525,4 +533,20 @@ function vSetup(){
     '<div id="setupDone" style="display:none;margin-top:12px"><a class="btn primary block" href="#/">افتح التطبيق</a></div>' +
     '<div class="muted" style="margin-top:14px;font-size:12px">الإعداد بيتحفظ على الجهاز ده بس.</div>' +
     '</div>';
+}
+
+/* ---------- سحب تلقائي: الاستمارة توصل لوحدها من غير ما يدوس حاجة ---------- */
+var BOX_AUTO_AT = 0;
+function boxAutoPull(){
+  try{
+    if(!window.KarmBox || !KarmBox.has()) return;
+    if(navigator.onLine === false) return;
+    if(Date.now() - BOX_AUTO_AT < 60000) return;   /* مرة كل دقيقة بالكتير */
+    BOX_AUTO_AT = Date.now();
+    boxPull(false);
+  }catch(e){}
+}
+if(typeof window !== 'undefined'){
+  window.addEventListener('load', function(){ setTimeout(boxAutoPull, 1500); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) boxAutoPull(); });
 }
