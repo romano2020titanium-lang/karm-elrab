@@ -242,7 +242,30 @@ var A3LIB = (function(){
       }catch(e){ resolve({ok:false,reason:"format"}); }
     });
   }
-  return { enc:enc, dec:dec, makeRequest:makeRequest, devOf:devOf, expMs:expMs, verifyActivation:verifyActivation, b64u:b64u, unb64u:unb64u };
+  function verifyOwner(code, app, pub, devBytes){
+    return new Promise(function(resolve){
+      try{
+        var s=String(code||'').trim();
+        if(!/^OWN-/i.test(s)){ resolve({ok:false,reason:'format'}); return; }
+        var b=dec(s.slice(4));
+        if(!b || b.length!==82){ resolve({ok:false,reason:'format'}); return; }
+        var p=b.slice(0,18), sig=b.slice(18);
+        if(p[0]!==2){ resolve({ok:false,reason:'format'}); return; }
+        var a=String.fromCharCode(p[1],p[2]);
+        if(a!==app){ resolve({ok:false,reason:'wrongapp',app:a}); return; }
+        pubKey(pub).then(function(k){
+          return crypto.subtle.verify(SIG, k, sig, cat(ascii("A3O"), p));
+        }).then(function(good){
+          if(!good){ resolve({ok:false,reason:'badsig'}); return; }
+          var dev=p.slice(3,13), same=dev.length===devBytes.length;
+          for(var i=0;i<dev.length && same;i++){ if(dev[i]!==devBytes[i]) same=false; }
+          if(!same){ resolve({ok:false,reason:'wrongdevice'}); return; }
+          resolve({ok:true, owner:true, serial:(p[13]<<16)|(p[14]<<8)|p[15]});
+        }).catch(function(){ resolve({ok:false,reason:'crypto'}); });
+      }catch(e){ resolve({ok:false,reason:'format'}); }
+    });
+  }
+  return { enc:enc, dec:dec, makeRequest:makeRequest, devOf:devOf, expMs:expMs, verifyActivation:verifyActivation, verifyOwner:verifyOwner, b64u:b64u, unb64u:unb64u };
 })();
 function licRequestCode(){ return A3LIB.makeRequest(A3_APP, A3LIB.devOf('karm_a3dev')); }
 function licEnsure(){
@@ -330,8 +353,33 @@ function licMsg(text, ok){
   box.className = 'loc-msg' + (ok ? ' ok' : ' bad');
   box.textContent = text;
 }
+function licOwnerCode(raw){
+  if(typeof A3LIB.verifyOwner !== 'function'){ licMsg('مكتبة التفعيل قديمة. حدّث الصفحة وجرّب تاني.', false); return Promise.resolve(false); }
+  return A3LIB.verifyOwner(raw, A3_APP, A3_PUB, A3LIB.devOf('karm_a3dev')).then(function(r){
+    if(!r.ok){
+      var msg = {
+        format: 'كود المالك مش مظبوط. اتأكد إنه متلصق كامل ويبدأ بـ OWN-.',
+        wrongapp: 'كود المالك ده لتطبيق تاني.',
+        badsig: 'كود المالك مش صالح (التوقيع غلط).',
+        wrongdevice: 'كود المالك ده لجهاز تاني. خد كود الطلب من الشاشة دي واطلب كود مالك جديد.',
+        crypto: 'المتصفح مش بيدعم التحقق.'
+      }[r.reason] || 'كود المالك مش صالح.';
+      licMsg(msg, false); return false;
+    }
+    S.lic = S.lic || {};
+    S.lic.owner = true;
+    S.lic.ownerAt = Date.now();
+    saveData(); render();
+    licMsg('تم ✓ الجهاز ده بقى جهاز صاحب البرنامج — من غير كلمة سر ومن غير مدة.', true);
+    try{ setTimeout(function(){ go('#/'); }, 1200); }catch(e){}
+    return true;
+  }).catch(function(){ licMsg('مقدرناش نتحقق من كود المالك. جرّب تاني.', false); return false; });
+}
 function activateLicense(code){
-  return A3LIB.verifyActivation(code, A3_APP, A3_PUB, A3LIB.devOf('karm_a3dev')).then(function(r){
+  var _raw = String(code || '').trim();
+  /* كود المالك: يفتح الجهاز ده كجهاز صاحب البرنامج — بدون كلمة سر وبدون مدة */
+  if(/^OWN-/i.test(_raw)) return licOwnerCode(_raw);
+  return A3LIB.verifyActivation(_raw, A3_APP, A3_PUB, A3LIB.devOf('karm_a3dev')).then(function(r){
     if(!r.ok){
       var msg = {
         format: 'الكود مش مظبوط. اتأكد إنه متلصق كامل ويبدأ بـ ACT-.',

@@ -1533,7 +1533,7 @@ function vActivate(){
          '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
          '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>')
       : '<div class="muted" style="margin:6px 0 10px">كود الطلب بيظهر لما التفعيل يبقى متظبط على النسخة دي. لو محتاجه، اطلبه من صاحب البرنامج.</div>') +
-    '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
+    '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-... أو OWN-..."></label>' +
     '<div id="licMsg" class="loc-msg" style="display:none"></div>' +
     '<button class="btn primary block" data-act="lic-activate">فعّل الكود</button></div>' +
     licContactBlock();
@@ -1553,7 +1553,7 @@ function vLock(){
       '<div class="muted"><b>كود الطلب</b></div>' +
       '<div class="code" dir="ltr" style="margin:6px 0 10px">'+esc(code)+'</div>' +
       '<div class="row"><button class="btn sm" data-act="copy-req">انسخ كود الطلب</button></div>' +
-      '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-..."></label>' +
+      '<label class="f" style="margin-top:12px"><span>كود التفعيل</span><input id="licCode" dir="ltr" placeholder="ACT-... أو OWN-..."></label>' +
       '<button class="btn primary block" data-act="lic-activate">فعّل</button>' +
     '</div>' + licContactBlock() +
     '<div style="text-align:center;margin-top:14px"><button class="mini" data-act="own-open">أنا صاحب البرنامج</button></div>';
