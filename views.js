@@ -349,7 +349,7 @@ function vNode(id){
   if(n.type === 'village'){
     html += '<div class="row" style="margin-top:8px">' +
       '<a class="btn sm" href="#/people/'+esc(n.id)+'">'+ico('user',16)+' الاستمارات ('+(typeof peopleFormsCount==='function' ? peopleFormsCount(n.id) : (S.families||[]).filter(function(f){ return f.nodeId === n.id; }).length)+')</a>' +
-      '<button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button></div>';
+      '<button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك تسجيل أسرة</button></div>';
   }
   if(n.type !== 'region'){
     html += '<div class="row" style="margin-top:8px">' +
@@ -1393,7 +1393,7 @@ function vMore(){
     '<a class="btn" href="#/fam-inbox">'+ico('download')+' استيراد أسرة'+((S.families&&S.families.length)?(' ('+S.families.length+')'):'')+'</a>' +
     '<a class="btn" href="#/inbox">'+ico('download')+' وارد من الكهنة'+(S.inbox&&S.inbox.length?(' ('+S.inbox.length+')'):'')+'</a>' +
     '<a class="btn" href="#/links">'+ico('upload')+' لينكات القرى</a>' +
-    '<a class="btn" href="#/fam-links">'+ico('upload')+' لينكات الأسر</a>' +
+    '<a class="btn" href="#/fam-links">'+ico('upload')+' لينكات تسجيل الأسر</a>' +
   '</div></div>';
 
   var bc = (window.KarmBox && KarmBox.has()) ? KarmBox.conf() : null;
@@ -1747,8 +1747,8 @@ function vFamLinks(){
   var boxOn = !!(window.KarmBox && KarmBox.has());
   var fams = S.families || [];
   var nodes = S.nodes.filter(function(n){ return n.type === 'village' || n.type === 'center'; });
-  var html = '<div class="sec"><div class="sec-head"><h2>لينكات الأسر</h2><span class="count">'+nodes.length+'</span></div>' +
-    '<div class="card"><div class="muted">لينك استمارة الأسرة بيفتح استمارة أسرة: اسم رب الأسرة، الأم، الأطفال والتليفونات. الاستمارة بتوصلك في «استيراد أسرة». ده مش لينك كنيسة.</div>' +
+  var html = '<div class="sec"><div class="sec-head"><h2>لينكات تسجيل الأسر</h2><span class="count">'+nodes.length+'</span></div>' +
+    '<div class="card"><div class="muted">لينك تسجيل الأسرة بيفتح استمارة أسرة: اسم رب الأسرة، الأم، الأطفال والتليفونات. الاستمارة بتوصلك في «استيراد أسرة». ده مش لينك كنيسة.</div>' +
     (boxOn ? '' : '<div class="banner warn" style="margin-top:8px">لسه محتاج تربط استمارات الرعية — مرة واحدة بس. لحد ما تربطها، الاستمارة هتوصل كود على واتساب، والكاهن يلزقه في «استيراد أسرة».<div class="row" style="margin-top:8px"><button class="btn sm" data-act="goto-box" style="white-space:nowrap">اضبطها دلوقتي</button></div></div>') +
     '<div class="row" style="margin-top:8px"><a class="btn sm" href="#/fam-inbox">استيراد أسرة</a>' +
     '<a class="btn sm" href="#/links">لينكات القرى (للكهنة)</a></div>' +
@@ -1760,7 +1760,7 @@ function vFamLinks(){
     nodes.map(function(n){
       var cnt = fams.filter(function(f){ return f.nodeId === n.id; }).length;
       return '<tr><td class="name">'+esc(n.name)+'</td><td>'+fmt(cnt)+'</td>' +
-        '<td><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">لينك استمارة أسرة</button></td></tr>';
+        '<td><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">لينك تسجيل أسرة</button></td></tr>';
     }).join('') + '</table></div></div></div>';
   return html;
 }
@@ -1769,7 +1769,7 @@ function vFamInbox(){
     '<div class="muted" style="margin:6px 0 8px">الكود يبدأ بـKAMF-. بعد اللزق اضغط «معاينة» وتشوف البيانات والقرية قبل الإضافة.</div>' +
     '<textarea id="famCodeIn" rows="4" dir="ltr" style="width:100%;font-size:12px"></textarea>' +
     '<div class="row" style="margin-top:8px"><button class="btn primary" data-act="fam-preview">معاينة</button>' +
-    '<a class="btn" href="#/fam-links">لينكات الأسر</a></div></div>' +
+    '<a class="btn" href="#/fam-links">لينكات تسجيل الأسر</a></div></div>' +
     '<div id="famPrev"></div>';
   html += '<div class="row" style="margin-top:10px"><button class="btn" data-act="box-pull">حدّث الاستمارات</button></div>';
   var seenA = {};
@@ -1901,7 +1901,7 @@ function vPeople(id){
   var html = '<section class="hero"><h1>الرعية</h1><div class="sub">'+esc(churchPlaceLabel(n))+'</div></section>' +
     '<div class="card"><div class="muted">استمارات الأسر اللي وصلت للقرية. أعداد الدفاتر الرسمية مش بتتغير.</div>' +
     '<div class="kv"><span class="k">عدد الأسر في '+esc(n.name)+'</span><span class="v">'+(filterOn ? (shown.length + ' من ' + entries.length) : entries.length)+'</span></div>' +
-    '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك تسجيل أسرة</button>' +
     '<button class="btn sm" data-act="fam-export" data-id="'+esc(n.id)+'">'+ico('xls',16)+' Excel</button></div></div>';
 
   /* الفلتر ظاهر دايمًا فوق قائمة الأسر */

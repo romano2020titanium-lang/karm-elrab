@@ -47,7 +47,7 @@ function route(){
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', famLinks:'لينكات الأسر', people:'الرعية' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', famLinks:'لينكات تسجيل الأسر', people:'الرعية' };
 
 var VERSE = 'أنا الكرمة وأنتم الأغصان';
 var VERSE_REF = 'يو ١٥:٥';
@@ -2376,7 +2376,7 @@ window.KARM_DRIVE = (function(){
 /* شيت بيعرض اللينك اللي اتعمل ونوعه، بدل ما يتنسخ في الخلفية من غير ما تشوفه */
 /* شيت اللينك بيفتح فورًا بحالة «بنجهز…» وبعدين يتملي في مكانه */
 function showLinkSheetPending(n){
-  openSheet('<div class="grab"></div><div class="sheet-head"><h3>لينك استمارة أسرة</h3>' +
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>لينك تسجيل أسرة</h3>' +
     '<button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
     '<div class="card" style="margin:0">' +
     '<div class="muted">اللينك ده بيفتح استمارة أسرة: اسم رب الأسرة، الأم، الأطفال، التليفونات.</div>' +
@@ -2403,7 +2403,7 @@ function linkSheetFail(msg){
 }
 function showLinkSheet(kind, link, extra){
   var isFam = (kind === 'fam');
-  var title = isFam ? 'لينك استمارة أسرة' : 'لينك تعبئة الكاهن';
+  var title = isFam ? 'لينك تسجيل أسرة' : 'لينك تعبئة الكاهن';
   var desc = isFam
     ? 'اللينك ده بيفتح استمارة أسرة: اسم رب الأسرة، الأم، الأطفال، التليفونات.'
     : 'اللينك ده بيفتح استمارة كنيسة: بيانات الرعية والأعداد والخدمات.';
