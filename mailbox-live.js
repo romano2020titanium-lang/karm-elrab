@@ -685,7 +685,8 @@ function famInfoHtml(o){
   if(n && path && path !== n.name) rows += '<div class="kv"><span class="k">المسار</span><span class="v">'+esc(path)+'</span></div>';
   if(o.at) rows += '<div class="kv"><span class="k">وصلت</span><span class="v">'+arDateTime(Number(o.at))+'</span></div>';
   if(o.up && Number(o.up) > Number(o.at||0)) rows += '<div class="kv"><span class="k">آخر تعديل</span><span class="v">'+arDateTime(Number(o.up))+'</span></div>';
-  rows += '<div class="kv"><span class="k">النوع</span><span class="v">'+esc(o.kind || 'أسرة')+'</span></div>';
+  var kindAr = ({family:'أسرة', fam:'أسرة'})[String(o.kind||'')] || (o.kind ? String(o.kind) : 'أسرة');
+  rows += '<div class="kv"><span class="k">النوع</span><span class="v">'+esc(kindAr)+'</span></div>';
   if(o.request) rows += '<div class="kv"><span class="k">رقم الطلب</span><span class="v" dir="ltr" style="font-size:12px;word-break:break-all">'+esc(o.request)+'</span></div>';
   if(o.fp) rows += '<div class="kv"><span class="k">بصمة الأسرة</span><span class="v" dir="ltr">'+esc(o.fp)+'</span></div>';
   rows += '<div class="kv"><span class="k">في الرعية</span><span class="v">'+(o.reg ? 'مسجّلة' : 'لسه ما اتسجلتش')+'</span></div>';
