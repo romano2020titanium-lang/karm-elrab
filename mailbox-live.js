@@ -9,7 +9,10 @@
     if(!c || !/^[A-Za-z0-9_-]{43,200}$/.test(c.key||'') || !/^[A-Za-z0-9_-]{25,}$/.test(c.sheet||'')) return null;
     try{ return {sheet:c.sheet,key:c.key,url:endpoint(c.url)}; }catch(e){ return null; }
   }
+  var legacyDone = false;
   function dropLegacy(){
+    if(legacyDone) return;
+    legacyDone = true;
     legacy.forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
   }
   /* نسخة واحدة بس من الربط على الجهاز: بنختار الربط المستخدم فعلًا، بننقله للمفتاح
@@ -24,8 +27,8 @@
   }
   function conf(){
     var saved = read(SKEY);
-    if(saved && saved.unlinked) return null;
-    var c = valid(saved); if(c) return c;
+    if(saved && saved.unlinked){ dropLegacy(); return null; }
+    var c = valid(saved); if(c){ dropLegacy(); return c; }
     migrate();
     return valid(read(SKEY));
   }
