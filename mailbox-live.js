@@ -138,6 +138,7 @@ function boxPull(manual){
     var added = 0, stillPending = [];
     pool.forEach(function(it){
       if(!it || !it.request || seen[it.request]) return;
+      if((S.boxDropped||[]).indexOf(String(it.request)) >= 0){ seen[it.request] = 1; return; }   /* اتحذفت من الوارد */
       if(!it.village || !byId(it.village)){ stillPending.push(it); return; }   /* القرية مش موجودة: بنحتفظ بيها بدل ما تضيع */
       seen[it.request] = 1; added++;
       var d0 = it.data || {};
@@ -164,6 +165,7 @@ function boxPull(manual){
 function boxFamList(nodeId){
   var seenFp = {};
   return (S.boxItems||[]).filter(function(x){ return x.kind === 'family' && x.village === nodeId; }).filter(function(x){
+    if((S.boxDropped||[]).indexOf(String(x.request||'')) >= 0) return false;   /* اتحذفت من الوارد */
     var d = x.data || {};
     var hasId = !!(d.head || (d.phones||[])[0]);
     /* لو مفيش بيانات كافية نبني بصمة محليًا؛ ولو لسه مجهولة ما ندمجش خالص */
@@ -176,7 +178,7 @@ function boxFamList(nodeId){
     return { head:String(d.head||'بدون اسم'), mother:String(d.mother||''), members:String(d.members||''),
       children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
       phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
-      at:x.at, fromBox:true };
+      at:x.at, fromBox:true, req:String(x.request||''), village:String(x.village||'') };
   });
 }
 function boxLink(id){
@@ -549,4 +551,75 @@ function boxAutoPull(){
 if(typeof window !== 'undefined'){
   window.addEventListener('load', function(){ setTimeout(boxAutoPull, 1500); });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) boxAutoPull(); });
+}
+
+/* ---------- فتح استمارة أسرة وصلت من اللينك ---------- */
+function famBoxItem(req){
+  var r = String(req||'');
+  return (S.boxItems||[]).filter(function(x){ return String(x.request||'') === r; })[0] || null;
+}
+function famBoxFp(it){
+  var d = it.data || {};
+  var hasId = !!(d.head || (d.phones||[])[0]);
+  return String(it.fp||'') || (hasId ? famFp(it.village, d.head, (d.phones||[])[0]) : '');
+}
+function famKv(k, v){ return '<div class="kv"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>'; }
+function famOpenSheet(req){
+  var it = famBoxItem(req);
+  if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
+  var d = it.data || {};
+  var n = byId(it.village);
+  var kids = (Array.isArray(d.children)?d.children:[]).map(function(c){ return String((c&&c.n)||'') + ((c&&c.a) ? ' ('+c.a+')' : ''); }).filter(Boolean).join('، ');
+  var phones = (Array.isArray(d.phones)?d.phones:[]).map(String).join(' — ');
+  var fp = famBoxFp(it);
+  var reg = (S.families||[]).some(function(f){ return f && f.fp === fp; });
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>استمارة أسرة</h3><button data-act="close-sheet">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    famKv('القرية', n ? n.name : '—') +
+    famKv('رب الأسرة', d.head || '—') +
+    (d.mother ? famKv('الأم', d.mother) : '') +
+    (d.members ? famKv('عدد أفراد البيت', d.members) : '') +
+    (kids ? famKv('الأطفال', kids) : '') +
+    (phones ? '<div class="kv"><span class="k">التليفونات</span><span class="v" dir="ltr">'+esc(phones)+'</span></div>' : '') +
+    (d.address ? famKv('العنوان', d.address) : '') +
+    (d.notes ? famKv('ملاحظات', d.notes) : '') +
+    famKv('وصلت', arDate(Number(it.at)||Date.now())) +
+    (reg ? '<div class="loc-msg ok" style="margin-top:10px">الأسرة دي مسجلة عندك بالفعل.</div>'
+         : '<button class="btn primary block" style="margin-top:10px" data-act="fam-register" data-req="'+esc(String(it.request||''))+'">أضف الأسرة للرعية</button>') +
+    '<button class="btn danger block" style="margin-top:8px" data-act="fam-drop" data-req="'+esc(String(it.request||''))+'">حذف من الوارد</button>' +
+    '</div>';
+  openSheet(html);
+}
+function famRegister(req){
+  var it = famBoxItem(req);
+  if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
+  var n = byId(it.village);
+  if(!n){ alert('القرية اللي في الاستمارة مش موجودة عندك.'); return; }
+  var d = it.data || {};
+  var fp = famBoxFp(it);
+  if((S.families||[]).some(function(f){ return f && f.fp === fp; })){ alert('الأسرة دي مسجلة عندك بالفعل.'); return; }
+  pushUndo('إضافة أسرة ' + (d.head||''));
+  S.families = S.families || [];
+  S.families.push({ id:uid(), nodeId:it.village, head:String(d.head||''), mother:String(d.mother||''), members:String(d.members||''),
+    children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
+    phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
+    at:Number(it.at)||Date.now(), up:Date.now(), fp:fp });
+  logAdd(it.village, 'أسرة', 'أضاف أسرة ' + (d.head||'') + ' من استمارة وصلت');
+  if(!saveWorkspace()){ S.families.pop(); return; }
+  S.boxItems = (S.boxItems||[]).filter(function(x){ return String(x.request||'') !== String(req); });
+  saveData();
+  closeSheet();
+  render();
+  alert('اتضافت أسرة «' + (d.head||'') + '» تحت ' + n.name + '.');
+}
+function famDrop(req){
+  uiConfirm('تحذف الاستمارة دي من الوارد؟ البيانات اللي في الشيت مش هتتأثر.').then(function(ok){
+    if(!ok) return;
+    S.boxDropped = (S.boxDropped||[]).filter(function(r){ return r !== String(req); });
+    S.boxDropped.push(String(req));
+    S.boxItems = (S.boxItems||[]).filter(function(x){ return String(x.request||'') !== String(req); });
+    saveData();
+    closeSheet();
+    render();
+  });
 }

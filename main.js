@@ -1922,6 +1922,9 @@ document.addEventListener('click', async function(ev){
   if(act === 'fam-link'){ boxLink(el.getAttribute('data-id')); return; }
   if(act === 'fam-preview'){ famPreview(); return; }
   if(act === 'fam-import'){ famImport(); return; }
+  if(act === 'fam-open'){ famOpenSheet(el.getAttribute('data-req')); return; }
+  if(act === 'fam-register'){ famRegister(el.getAttribute('data-req')); return; }
+  if(act === 'fam-drop'){ famDrop(el.getAttribute('data-req')); return; }
   if(act === 'people-search'){ S.peopleQ = (document.getElementById('peopleQ')||{}).value || ''; render(); return; }
   if(act === 'fam-export'){ famExportCsv(el.getAttribute('data-id')); return; }
   if(act === 'inbox-read'){ inboxReadCode(); return; }

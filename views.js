@@ -1696,6 +1696,14 @@ function vFamInbox(){
     '<a class="btn" href="#/fam-links">لينكات الأسر</a></div></div>' +
     '<div id="famPrev"></div>';
   html += '<div class="row" style="margin-top:10px"><button class="btn" data-act="box-pull">حدّث الاستمارات</button></div>';
+  var arrived = (S.boxItems||[]).filter(function(x){ return x.kind === 'family' && (S.boxDropped||[]).indexOf(String(x.request||'')) < 0; });
+  html += '<div class="sec"><div class="sec-head"><h2>استمارات وصلت من اللينك</h2><span class="count">'+arrived.length+'</span></div>' +
+    (arrived.length ? arrived.map(function(x){
+      var d0 = x.data || {}; var n0 = byId(x.village);
+      return '<div class="card"><div class="kv"><span class="k">'+esc(d0.head||'بدون اسم')+'</span><span class="v" dir="ltr">'+esc(((d0.phones||[])[0])||'')+'</span></div>' +
+        '<div class="muted" style="font-size:12.5px">'+esc(n0?n0.name:'—')+' · '+arDate(Number(x.at)||Date.now())+'</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open" data-req="'+esc(String(x.request||''))+'">فتح الاستمارة</button></div></div>';
+    }).join('') : '<div class="empty">مفيش استمارات واصلة لسه. لما حد يبعت الاستمارة من اللينك هتظهر هنا.</div>') + '</div>';
   var fams = (S.families||[]).slice().reverse().slice(0,20);
   if(fams.length){
     html += '<div class="sec"><div class="sec-head"><h2>آخر الأسر المضافة</h2><span class="count">'+(S.families||[]).length+'</span></div><div class="card">' +
@@ -1726,7 +1734,9 @@ function vPeople(id){
       ((f.children||[]).length?'الأطفال: '+esc(famKidsText(f))+'<br>':'') +
       ((f.phones||[]).length?'التليفونات: <span dir="ltr">'+esc((f.phones||[]).join(' — '))+'</span><br>':'') +
       (f.address?'العنوان: '+esc(f.address)+'<br>':'') +
-      (f.notes?'ملاحظات: '+esc(f.notes):'') + '</div></div>';
+      (f.notes?'ملاحظات: '+esc(f.notes):'') + '</div>' +
+      (f.fromBox && f.req ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open" data-req="'+esc(f.req)+'">فتح الاستمارة</button></div>' : '') +
+      '</div>';
   }).join('') + '</div>';
   return html;
 }
