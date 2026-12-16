@@ -669,3 +669,18 @@ button.svcnum{background:transparent;border:0;padding:2px 6px;border-radius:8px;
 button.svcnum:active{background:rgba(0,0,0,.06)}
 td.numc{white-space:nowrap}
 .svcnote{font-size:12.5px;margin-top:6px;line-height:1.7}
+
+/* ---------- إحصائيات الأسر أسفل صفحة الرعية ---------- */
+.pstats{display:flex;gap:8px;margin:4px 0 10px}
+.pstat{flex:1;background:#f4f7fb;border-radius:12px;padding:10px 8px;text-align:center}
+.pstat b{display:block;font-size:19px;color:var(--navy)}
+.pstat span{font-size:11.5px;color:var(--muted)}
+html[data-theme="dark"] .pstat{background:#16222c}
+html[data-theme="dark"] .pstat b{color:var(--gold2)}
+.glist{margin-top:2px}
+.grow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed var(--line);font-size:13.5px}
+.grow:last-child{border-bottom:0}
+.grow .gname{color:var(--text)}
+.grow .gnum{font-weight:700;color:var(--navy);min-width:34px;text-align:left}
+.grow.tot{margin-top:6px;border-top:1px solid var(--line);font-weight:700}
+html[data-theme="dark"] .grow .gnum{color:var(--gold2)}

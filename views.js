@@ -1723,7 +1723,9 @@ function vFam(b64){
   var html = '<section class="hero"><h1>'+esc(nm)+'</h1><div class="sub">استمارة بيانات الأسرة' + (o.church ? ' — ' + esc(o.church) : '') + '</div></section>';
   html += '<div class="card" style="margin-top:12px"><div class="muted">'+(direct?'املا بيانات الأسرة واضغط «ابعث الاستمارة». هتوصل للرعية من غير كود.':'املا اللي تقدر عليه واضغط «اعمل الكود». الكود هتبعته لأبوك الكاهن وهو يضيفه عندنا.')+'</div>' +
     '<label class="f"><span>اسم رب الأسرة *</span><input id="famHead" type="text"></label>' +
+    '<label class="f"><span>وظيفة الأب (اختياري)</span><input id="famFatherJob" type="text" list="famJobF" placeholder="مثال: مدرّس"></label>' +
     '<label class="f"><span>اسم الأم</span><input id="famMother" type="text"></label>' +
+    '<label class="f"><span>وظيفة الأم (اختياري)</span><input id="famMotherJob" type="text" list="famJobM" placeholder="مثال: ربة منزل"></label>' +
     '<label class="f"><span>عدد أفراد البيت</span><input id="famMembers" type="number" inputmode="numeric" dir="ltr" min="0"></label>' +
     '<div class="fsec">الأطفال (الاسم، السن، الصف الدراسي، تليفون الطفل) — كل طفل في سطر</div><div id="famChildren">' + famChildRow() + '</div>' +
     '<button class="btn sm" type="button" data-act="fam-add-child">＋ ضيف طفل</button>' +
@@ -1827,6 +1829,48 @@ function vFamInbox(){
   }
   return html;
 }
+/* ---------- إحصائيات الأسر أسفل الصفحة (ظاهرة دايمًا) ---------- */
+function peopleStatsHtml(shown, total, filterOn, nodeName){
+  var fams = shown.length, people = 0, unknown = 0, adults = 0, kids = 0;
+  var onList = {}, offList = {};
+  shown.forEach(function(e){
+    var f = (e && e.f) || {};
+    people += Number(f.members) || 0;
+    famKidsList(f.children).forEach(function(k){
+      kids++;
+      var g = String(k.g||'').trim();
+      if(!g){ unknown++; return; }
+      var st = svcStageFromGrade(g);
+      if(st === 'adult'){ adults++; return; }
+      if(!st){ unknown++; return; }
+      if(GRADE_LIST.indexOf(g) >= 0) onList[g] = (onList[g]||0)+1;
+      else offList[g] = (offList[g]||0)+1;
+    });
+  });
+  var rows = GRADE_LIST.filter(function(g){ return onList[g]; }).map(function(g){
+    return '<div class="grow"><span class="gname">'+esc(g)+'</span><span class="gnum">'+fmt(onList[g])+'</span></div>';
+  }).join('');
+  var extra = Object.keys(offList).map(function(g){
+    return '<div class="grow"><span class="gname">'+esc(g)+'</span><span class="gnum">'+fmt(offList[g])+'</span></div>';
+  }).join('');
+  var label = filterOn
+    ? 'الأرقام دي لنتيجة الفلتر ('+fams+' من '+total+' أسرة)'
+    : 'الأرقام دي لكل أسر الرعية تحت «'+nodeName+'»';
+  return '<div class="sec"><div class="sec-head"><h2>إحصائيات الأسر</h2><span class="count">'+fams+'</span></div>' +
+    '<div class="card">' +
+    '<div class="muted" style="font-size:12.5px;margin-bottom:8px">'+esc(label)+'</div>' +
+    '<div class="pstats">' +
+      '<div class="pstat"><b>'+fmt(fams)+'</b><span>عدد الأسر</span></div>' +
+      '<div class="pstat"><b>'+fmt(people)+'</b><span>عدد الأفراد</span></div>' +
+      '<div class="pstat"><b>'+fmt(kids)+'</b><span>عدد الأطفال</span></div>' +
+    '</div>' +
+    (rows || extra
+      ? '<div class="glist">' + rows + extra + '</div>'
+      : '<div class="muted" style="font-size:12.5px;margin-top:6px">لسه مفيش صفوف دراسية مسجّلة.</div>') +
+    (unknown ? '<div class="grow tot"><span class="gname">صف مش محدد أو فاضي</span><span class="gnum">'+fmt(unknown)+'</span></div>' : '') +
+    (adults ? '<div class="grow tot"><span class="gname">كلية / خريج (كبار)</span><span class="gnum">'+fmt(adults)+'</span></div>' : '') +
+    '</div></div>';
+}
 function vPeople(id){
   var n = byId(id);
   if(!n) return '<div class="card"><div class="empty">الصفحة دي مش موجودة.</div></div>';
@@ -1893,6 +1937,8 @@ function vPeople(id){
     return '<div class="card"><div class="kv"><span class="k">'+esc(f.head||'—')+'</span><span class="v" dir="ltr">'+esc((f.phones||[])[0]||'')+'</span></div>' +
       '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
       (f.mother?'الأم: '+esc(f.mother)+'<br>':'') +
+      (f.fatherJob?'وظيفة الأب: '+esc(f.fatherJob)+'<br>':'') +
+      (f.motherJob?'وظيفة الأم: '+esc(f.motherJob)+'<br>':'') +
       (f.members?'عدد أفراد البيت: '+esc(f.members)+'<br>':'') +
       kidsHtml +
       ((f.phones||[]).length?'التليفونات: <span dir="ltr">'+esc((f.phones||[]).join(' — '))+'</span><br>':'') +
@@ -1902,6 +1948,7 @@ function vPeople(id){
       ((!e.fromBox && f.id) ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open-reg" data-fid="'+esc(f.id)+'">فتح الاستمارة</button></div>' : '') +
       '</div>';
   }).join('') + '</div>';
+  html += peopleStatsHtml(shown, entries.length, filterOn, n.name);
   return html;
 }
 function vInbox(){

@@ -352,6 +352,7 @@ function famCollect(){
     if(p.length >= 7) phones.push(p.slice(0,15));
   });
   return { head:famClean(v('famHead'),80), mother:famClean(v('famMother'),60), members:famClean(v('famMembers'),3),
+    fatherJob:famClean(v('famFatherJob'),60), motherJob:famClean(v('famMotherJob'),60),
     children:children.slice(0,15), phones:phones.slice(0,4), address:famClean(v('famAddress'),120), notes:famClean(v('famNotes'),240) };
 }
 function famSubmit(b64){
@@ -504,9 +505,9 @@ function famMatch(f, q){
 }
 function famExportCsv(nodeId){
   var n = byId(nodeId);
-  var rows = [['رب الأسرة','الأم','عدد الأفراد','الأطفال','التليفونات','العنوان','ملاحظات']];
+  var rows = [['رب الأسرة','وظيفة الأب','الأم','وظيفة الأم','عدد الأفراد','الأطفال','التليفونات','العنوان','ملاحظات']];
   (S.families||[]).filter(function(f){ return f.nodeId === nodeId; }).forEach(function(f){
-    rows.push([f.head||'', f.mother||'', f.members||'', famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
+    rows.push([f.head||'', f.fatherJob||'', f.mother||'', f.motherJob||'', f.members||'', famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
   });
   download('الرعية-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
 }
@@ -781,13 +782,28 @@ function famPhonesCollect(sel){
   });
   return out.slice(0,6);
 }
+/* وظايف مقترحة من أسر الرعية نفسها — اقتراح بس، والكتابة الحرة شغالة */
+function famJobList(kind){
+  var seen = {}, out = [];
+  function add(v){ v = String(v||'').trim(); if(!v || v.length > 60) return; if(seen[v]) return; seen[v] = 1; out.push(v); }
+  (S.families||[]).forEach(function(f){ if(f) add(kind === 'father' ? f.fatherJob : f.motherJob); });
+  (S.boxItems||[]).forEach(function(x){ var d = (x && x.data) || {}; add(kind === 'father' ? d.fatherJob : d.motherJob); });
+  return out.sort(function(a,b){ return a.localeCompare(b,'ar'); }).slice(0, 60);
+}
+function famJobDatalists(){
+  return '<datalist id="famJobF">'+famJobList('father').map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join('')+'</datalist>' +
+         '<datalist id="famJobM">'+famJobList('mother').map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join('')+'</datalist>';
+}
 function famSectionsHtml(d){
   d = d || {};
   var kids = famKidsList(d.children).map(famChildRow).join('');
   var phones = (Array.isArray(d.phones)?d.phones:[]).map(famPhoneRow).join('');
   return '<div class="fsec">بيانات الأسرة</div>' +
+    famJobDatalists() +
     '<label class="f"><span>رب الأسرة</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
+    '<label class="f"><span>وظيفة الأب</span><input id="foFatherJob" type="text" list="famJobF" placeholder="اختياري" value="'+esc(d.fatherJob||'')+'"></label>' +
     '<label class="f"><span>الأم</span><input id="foMother" type="text" value="'+esc(d.mother||'')+'"></label>' +
+    '<label class="f"><span>وظيفة الأم</span><input id="foMotherJob" type="text" list="famJobM" placeholder="اختياري" value="'+esc(d.motherJob||'')+'"></label>' +
     '<label class="f"><span>عدد أفراد البيت</span><input id="foMembers" type="number" inputmode="numeric" dir="ltr" min="0" value="'+esc(d.members||'')+'"></label>' +
     '<div class="fsec">الأطفال</div><div id="foKids">'+kids+'</div>' +
     '<button class="btn sm" type="button" data-act="fam-kid-add">＋ ضيف طفل</button>' +
@@ -804,6 +820,7 @@ function famFieldsRead(){
   var phones = famPhonesCollect('#foPhones');
   var kids = famKidsCollect('#foKids');
   return { d: { head:head, mother:famClean(val('foMother'),60), members:famClean(val('foMembers'),3),
+    fatherJob:famClean(val('foFatherJob'),60), motherJob:famClean(val('foMotherJob'),60),
     children:kids, phones:phones, address:famClean(val('foAddress'),120), notes:famClean(val('foNotes'),240) } };
 }
 function famInfoHtml(o){
@@ -879,6 +896,7 @@ function famSaveEdits(req){
   (S.families||[]).forEach(function(f){
     if(f && f.fp === fp){
       f.head=it.data.head; f.mother=it.data.mother; f.members=it.data.members;
+      f.fatherJob=it.data.fatherJob; f.motherJob=it.data.motherJob;
       f.children=it.data.children; f.phones=it.data.phones; f.address=it.data.address; f.notes=it.data.notes; f.up=Date.now();
     }
   });
@@ -914,6 +932,7 @@ function famSaveReg(fid){
   var r = famFieldsRead();
   if(r.err){ alert(r.err); return; }
   f.head=r.d.head; f.mother=r.d.mother; f.members=r.d.members;
+  f.fatherJob=r.d.fatherJob; f.motherJob=r.d.motherJob;
   f.children=r.d.children; f.phones=r.d.phones; f.address=r.d.address; f.notes=r.d.notes;
   f.up = Date.now();
   logAdd(f.nodeId, 'أسرة', 'عدّل أسرة ' + f.head, String(f.fp||''));
@@ -934,6 +953,7 @@ function famRegister(req){
   pushUndo('إضافة أسرة ' + (d.head||''));
   S.families = S.families || [];
   S.families.push({ id:uid(), nodeId:it.village, head:String(d.head||''), mother:String(d.mother||''), members:String(d.members||''),
+    fatherJob:String(d.fatherJob||''), motherJob:String(d.motherJob||''),
     children:famKidsList(d.children), phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
     at:Number(it.at)||Date.now(), up:Date.now(), fp:fp });
   logAdd(it.village, 'أسرة', 'أضاف أسرة ' + (d.head||'') + ' من استمارة وصلت', fp);
