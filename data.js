@@ -44,6 +44,20 @@ var SVC_KEYS = [
   ['liturgies','مواعيد القداسات'], ['sunday','مدارس الأحد'], ['meetings','الاجتماعات'],
   ['visitation','الافتقاد'], ['social','الخدمات الاجتماعية']
 ];
+/* الصفوف الدراسية: قائمة اختيار واحدة — بنفس الترتيب ده بالظبط */
+var GRADE_LIST = ['كي جي 1','كي جي 2','أولى ابتدائي','ثانية ابتدائي','ثالثة ابتدائي','رابعة ابتدائي',
+  'خامسة ابتدائي','سادسة ابتدائي','أولى إعدادي','ثانية إعدادي','ثالثة إعدادي',
+  'أولى ثانوي فني','ثانية ثانوي فني','ثالثة ثانوي فني','أولى ثانوي عام','ثانية ثانوي عام','ثالثة ثانوي عام',
+  'أولى كلية','ثانية كلية','ثالثة كلية','رابعة كلية','خريج'];
+function gradeInList(g){ return GRADE_LIST.indexOf(String(g||'').trim()) >= 0; }
+/* خيارات الصف: القائمة، ولو القيمة المحفوظة قديمة/مختلفة بتفضل معروضة ومختارة */
+function gradeOptionsHtml(cur){
+  var v = String(cur||'').trim();
+  var html = '<option value="">الصف الدراسي</option>' +
+    GRADE_LIST.map(function(g){ return '<option value="'+g+'"'+(g===v?' selected':'')+'>'+g+'</option>'; }).join('');
+  if(v && !gradeInList(v)) html += '<option value="'+esc(v)+'" selected>'+esc(v)+' (محفوظ)</option>';
+  return html;
+}
 var SVC_DEFAULT = ['مدارس الأحد','إعدادي','ثانوي','شباب','شمامسة'];
 function blankSvcList(){
   return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', servants:0, served:0, servedSrc:'', youth:0, fixed:true }; });
@@ -73,7 +87,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.62';
+var APP_VERSION = '1.6.63';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 /* أنواع الوحدة الرعوية: قرية / حي / مربع — الحي اللي جواه مربعات أو قرى مش بيتحسب لوحده عشان ما يحصلش عد مزدوج */

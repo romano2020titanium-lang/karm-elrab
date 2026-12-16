@@ -481,7 +481,7 @@ function famChildRow(c){
       '<button class="xclose mini danger" type="button" data-act="fam-del-row">✕</button></div>' +
     '<div style="display:flex;gap:6px;margin-top:6px">' +
       '<input class="fch-a" type="number" inputmode="numeric" dir="ltr" min="0" placeholder="السن" value="'+esc(c.a)+'" style="flex:1">' +
-      '<input class="fch-g" type="text" placeholder="الصف الدراسي" value="'+esc(c.g)+'" style="flex:2">' +
+      '<select class="fch-g" style="flex:2" aria-label="الصف الدراسي">'+gradeOptionsHtml(c.g)+'</select>' +
       '<input class="fch-p" type="tel" dir="ltr" placeholder="تليفون الطفل" value="'+esc(c.p)+'" style="flex:2">' +
     '</div></div>';
 }
@@ -673,6 +673,8 @@ function svcNorm(s){
 function svcStageFromGrade(g){
   var t = svcNorm(g);
   if(!t) return '';
+  /* كلية/خريج: كبار — مش بيتحسبوا في مدارس الأحد ولا إعدادي ولا ثانوي */
+  if(/كليه|خريج|جامعه|جامعي|معاهد|معهد/.test(t)) return 'adult';
   if(/^kg/.test(t) || /(^|\s)(kg|كي\s*جي|كيجي|حضانه|تمهيدي|تمهيدى|بيبي)(\s|$|[0-9])/.test(t)) return 'kg';
   if(/ابتدائ|ابتداي|primary|بريمر/.test(t)) return 'prim';
   if(/اعداد|prep/.test(t)) return 'prep';
@@ -692,7 +694,7 @@ function svcStageOfChild(c){
   var k = famKidNorm(c);
   if(!k) return '';
   var st = svcStageFromGrade(k.g);
-  if(st) return st;
+  if(st) return st;                 /* adult كمان مرحلة مقروءة — مش بنرجع للسن */
   return svcStageFromAge(k.a);
 }
 function svcBucketOfStage(st){

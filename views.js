@@ -464,7 +464,7 @@ function vNode(id){
               var anyAuto = sv.some(function(x){ return x.servedSrc === 'auto'; });
               if(!anyAuto) return '';
               return '<div class="muted svcnote">الأرقام التلقائية في «المخدومين» من أطفال الأسر المسجّلة في الرعية تحت «'+esc(n.name)+'» ('+fmt(ai.families)+' أسرة، '+fmt(ai.kids)+' طفل) — الاستمارات اللي وصلت ولسه ما اتضافتش مش محسوبة.</div>' +
-                (ai.unplaced ? '<div class="muted svcnote">غير محدد: <b>'+fmt(ai.unplaced)+'</b> طفل (صف مش مفهوم أو أكبر من الثانوي) — مش داخل في أي خدمة.</div>' : '');
+                (ai.unplaced ? '<div class="muted svcnote">غير محدد: <b>'+fmt(ai.unplaced)+'</b> (صف مش مفهوم، أو كلية/خريج، أو أكبر من الثانوي) — مش داخل في أي خدمة.</div>' : '');
             })()
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
 
