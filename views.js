@@ -1769,28 +1769,75 @@ function vPeople(id){
   var n = byId(id);
   if(!n) return '<div class="card"><div class="empty">الصفحة دي مش موجودة.</div></div>';
   var q = String(S.peopleQ||'').trim();
-  var all = (S.families||[]).filter(function(f){ return f.nodeId === id; }).concat(typeof boxFamList === 'function' ? boxFamList(id) : []);
-  var list = all.filter(function(f){ return famMatch(f, q); });
+  var F = S.peopleF || (S.peopleF = { grade:'' });
+  var entries = (typeof peopleAllFamilies === 'function') ? peopleAllFamilies(id) : [];
+  var gradeMap = {};
+  entries.forEach(function(e){
+    famKidsList((e.f||{}).children).forEach(function(c){
+      var g = String(c.g||'').trim();
+      if(g) gradeMap[g] = (gradeMap[g]||0) + 1;
+    });
+  });
+  var grades = Object.keys(gradeMap).sort(function(a,b){ return gradeMap[b]-gradeMap[a] || a.localeCompare(b,'ar'); });
+  var shown = entries.filter(function(e){
+    if(q && !famMatch(e.f, q)) return false;
+    if(F.grade && !famKidsList((e.f||{}).children).some(function(c){ return String(c.g||'').trim() === F.grade; })) return false;
+    return true;
+  });
+  var filterOn = !!(F.grade || q);
   var html = '<section class="hero"><h1>الشعب</h1><div class="sub">'+esc(churchPlaceLabel(n))+'</div></section>' +
     '<div class="card"><div class="muted">استمارات الأسر اللي وصلت للقرية. أعداد الدفاتر الرسمية مش بتتغير.</div>' +
-    '<div class="kv"><span class="k">عدد الأسر في '+esc(n.name)+'</span><span class="v">'+all.length+'</span></div>' +
-    '<div class="row" style="margin-top:8px"><input id="peopleQ" type="search" placeholder="ابحث بالاسم أو التليفون" value="'+esc(q)+'" style="flex:1">' +
-    '<button class="btn sm" data-act="people-search">ابحث</button></div>' +
+    '<div class="kv"><span class="k">عدد الأسر في '+esc(n.name)+'</span><span class="v">'+(filterOn ? (shown.length + ' من ' + entries.length) : entries.length)+'</span></div>' +
     '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button>' +
     '<button class="btn sm" data-act="fam-export" data-id="'+esc(n.id)+'">'+ico('xls',16)+' Excel</button></div></div>';
-  if(!all.length) html += '<div class="empty">مفيش أسر مسجلة لسه. ابعت لينك الاستمارة للأسر، ولما يبعتوا الكود اضغط «استيراد أسرة».</div>';
-  else if(!list.length) html += '<div class="empty">مفيش نتايج للبحث ده.</div>';
-  else html += '<div class="sec"><div class="sec-head"><h2>الأسر</h2><span class="count">'+list.length+'</span></div>' + list.map(function(f){
+
+  /* الفلتر ظاهر دايمًا فوق قائمة الأسر */
+  html += '<div class="card" id="peopleFilterCard" style="position:sticky;top:0;z-index:20;padding:8px 10px;margin-top:10px;border-radius:14px">' +
+    '<div class="row" style="gap:6px;align-items:center">' +
+      '<input id="peopleQ" type="search" placeholder="أسرة: اسم رب الأسرة أو التليفون" value="'+esc(q)+'" style="flex:1;font-size:13.5px;padding:8px 10px">' +
+      '<button class="btn sm" data-act="people-search">ابحث</button>' +
+      (filterOn ? '<button class="btn sm danger" data-act="people-fclear" title="مسح الفلتر">✕</button>' : '') +
+    '</div>' +
+    (grades.length ? '<div style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:2px">' +
+      '<button class="btn sm'+(F.grade ? '' : ' primary')+'" data-act="people-grade" data-g="">كل الصفوف</button>' +
+      grades.map(function(g){
+        return '<button class="btn sm'+(F.grade === g ? ' primary' : '')+'" data-act="people-grade" data-g="'+esc(g)+'">'+esc(g)+' ('+gradeMap[g]+')</button>';
+      }).join('') + '</div>'
+      : '<div class="muted" style="margin-top:8px;font-size:12.5px">لسه مفيش صفوف دراسية مسجّلة لأطفال الأسر هنا.</div>') +
+    '</div>';
+
+  if(!entries.length) html += '<div class="empty">مفيش أسر مسجلة لسه. ابعت لينك الاستمارة للأسر، ولما يبعتوا الكود اضغط «استيراد أسرة».</div>';
+  else if(!shown.length) html += '<div class="empty">مفيش أسرة مطابقة للفلتر ده.</div>';
+  else html += '<div class="sec"><div class="sec-head"><h2>الأسر</h2><span class="count">'+shown.length+'</span></div>' + shown.map(function(e){
+    var f = e.f || {};
+    var kids = famKidsList(f.children);
+    var kidsHtml = '';
+    if(kids.length){
+      var ordered = kids.slice();
+      if(F.grade){
+        ordered.sort(function(a,b){
+          var am = (String(a.g||'').trim() === F.grade) ? 0 : 1;
+          var bm = (String(b.g||'').trim() === F.grade) ? 0 : 1;
+          return am - bm;
+        });
+      }
+      kidsHtml = 'الأطفال:<br>' + ordered.map(function(c){
+        var parts = famKidParts(c);
+        var line = esc(c.n || '—') + (parts.length ? ' — ' + esc(parts.join(' · ')) : '');
+        if(F.grade && String(c.g||'').trim() === F.grade) line = '<b>'+line+'</b>';
+        return line;
+      }).join('<br>') + '<br>';
+    }
     return '<div class="card"><div class="kv"><span class="k">'+esc(f.head||'—')+'</span><span class="v" dir="ltr">'+esc((f.phones||[])[0]||'')+'</span></div>' +
       '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
       (f.mother?'الأم: '+esc(f.mother)+'<br>':'') +
       (f.members?'عدد أفراد البيت: '+esc(f.members)+'<br>':'') +
-      ((f.children||[]).length?'الأطفال:<br>'+famKidsHtml(f)+'<br>':'') +
+      kidsHtml +
       ((f.phones||[]).length?'التليفونات: <span dir="ltr">'+esc((f.phones||[]).join(' — '))+'</span><br>':'') +
       (f.address?'العنوان: '+esc(f.address)+'<br>':'') +
       (f.notes?'ملاحظات: '+esc(f.notes):'') + '</div>' +
-      (f.fromBox && f.req ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open" data-req="'+esc(f.req)+'">فتح الاستمارة</button></div>' : '') +
-      ((!f.fromBox && f.id) ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open-reg" data-fid="'+esc(f.id)+'">فتح الاستمارة</button></div>' : '') +
+      (e.fromBox && f.req ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open" data-req="'+esc(f.req)+'">فتح الاستمارة</button></div>' : '') +
+      ((!e.fromBox && f.id) ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open-reg" data-fid="'+esc(f.id)+'">فتح الاستمارة</button></div>' : '') +
       '</div>';
   }).join('') + '</div>';
   return html;

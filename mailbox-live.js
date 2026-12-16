@@ -182,21 +182,40 @@ function boxFamList(nodeId){
       at:x.at, fromBox:true, req:String(x.request||''), village:String(x.village||''), fp:fpM };
   });
 }
-/* عدد الاستمارات الواردة لقرية: المسجّلة + اللي في الوارد، من غير تكرار */
-function peopleFormsCount(nodeId){
-  var seen = {}, n = 0;
+/* نطاق الشعب: القرية وكل ما تحتها */
+function peopleScopeIds(id){
+  var seen = {}, list = [];
+  function walk(nid){
+    if(!nid || seen[nid]) return;
+    seen[nid] = 1; list.push(nid);
+    (S.nodes||[]).forEach(function(x){ if(x && x.parentId === nid) walk(x.id); });
+  }
+  walk(id);
+  return list;
+}
+/* كل أسر النطاق: المسجّلة + الواردة، من غير تكرار */
+function peopleAllFamilies(id){
+  var ids = peopleScopeIds(id), seen = {}, out = [];
   (S.families||[]).forEach(function(f){
-    if(!f || f.nodeId !== nodeId) return;
+    if(!f || ids.indexOf(f.nodeId) < 0) return;
     var k = String(f.fp||'') || ('f:'+String(f.id||''));
-    if(seen[k]) return; seen[k] = 1; n++;
+    if(seen[k]) return; seen[k] = 1;
+    out.push({ f:f, fromBox:false, nodeId:f.nodeId, fp:k });
   });
   if(typeof boxFamList === 'function'){
-    boxFamList(nodeId).forEach(function(f){
-      var k = String(f.fp||'') || ('r:'+String(f.req||''));
-      if(seen[k]) return; seen[k] = 1; n++;
+    ids.forEach(function(vid){
+      boxFamList(vid).forEach(function(x){
+        var k = String(x.fp||'') || ('r:'+String(x.req||''));
+        if(seen[k]) return; seen[k] = 1;
+        out.push({ f:x, fromBox:true, nodeId:vid, fp:k });
+      });
     });
   }
-  return n;
+  return out;
+}
+/* عدد الاستمارات لقرية/مركز (بنفس نطاق صفحة الشعب) */
+function peopleFormsCount(nodeId){
+  return (typeof peopleAllFamilies === 'function') ? peopleAllFamilies(nodeId).length : 0;
 }
 function boxLink(id){
   var n = byId(id); if(!n) return;
@@ -779,7 +798,7 @@ function famDrop(req){
 function famScrollToList(){
   setTimeout(function(){
     try{
-      var el = document.getElementById('famArrived');
+      var el = document.getElementById('famArrived') || document.getElementById('peopleFilterCard');
       if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' });
     }catch(e){}
   }, 80);
@@ -788,10 +807,11 @@ function famScrollToList(){
 /* الفلتر بيفضل تحت الشريط العلوي وهو بينزل في القائمة */
 function famFilterFix(){
   try{
-    var bar = document.getElementById('famFilterCard');
-    if(!bar) return;
     var tb = document.getElementById('topbar');
     var h = tb ? Math.round(tb.getBoundingClientRect().height) : 0;
-    bar.style.top = h + 'px';
+    ['famFilterCard','peopleFilterCard'].forEach(function(id){
+      var bar = document.getElementById(id);
+      if(bar) bar.style.top = h + 'px';
+    });
   }catch(e){}
 }

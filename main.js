@@ -1931,7 +1931,9 @@ document.addEventListener('click', async function(ev){
   if(act === 'fam-save-reg'){ famSaveReg(el.getAttribute('data-fid')); return; }
   if(act === 'fam-register'){ famRegister(el.getAttribute('data-req')); return; }
   if(act === 'fam-drop'){ famDrop(el.getAttribute('data-req')); return; }
-  if(act === 'people-search'){ S.peopleQ = (document.getElementById('peopleQ')||{}).value || ''; render(); return; }
+  if(act === 'people-search'){ S.peopleQ = String((document.getElementById('peopleQ')||{}).value || '').trim(); render(); famScrollToList(); return; }
+  if(act === 'people-grade'){ S.peopleF = S.peopleF || { grade:'' }; S.peopleF.grade = el.getAttribute('data-g') || ''; saveData(); render(); famScrollToList(); return; }
+  if(act === 'people-fclear'){ S.peopleQ = ''; S.peopleF = { grade:'' }; saveData(); render(); famScrollToList(); return; }
   if(act === 'fam-grade'){ S.famF = S.famF || { grade:'', q:'' }; S.famF.grade = el.getAttribute('data-g') || ''; saveData(); render(); famScrollToList(); return; }
   if(act === 'fam-fq'){ S.famF = S.famF || { grade:'', q:'' }; S.famF.q = String((document.getElementById('famFq')||{}).value || '').trim(); saveData(); render(); famScrollToList(); return; }
   if(act === 'fam-fclear'){ S.famF = { grade:'', q:'' }; saveData(); render(); famScrollToList(); return; }
