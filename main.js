@@ -47,7 +47,7 @@ function route(){
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', famLinks:'لينكات الأسر', people:'الشعب' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', famLinks:'لينكات الأسر', people:'الرعية' };
 
 var VERSE = 'أنا الكرمة وأنتم الأغصان';
 var VERSE_REF = 'يو ١٥:٥';
@@ -260,7 +260,7 @@ function svcNumSheet(nodeId, sid){
     '<div class="card" style="margin:0">' +
     '<div class="muted" style="margin-bottom:8px">'+esc(x.name)+' — '+esc(n.name)+'</div>' +
     (autoVal !== null
-      ? '<div class="kv"><span class="k">التلقائي من أسر الشعب</span><span class="v">'+fmt(autoVal)+'</span></div>'
+      ? '<div class="kv"><span class="k">التلقائي من أسر الرعية</span><span class="v">'+fmt(autoVal)+'</span></div>'
       : '<div class="muted">الخدمة دي مالهاش مصدر تلقائي — الرقم بيتكتب بإيدك.</div>') +
     '<label class="f" style="margin-top:10px"><span>العدد اللي انت عايزه</span><input id="svcNumVal" type="number" inputmode="numeric" min="0" dir="ltr" value="'+(manual ? (Number(x.served)||0) : '')+'" placeholder="'+(autoVal !== null ? String(autoVal) : '0')+'"></label>' +
     '<button class="btn primary block" style="margin-top:10px" type="button" data-act="svc-num-save" data-node="'+esc(String(n.id))+'" data-sid="'+esc(String(x.id||''))+'">حفظ كرقم يدوي</button>' +

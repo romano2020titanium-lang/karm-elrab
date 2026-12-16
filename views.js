@@ -463,7 +463,7 @@ function vNode(id){
               var ai = svcAutoInfo(n.id);
               var anyAuto = sv.some(function(x){ return x.servedSrc === 'auto'; });
               if(!anyAuto) return '';
-              return '<div class="muted svcnote">الأرقام التلقائية في «المخدومين» من أطفال الأسر المسجّلة في الشعب تحت «'+esc(n.name)+'» ('+fmt(ai.families)+' أسرة، '+fmt(ai.kids)+' طفل) — الاستمارات اللي وصلت ولسه ما اتضافتش مش محسوبة.</div>' +
+              return '<div class="muted svcnote">الأرقام التلقائية في «المخدومين» من أطفال الأسر المسجّلة في الرعية تحت «'+esc(n.name)+'» ('+fmt(ai.families)+' أسرة، '+fmt(ai.kids)+' طفل) — الاستمارات اللي وصلت ولسه ما اتضافتش مش محسوبة.</div>' +
                 (ai.unplaced ? '<div class="muted svcnote">غير محدد: <b>'+fmt(ai.unplaced)+'</b> طفل (صف مش مفهوم أو أكبر من الثانوي) — مش داخل في أي خدمة.</div>' : '');
             })()
           : '<div class="empty">مفيش خدمات مسجلة. اضغط تعديل وزوّدها.</div>') +
@@ -1847,7 +1847,7 @@ function vPeople(id){
     return true;
   });
   var filterOn = !!(F.grade || q);
-  var html = '<section class="hero"><h1>الشعب</h1><div class="sub">'+esc(churchPlaceLabel(n))+'</div></section>' +
+  var html = '<section class="hero"><h1>الرعية</h1><div class="sub">'+esc(churchPlaceLabel(n))+'</div></section>' +
     '<div class="card"><div class="muted">استمارات الأسر اللي وصلت للقرية. أعداد الدفاتر الرسمية مش بتتغير.</div>' +
     '<div class="kv"><span class="k">عدد الأسر في '+esc(n.name)+'</span><span class="v">'+(filterOn ? (shown.length + ' من ' + entries.length) : entries.length)+'</span></div>' +
     '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button>' +

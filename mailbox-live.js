@@ -99,7 +99,7 @@
     submit: function(cap, request, data, url, fp){ return post({ action:'submit', cap:cap, request:request, data:data, fp:String(fp||'') }, 20000, url); }
   };
 })(window);
-/* الشعب: صندوق المطرانية + استمارة الأسرة + الكود + الاستيراد */
+/* الرعية: صندوق المطرانية + استمارة الأسرة + الكود + الاستيراد */
 /* تحويل الأرقام العربية-الهندية والفارسية إلى إنجليزية قبل أي حساب */
 function arNum(v){
   if(v === null || v === undefined) return 0;
@@ -170,7 +170,7 @@ function boxApply(items, after, manual){
     var d0 = it.data || {};
     var hasId0 = !!(d0.head || (d0.phones||[])[0]);
     var fp0 = String(it.fp||'') || (hasId0 ? famFp(it.village, d0.head, (d0.phones||[])[0]) : '');
-    /* لو الأسرة دي مسجلة خلاص بالكود، مش بنكررها تاني تحت «الشعب» */
+    /* لو الأسرة دي مسجلة خلاص بالكود، مش بنكررها تاني تحت «الرعية» */
     if(fp0 && (S.families||[]).some(function(f){ return f && f.fp === fp0; })){ seen[it.request] = 1; return; }
     S.boxItems.push({ request:it.request, village:it.village, kind:it.kind, at:Number(it.at)||Date.now(), data:d0, fp:fp0 });
   });
@@ -224,7 +224,7 @@ function boxFamList(nodeId){
       at:x.at, fromBox:true, req:String(x.request||''), village:String(x.village||''), fp:fpM };
   });
 }
-/* نطاق الشعب: القرية وكل ما تحتها */
+/* نطاق الرعية: القرية وكل ما تحتها */
 function peopleScopeIds(id){
   var seen = {}, list = [];
   function walk(nid){
@@ -255,7 +255,7 @@ function peopleAllFamilies(id){
   }
   return out;
 }
-/* عدد الاستمارات لقرية/مركز (بنفس نطاق صفحة الشعب) */
+/* عدد الاستمارات لقرية/مركز (بنفس نطاق صفحة الرعية) */
 function peopleFormsCount(nodeId){
   return (typeof peopleAllFamilies === 'function') ? peopleAllFamilies(nodeId).length : 0;
 }
@@ -323,7 +323,7 @@ function boxSubmit(o, data){
     if(r){ r.style.display='block'; r.innerHTML='<button class="btn" type="button" data-act="fam-code" data-b="'+esc(window.__boxB64||'')+'">اعمل كود بدل الإرسال</button>'; }
   });
 }
-/* ---------- الشعب: استمارة الأسرة + الكود + الاستيراد ---------- */
+/* ---------- الرعية: استمارة الأسرة + الكود + الاستيراد ---------- */
 var FAM_DAYS = 10;
 function famNode(b64){
   try{
@@ -508,7 +508,7 @@ function famExportCsv(nodeId){
   (S.families||[]).filter(function(f){ return f.nodeId === nodeId; }).forEach(function(f){
     rows.push([f.head||'', f.mother||'', f.members||'', famKidsText(f), (f.phones||[]).join(' — '), f.address||'', f.notes||'']);
   });
-  download('شعب-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
+  download('الرعية-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
 }
 
 
@@ -661,7 +661,7 @@ function vSetup(){
     '</div>';
 }
 
-/* ---------- تعبئة «عدد المخدومين» تلقائيًا من أطفال أسر الشعب ---------- */
+/* ---------- تعبئة «عدد المخدومين» تلقائيًا من أطفال أسر الرعية ---------- */
 function svcArNum(s){ return String(s==null?'':s).replace(/[٠-٩]/g,function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[۰-۹]/g,function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }); }
 function svcNorm(s){
   var t = svcArNum(s).toLowerCase();
@@ -709,7 +709,7 @@ function svcBucketForName(name){
   if(/ثانو/.test(t)) return 'sec';
   return '';
 }
-/* أطفال أسر الشعب المسجّلة تحت الوحدة وكل اللي تحتها */
+/* أطفال أسر الرعية المسجّلة تحت الوحدة وكل اللي تحتها */
 function svcAutoInfo(nodeId){
   var ids = peopleScopeIds(nodeId);
   var out = { families:0, kids:0, sunday:0, prep:0, sec:0, unplaced:0 };
