@@ -314,10 +314,11 @@ function vNode(id){
     (isIncomplete(n) ? '<div class="churchline" style="color:#ffd8a8">لسه ما اتملاش — اضغط تعديل واكتب بياناته</div>' : '') +
     pills(t) + '</section>';
 
-  var catSumV = (Number(n.stats.men)||0) + (Number(n.stats.women)||0) + (Number(n.stats.children)||0);
+  /* المقارنة بمجموع الفئات كاملًا (رجال + نساء + أطفال + شباب) — نفس حساب nodeWarnings */
+  var catSumV = catSum(n.stats);
   var indV = Number(n.stats.individuals)||0;
   if(n.type !== 'region' && (catSumV || indV) && catSumV !== indV){
-    html += '<div class="softwarn">التفصيل مش مطابق لإجمالي الأفراد — رجال + نساء + أطفال = '+fmt(catSumV)+'، والأفراد '+fmt(indV)+'.</div>';
+    html += '<div class="softwarn">التفصيل مش مطابق لإجمالي الأفراد — رجال + نساء + أطفال + شباب = '+fmt(catSumV)+'، والأفراد '+fmt(indV)+'.</div>';
   }
 
   var wl = nodeWarnings(n);
@@ -346,7 +347,7 @@ function vNode(id){
   }
   if(n.type === 'village'){
     html += '<div class="row" style="margin-top:8px">' +
-      '<a class="btn sm" href="#/people/'+esc(n.id)+'">'+ico('user',16)+' الشعب ('+((S.families||[]).filter(function(f){ return f.nodeId === n.id; }).length)+')</a>' +
+      '<a class="btn sm" href="#/people/'+esc(n.id)+'">'+ico('user',16)+' الاستمارات ('+(typeof peopleFormsCount==='function' ? peopleFormsCount(n.id) : (S.families||[]).filter(function(f){ return f.nodeId === n.id; }).length)+')</a>' +
       '<button class="btn sm" data-act="fam-link" data-id="'+esc(n.id)+'">'+ico('upload',16)+' لينك استمارة أسرة</button></div>';
   }
   if(n.type !== 'region'){
