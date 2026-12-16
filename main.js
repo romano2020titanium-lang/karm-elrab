@@ -313,6 +313,7 @@ function sacrAddBapt(){
     '<div class="muted" style="font-size:12.5px;margin-bottom:6px">اكتب اسم الطفل واسم الأب — التطبيق يدوّر عليهم في الاستمارات.</div>' +
     sacrLookup('c','اسم الطفل','','') +
     sacrLookup('f','اسم الأب','','') +
+    '<div id="sbPrev"></div>' +
     '<label class="f"><span>اسم الأم</span><input id="sbMother" type="text" placeholder="اختياري"></label>' +
     '<label class="f"><span>تاريخ المعمودية</span><input id="sbDate" type="date" value="'+attToday()+'"></label>' +
     '<label class="f"><span>تاريخ الميلاد</span><input id="sbBirth" type="date"></label>' +
@@ -322,6 +323,28 @@ function sacrAddBapt(){
     sacrParishField() +
     '<button class="btn primary block" style="margin-top:10px" type="button" data-act="sacr-save-bapt">حفظ المعمودية</button>' +
     '</div>');
+}
+function sacrBaptPreview(){
+  var box = document.getElementById('sbPrev');
+  if(!box) return;
+  var fid = sacrVal('sf_f'), cname = sacrVal('sk_c');
+  var f = fid ? famRegItem(fid) : null;
+  if(!f){ box.innerHTML = ''; return; }
+  var n = byId(f.nodeId);
+  var head = '<b>الأسرة:</b> ' + esc(f.head||'—') + (n ? ' · ' + esc(n.name) : '');
+  if(!cname){
+    box.innerHTML = '<div class="sacrprev">' + head + '<br>اكتب اسم الطفل عشان تشوف إيه اللي هيتضاف.</div>';
+    return;
+  }
+  var dup = famKidsList(f.children).some(function(k){ return svcNorm(k.n) === svcNorm(cname); });
+  if(dup){
+    box.innerHTML = '<div class="sacrprev">' + head + '<br>الطفل «' + esc(cname) + '» موجود بالفعل في الأسرة دي — مش هيتضاف تاني.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="sacrprev">' + head +
+    '<br>هيتضاف طفل باسم <b>' + esc(cname) + '</b> في أسرة <b>' + esc(f.head||'—') + '</b>' + (n ? ' — ' + esc(n.name) : '') + '.' +
+    '<br><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="sbAddKid" checked> ضيفه لأطفال الأسرة</label>' +
+    '<div class="muted" style="font-size:12px;margin-top:4px">بيتضاف بالاسم بس — الصف والتليفون فاضيين، وتكملهم من ملف الأسرة وقت ما تحب.</div></div>';
 }
 function sacrAddDeath(){
   openSheet('<div class="grab"></div><div class="sheet-head"><h3>وفاة</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
@@ -379,15 +402,29 @@ function sacrSaveBapt(){
   if(!c || !f){ alert('اكتب اسم الطفل واسم الأب.'); return; }
   var ff = sacrVal('sf_f');
   var nodeId = sacrVal('sacrParishSheet') || sacrFamNode(ff) || '';
-  var sc = sacrOf();
-  sc.baptisms.unshift({ id:uid(), at:Date.now(), cName:c, cFid:sacrVal('sf_c'),
+  var fam = ff ? famRegItem(ff) : null;
+  var cb = document.getElementById('sbAddKid');
+  var wantKid = cb ? !!cb.checked : false;
+  var dup = fam ? famKidsList(fam.children).some(function(k){ return svcNorm(k.n) === svcNorm(c); }) : false;
+  var rec = { id:uid(), at:Date.now(), cName:c, cFid:sacrVal('sf_c'),
     fName:f, fFid:ff, fFromForm:!!ff, mName:sacrVal('sbMother'),
     date:sacrVal('sbDate'), birth:sacrVal('sbBirth'), church:sacrVal('sbChurch'),
-    priest:sacrVal('sbPriest'), notes:sacrVal('sbNotes'), nodeId:nodeId });
+    priest:sacrVal('sbPriest'), notes:sacrVal('sbNotes'), nodeId:nodeId, kidAdded:null };
+  var addedMsg = '';
+  if(fam && wantKid && !dup){
+    fam.children = famKidsList(fam.children);
+    fam.children.push({ n:c, a:'', g:'', p:'' });
+    fam.up = Date.now();
+    rec.kidAdded = { fid:String(fam.id), name:c };
+    addedMsg = ' واتضاف لأطفال أسرة ' + (fam.head||'');
+  }
+  var sc = sacrOf();
+  sc.baptisms.unshift(rec);
   sc.baptisms = sacrFixed(sc).baptisms;
-  logAdd(nodeId, 'أسرار', 'سجّل معمودية ' + c + ' (أب: ' + f + ')');
+  logAdd(nodeId, 'أسرار', 'سجّل معمودية ' + c + ' (أب: ' + f + ')' + (rec.kidAdded ? ' + ضاف الطفل للأسرة' : ''));
   try{ svcAutoSync(); }catch(e){}
   saveData(); closeSheet(); render();
+  if(addedMsg) alert('اتسجلت المعمودية' + addedMsg + '.');
 }
 function sacrSaveDeath(){
   var name = sacrVal('sk_d'), fid = sacrVal('sf_d'), role = sacrVal('sdRole') || 'other';
@@ -414,6 +451,19 @@ function sacrDel(kind, id){
     saveData(); render(); return;
   }
   if(kind === 'b'){
+    var rb = (sc.baptisms||[]).filter(function(x){ return String(x.id) === String(id); })[0];
+    var kf = (rb && rb.kidAdded && rb.kidAdded.fid) ? famRegItem(rb.kidAdded.fid) : null;
+    if(kf && rb.kidAdded.name){
+      uiConfirm('تحذف سجل المعمودية؟ الطفل «' + rb.kidAdded.name + '» اللي اتضاف لأطفال أسرة ' + (kf.head||'') + ' هيتشال من أطفال الأسرة كمان.').then(function(ok){
+        if(!ok) return;
+        kf.children = famKidsList(kf.children).filter(function(k){ return svcNorm(k.n) !== svcNorm(rb.kidAdded.name); });
+        kf.up = Date.now();
+        sc.baptisms = drop(sc.baptisms);
+        logAdd(kf.nodeId, 'أسرار', 'حذف سجل معمودية ' + rb.kidAdded.name + ' وشال الطفل من الأسرة');
+        saveData(); render();
+      });
+      return;
+    }
     sc.baptisms = drop(sc.baptisms);
     logAdd('', 'أسرار', 'حذف سجل معمودية');
     saveData(); render(); return;
@@ -1724,6 +1774,7 @@ document.addEventListener('input', function(ev){
     var rEl = document.getElementById('sdRole'); if(rEl) rEl.value = '';
     var pv = document.getElementById('sdPrev'); if(pv) pv.innerHTML = '';
   }
+  if(key === 'c' || key === 'f') sacrBaptPreview();
   sacrSearchRender(key);
 });
 document.addEventListener('change', function(ev){
@@ -1908,6 +1959,7 @@ document.addEventListener('click', async function(ev){
       var rEl = document.getElementById('sdRole'); if(rEl) rEl.value = sKind || 'other';
       sacrDeathPreview(sName, sFid, sKind);
     }
+    if(sKey === 'f') sacrBaptPreview();
     return;
   }
   if(act === 'sacr-save-marr'){ sacrSaveMarr(); return; }
