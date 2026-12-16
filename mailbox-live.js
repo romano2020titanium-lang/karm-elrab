@@ -122,45 +122,77 @@ function boxSave(){
     if(msg){ msg.className='loc-msg bad'; msg.textContent='الإعداد اتسجل، لكن الاتصال ما تمش ('+((e&&e.message)||'؟')+'). راجع المفتاح والرابط.'; }
   });
 }
-function boxPull(manual){
-  if(!window.KarmBox || !KarmBox.has()){ if(manual) alert('لسه ما اتربطتش استمارات الرعية. اربطها من «المزيد» ← «ربط استمارات الرعية».'); return; }
-  if(navigator.onLine === false){ if(manual) alert('مفيش نت دلوقتي. الاستمارات هتظهر أول ما النت يرجع.'); return; }
-  /* مسح كامل كل مرة: رقم الصف في الشيت بيتكرر بعد أي حذف، فالسحب من آخر رقم
-     كان بيخلي أي استمارة تاخد نفس الرقم مستحيلة الظهور. التكرار مأمّن برقم الطلب. */
-  var after = 0;
-  KarmBox.pull(after).then(function(r){
-    var items = r.items || [];
-    if(!items.length && !manual) return;
-    S.boxItems = S.boxItems || [];
-    var seen = {}; S.boxItems.forEach(function(x){ seen[x.request] = 1; });
-    var beforePend = JSON.stringify(S.boxPending||[]);
-    var pool = (S.boxPending||[]).filter(function(x){ return x && x.request && !seen[x.request]; }).concat(items);
-    var added = 0, stillPending = [];
-    pool.forEach(function(it){
-      if(!it || !it.request || seen[it.request]) return;
-      if((S.boxDropped||[]).indexOf(String(it.request)) >= 0){ seen[it.request] = 1; return; }   /* اتحذفت من الوارد */
-      if(!it.village || !byId(it.village)){ stillPending.push(it); return; }   /* القرية مش موجودة: بنحتفظ بيها بدل ما تضيع */
-      seen[it.request] = 1; added++;
-      var d0 = it.data || {};
-      var hasId0 = !!(d0.head || (d0.phones||[])[0]);
-      var fp0 = String(it.fp||'') || (hasId0 ? famFp(it.village, d0.head, (d0.phones||[])[0]) : '');
-      /* لو الأسرة دي مسجلة خلاص بالكود، مش بنكررها تاني تحت «الشعب» */
-      if(fp0 && (S.families||[]).some(function(f){ return f && f.fp === fp0; })){ seen[it.request] = 1; return; }
-      S.boxItems.push({ request:it.request, village:it.village, kind:it.kind, at:Number(it.at)||Date.now(), data:d0, fp:fp0 });
+var BOX_OVERLAP = 30;      /* صفحة تداخل: بتمسك أي زحزحة من حذف صف */
+var BOX_MAX_PAGES = 6;     /* سقف الصفحات في السحبة الواحدة */
+/* بنسحب من آخر موضع ناقص صفحة تداخل. الموضع مجرد وسيلة نقل — الهوية دايمًا request. */
+function boxFetchPages(startAt){
+  var after = startAt, pages = 0, more = true, out = [];
+  function step(){
+    if(!more || pages >= BOX_MAX_PAGES) return Promise.resolve();
+    pages++;
+    return KarmBox.pull(after).then(function(r){
+      var items = (r && r.items) || [];
+      for(var i=0;i<items.length;i++) out.push(items[i]);
+      var next = Number(r && r.next);
+      if(!isFinite(next) || next < after){ more = false; return; }
+      after = next;
+      more = !!(r && r.more);
+      return step();
     });
-    S.boxPending = stillPending;
-    var nextCursor = Number(r.next)||Number(after)||0;
-    var moved = nextCursor !== (Number(S.boxCursor)||0);
-    S.boxCursor = nextCursor;
-    if(added || moved || JSON.stringify(stillPending) !== beforePend) saveData();
-    if(manual){
-      var extra = stillPending.length ? (' وفي '+stillPending.length+' استمارة لقرى مش موجودة عندك — هتظهر أول ما تضيف القرية.') : '';
-      alert(added ? ('اتضافت '+added+' استمارة.'+extra) : ('مفيش استمارات جديدة.'+extra));
-    } else if(added){
-      alert('وصلت '+added+' استمارة أسرة جديدة.');
+  }
+  return step().then(function(){ return { items: out, after: after }; });
+}
+function boxApply(items, after, manual){
+  items = items || [];
+  var known = Number(S.boxCursor);
+  var cursorMoved = !(isFinite(known) && known === Number(after));
+  if(!items.length && !manual && !cursorMoved) return;
+  S.boxItems = S.boxItems || [];
+  var seen = {}; S.boxItems.forEach(function(x){ seen[x.request] = 1; });
+  var beforePend = JSON.stringify(S.boxPending||[]);
+  var pool = (S.boxPending||[]).filter(function(x){ return x && x.request && !seen[x.request]; }).concat(items);
+  var added = 0, stillPending = [];
+  pool.forEach(function(it){
+    if(!it || !it.request || seen[it.request]) return;
+    if((S.boxDropped||[]).indexOf(String(it.request)) >= 0){ seen[it.request] = 1; return; }   /* اتحذفت من الوارد */
+    if(!it.village || !byId(it.village)){ stillPending.push(it); return; }   /* القرية مش موجودة: بنحتفظ بيها بدل ما تضيع */
+    seen[it.request] = 1; added++;
+    var d0 = it.data || {};
+    var hasId0 = !!(d0.head || (d0.phones||[])[0]);
+    var fp0 = String(it.fp||'') || (hasId0 ? famFp(it.village, d0.head, (d0.phones||[])[0]) : '');
+    /* لو الأسرة دي مسجلة خلاص بالكود، مش بنكررها تاني تحت «الشعب» */
+    if(fp0 && (S.families||[]).some(function(f){ return f && f.fp === fp0; })){ seen[it.request] = 1; return; }
+    S.boxItems.push({ request:it.request, village:it.village, kind:it.kind, at:Number(it.at)||Date.now(), data:d0, fp:fp0 });
+  });
+  S.boxPending = stillPending;
+  S.boxCursor = Number(after) || 0;
+  if(added || cursorMoved || JSON.stringify(stillPending) !== beforePend) saveData();
+  if(manual){
+    var extra = stillPending.length ? (' وفي '+stillPending.length+' استمارة لقرى مش موجودة عندك — هتظهر أول ما تضيف القرية.') : '';
+    alert(added ? ('اتضافت '+added+' استمارة.'+extra) : ('مفيش استمارات جديدة.'+extra));
+  } else if(added){
+    alert('وصلت '+added+' استمارة أسرة جديدة.');
+  }
+  if(added || manual) render();
+}
+function boxPull(manual){
+  if(!window.KarmBox || !KarmBox.has()){ if(manual) alert('لسه ما اتربطتش استمارات الرعية. اربطها من «المزيد» ← «ربط استمارات الرعية».'); return Promise.resolve(); }
+  if(navigator.onLine === false){ if(manual) alert('مفيش نت دلوقتي. الاستمارات هتظهر أول ما النت يرجع.'); return Promise.resolve(); }
+  /* السحب بقى متزايد: من آخر موضع ناقص صفحة تداخل (٣٠ صف) بدل الرعية كلها.
+     الموضع بيتكرر بعد أي حذف صف، فالهوية دايمًا رقم الطلب وبنشيل التكرار بيه. */
+  var known = Number(S.boxCursor);
+  var startAt = (isFinite(known) && known > 0) ? Math.max(0, known - BOX_OVERLAP) : 0;
+  return boxFetchPages(startAt).then(function(res){
+    return boxApply(res.items, res.after, manual);
+  }).catch(function(e){
+    var msg = String((e && e.message) || '');
+    if(startAt !== 0 && /cursor/i.test(msg)){
+      return boxFetchPages(0).then(function(res){ return boxApply(res.items, res.after, manual); });
     }
-    if(added || manual) render();
-  }).catch(function(e){ if(manual) alert('التحديث ما تمش: '+((e&&e.message)||'حاول تاني')); });
+    throw e;
+  }).catch(function(e){
+    if(manual) alert('التحديث ما تمش: '+((e&&e.message)||'حاول تاني'));
+  });
 }
 function boxFamList(nodeId){
   var seenFp = {};
