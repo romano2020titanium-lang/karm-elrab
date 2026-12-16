@@ -1367,6 +1367,10 @@ function vMore(){
   }
   html += '</div>';
 
+  html += '<div class="sec"><div class="sec-head"><h2>الأسرار</h2></div><div class="card">' +
+    '<a class="kv more-row" href="#/sacr"><span class="k">زواجات ومعموديات ووفيات</span><span class="v">' +
+    (sacrOf().marriages.length + sacrOf().baptisms.length) + ' سجل ›</span></a></div></div>';
+
   var uc = (typeof undoCount === 'function') ? undoCount() : 0;
   html += '<div class="sec"><div class="sec-head"><h2>تراجع</h2></div><div class="card">' +
     '<div class="muted" style="margin-bottom:8px">' + (uc > 0
@@ -1833,14 +1837,109 @@ function vFamInbox(){
   }
   return html;
 }
+/* ---------- الأسرار: معموديات وزواجات ---------- */
+function sacrTag(linked){
+  return linked ? '<span class="svctag auto">من الاستمارات</span>' : '<span class="svctag man">مش من الاستمارات</span>';
+}
+function sacrKindAr(k){ return k === 'm' ? 'زواج' : (k === 'b' ? 'معمودية' : 'وفاة'); }
+function sacrRow(kind, id, title, date, meta, extra){
+  return '<div class="sacrrow">' +
+    '<div class="kv"><span class="k">'+title+'</span><span class="v" dir="ltr">'+esc(date||'—')+'</span></div>' +
+    (meta ? '<div class="muted" style="font-size:12px">'+meta+'</div>' : '') +
+    (extra || '') +
+    '<button class="mini danger xclose" type="button" data-act="sacr-del" data-kind="'+kind+'" data-id="'+esc(id)+'" aria-label="حذف">✕</button></div>';
+}
+function sacrMarrRow(m){
+  var n = m.nodeId ? byId(m.nodeId) : null;
+  var meta = [n?n.name:'', m.church||'', m.priest||''].filter(Boolean).map(esc).join(' · ');
+  return sacrRow('m', m.id, esc(m.hName||'—')+' + '+esc(m.wName||'—'), m.date,
+    meta + ' ' + sacrTag(m.hFid && m.wFid),
+    (m.witnesses?'<div class="muted" style="font-size:12px">الشهود: '+esc(m.witnesses)+'</div>':'') +
+    (m.notes?'<div class="muted" style="font-size:12px">'+esc(m.notes)+'</div>':''));
+}
+function sacrBaptRow(b){
+  var n = b.nodeId ? byId(b.nodeId) : null;
+  var meta = [b.fName?('الأب: '+b.fName):'', b.mName?('الأم: '+b.mName):'', n?n.name:''].filter(Boolean).map(esc).join(' · ');
+  return sacrRow('b', b.id, esc(b.cName||'—'), b.date,
+    meta + ' ' + sacrTag(b.fFid),
+    (b.birth?'<div class="muted" style="font-size:12px">الميلاد: '+esc(b.birth)+'</div>':'') +
+    (b.notes?'<div class="muted" style="font-size:12px">'+esc(b.notes)+'</div>':''));
+}
+function sacrDeathRow(d){
+  var n = d.nodeId ? byId(d.nodeId) : null;
+  var roleAr = d.role === 'head' ? 'رب أسرة' : (d.role === 'mother' ? 'أم' : (d.role === 'child' ? 'طفل' : ''));
+  var meta = [roleAr, n?n.name:''].filter(Boolean).map(esc).join(' · ');
+  return sacrRow('d', d.id, esc(d.name||'—'), d.date,
+    meta + ' ' + sacrTag(d.fid),
+    (d.notes?'<div class="muted" style="font-size:12px">'+esc(d.notes)+'</div>':''));
+}
+function vSacr(){
+  var F = S.sacrF || (S.sacrF = { year:'', parish:'' });
+  var years = sacrYears();
+  if(!F.year || years.indexOf(String(F.year)) < 0) F.year = years[0] || annualYear();
+  var year = String(F.year);
+  var parish = String(F.parish||'');
+  var pNode = parish ? byId(parish) : null;
+  var tot = sacrTotals(year);
+  var cnt = parish
+    ? { m:sacrFiltered('m',year,parish).length, b:sacrFiltered('b',year,parish).length, d:sacrFiltered('d',year,parish).length }
+    : { m:tot.m, b:tot.b, d:tot.d };
+  var html = '<section class="hero"><h1>الأسرار</h1><div class="sub">زواجات ومعموديات ووفيات — لكل رعية ولسنة</div></section>';
+  html += '<div class="card noprint"><div class="f"><span>السنة</span><div class="row" style="gap:6px;flex-wrap:wrap">' +
+    years.map(function(y){ return '<button class="btn sm'+(String(y)===year?' primary':'')+'" data-act="sacr-year" data-y="'+esc(y)+'">'+esc(y)+'</button>'; }).join('') +
+    '</div></div>' +
+    '<label class="f"><span>الرعية</span><select id="sacrParish" data-sacr-parish>' +
+      '<option value=""'+(parish?'':' selected')+'>كل الرعايا — إجمالي بس</option>' +
+      sacrParishes().map(function(n){ return '<option value="'+esc(n.id)+'"'+(parish===n.id?' selected':'')+'>'+esc(n.name)+'</option>'; }).join('') +
+    '</select></label>' +
+    '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">' +
+      '<button class="btn primary sm" data-act="sacr-add-marr">＋ زواج</button>' +
+      '<button class="btn primary sm" data-act="sacr-add-bapt">＋ معمودية</button>' +
+      '<button class="btn primary sm" data-act="sacr-add-death">＋ وفاة</button>' +
+    '</div>' +
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-act="sacr-print">طباعة / حفظ PDF</button></div>' +
+    '</div>';
+  html += '<div class="sec"><div class="sec-head"><h2>سنة '+esc(year)+'</h2>' +
+    '<span class="count">'+esc(pNode ? pNode.name : 'كل الرعايا')+'</span></div><div class="card">' +
+    '<div class="pstats">' +
+      '<div class="pstat"><b>'+fmt(cnt.m)+'</b><span>زواجات</span></div>' +
+      '<div class="pstat"><b>'+fmt(cnt.b)+'</b><span>معموديات</span></div>' +
+      '<div class="pstat"><b>'+fmt(cnt.d)+'</b><span>وفيات</span></div>' +
+    '</div>';
+  if(!parish){
+    var keys = Object.keys(tot.byNode);
+    if(keys.length){
+      html += '<div class="tscroll" style="margin-top:12px"><table><tr><th>الرعية</th><th>زواجات</th><th>معموديات</th><th>وفيات</th></tr>' +
+        keys.map(function(k){
+          var e = tot.byNode[k], n = k ? byId(k) : null;
+          return '<tr><td class="name">'+esc(n ? n.name : 'بدون رعية')+'</td><td>'+fmt(e.m)+'</td><td>'+fmt(e.b)+'</td><td>'+fmt(e.d)+'</td></tr>';
+        }).join('') +
+        '<tr><td class="name"><b>الإجمالي</b></td><td><b>'+fmt(tot.m)+'</b></td><td><b>'+fmt(tot.b)+'</b></td><td><b>'+fmt(tot.d)+'</b></td></tr>' +
+        '</table></div>' +
+        '<div class="muted" style="font-size:12.5px;margin-top:8px">ده إجمالي كل الرعايا. اختار رعية من فوق عشان تشوف الأسماء بالتفصيل.</div>';
+    } else {
+      html += '<div class="empty">مفيش سجلات في السنة دي.</div>';
+    }
+  }
+  html += '</div></div>';
+  if(parish){
+    var groups = [['m','الزواجات',sacrMarrRow],['b','المعموديات',sacrBaptRow],['d','وفيات الرعية',sacrDeathRow]];
+    groups.forEach(function(t){
+      var recs = sacrFiltered(t[0], year, parish);
+      html += '<div class="sec"><div class="sec-head"><h2>'+t[1]+'</h2><span class="count">'+recs.length+'</span></div><div class="card">' +
+        (recs.length ? recs.map(t[2]).join('') : '<div class="empty">مفيش سجلات في السنة دي.</div>') + '</div></div>';
+    });
+  }
+  return html;
+}
 /* ---------- إحصائيات الأسر أسفل الصفحة (ظاهرة دايمًا) ---------- */
 function peopleStatsHtml(shown, total, filterOn, nodeName){
   var fams = shown.length, people = 0, unknown = 0, adults = 0, kids = 0;
   var onList = {}, offList = {};
   shown.forEach(function(e){
     var f = (e && e.f) || {};
-    people += Number(f.members) || 0;
-    famKidsList(f.children).forEach(function(k){
+    people += famMembersAlive(f);
+    famAliveKids(f).forEach(function(k){
       kids++;
       var g = String(k.g||'').trim();
       if(!g){ unknown++; return; }
@@ -1924,7 +2023,9 @@ function vPeople(id){
   else if(!shown.length) html += '<div class="empty">مفيش أسرة مطابقة للفلتر ده.</div>';
   else html += '<div class="sec"><div class="sec-head"><h2>الأسر</h2><span class="count">'+shown.length+'</span></div>' + shown.map(function(e){
     var f = e.f || {};
-    var kids = famKidsList(f.children);
+    var dd = famDeadOf(f);
+    var deadK = famDeadKidsList(f);
+    var kids = famAliveKids(f);
     var kidsHtml = '';
     if(kids.length){
       var ordered = kids.slice();
@@ -1942,9 +2043,10 @@ function vPeople(id){
         return line;
       }).join('<br>') + '<br>';
     }
-    return '<div class="card"><div class="kv"><span class="k">'+esc(f.head||'—')+'</span><span class="v" dir="ltr">'+esc((f.phones||[])[0]||'')+'</span></div>' +
+    if(deadK.length) kidsHtml += 'متوفى: ' + deadK.map(function(c){ return esc(c.n||'—'); }).join(' · ') + '<br>';
+    return '<div class="card"><div class="kv"><span class="k">'+(dd.head?'<span class="sacrdead">متوفي</span> ':'')+esc(f.head||'—')+'</span><span class="v" dir="ltr">'+esc((f.phones||[])[0]||'')+'</span></div>' +
       '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
-      (f.mother?'الأم: '+esc(f.mother)+'<br>':'') +
+      (f.mother?'الأم: '+(dd.mother?'<span class="sacrdead">متوفاة</span> ':'')+esc(f.mother)+'<br>':'') +
       (f.fatherJob?'وظيفة الأب: '+esc(f.fatherJob)+'<br>':'') +
       (f.motherJob?'وظيفة الأم: '+esc(f.motherJob)+'<br>':'') +
       ('أصل كاثوليكي: '+esc(famCathLabel(f.catholic))+'<br>') +

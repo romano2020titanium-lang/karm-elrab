@@ -875,13 +875,27 @@ function famServesParse(text){
 function famServesText(list){ return (Array.isArray(list)?list:[]).map(function(x){ return (x.n||'') + (x.w ? ' — ' + x.w : ''); }).join(' | '); }
 function famSectionsHtml(d){
   d = d || {};
+  var dd = famDeadOf(d);
+  var deadKids = famKidsList(d.children).filter(function(k){ return dd.kids.some(function(x){ return svcNorm(x.n) === svcNorm(k.n); }); });
+  var deadBanner = '';
+  if(dd.head || dd.mother || deadKids.length){
+    var parts = [];
+    if(dd.head) parts.push('رب الأسرة' + (dd.head !== '1' ? ' — ' + dd.head : ''));
+    if(dd.mother) parts.push('الأم' + (dd.mother !== '1' ? ' — ' + dd.mother : ''));
+    deadKids.forEach(function(k){
+      var e = dd.kids.filter(function(x){ return svcNorm(x.n) === svcNorm(k.n); })[0];
+      parts.push(k.n + (e && e.d !== '1' ? ' — ' + e.d : ''));
+    });
+    deadBanner = '<div class="banner warn" style="margin:6px 0">متوفي: ' + esc(parts.join(' · ')) +
+      '<div class="muted" style="font-size:12px;margin-top:4px">المتوفي مش بيتحسب في أعداد الأسرة الحية. الأسرة نفسها زي ما هي.</div></div>';
+  }
   var kids = famKidsList(d.children).map(famChildRow).join('');
   var phones = (Array.isArray(d.phones)?d.phones:[]).map(famPhoneRow).join('');
-  return '<div class="fsec">بيانات الأسرة</div>' +
+  return '<div class="fsec">بيانات الأسرة</div>' + deadBanner +
     famJobDatalists() +
-    '<label class="f"><span>رب الأسرة</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
+    '<label class="f"><span>رب الأسرة'+(dd.head?' — متوفي':'')+'</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
     '<label class="f"><span>وظيفة الأب</span><input id="foFatherJob" type="text" list="famJobF" placeholder="اختياري" value="'+esc(d.fatherJob||'')+'"></label>' +
-    '<label class="f"><span>الأم</span><input id="foMother" type="text" value="'+esc(d.mother||'')+'"></label>' +
+    '<label class="f"><span>الأم'+(dd.mother?' — متوفية':'')+'</span><input id="foMother" type="text" value="'+esc(d.mother||'')+'"></label>' +
     '<label class="f"><span>وظيفة الأم</span><input id="foMotherJob" type="text" list="famJobM" placeholder="اختياري" value="'+esc(d.motherJob||'')+'"></label>' +
     '<label class="f"><span>عدد أفراد البيت</span><input id="foMembers" type="number" inputmode="numeric" dir="ltr" min="0" value="'+esc(d.members||'')+'"></label>' +
     '<div class="fsec">الأطفال</div><div id="foKids">'+kids+'</div>' +

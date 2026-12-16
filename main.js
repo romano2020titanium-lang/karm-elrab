@@ -43,11 +43,12 @@ function route(){
   if(p[0] === 'fam' && p[1]) return { name:'fam', d:p[1] };
   if(p[0] === 'fam-inbox') return { name:'famInbox' };
   if(p[0] === 'fam-links') return { name:'famLinks' };
+  if(p[0] === 'sacr') return { name:'sacr' };
   if(p[0] === 'people' && p[1]) return { name:'people', id:p[1] };
   return { name:'home' };
 }
 var TITLES = { home:APP_NAME, search:'بحث وفلاتر', stats:'إحصائيات', compare:'مقارنة المناطق', map:'الموقع الجغرافي', report:'تقرير رسمي',
-  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', famLinks:'لينكات تسجيل الأسر', people:'الرعية' };
+  backup:'النسخ والرجوع', guide:'الدليل', admin:'بيانات المسؤول', log:'سجل التعديلات', alerts:'تنبيهات', needs:'احتياجات', more:'المزيد', activate:'تفعيل التطبيق', archive:'أرشيف السنين', fill:'تعبئة الرعية', links:'لينكات القرى', inbox:'وارد من الكهنة', fam:'استمارة أسرة', famInbox:'استيراد أسرة', famLinks:'لينكات تسجيل الأسر', people:'الرعية', sacr:'الأسرار' };
 
 var VERSE = 'أنا الكرمة وأنتم الأغصان';
 var VERSE_REF = 'يو ١٥:٥';
@@ -152,6 +153,7 @@ function render(){
   else if(r.name === 'links') app.innerHTML = vLinks();
   else if(r.name === 'inbox') app.innerHTML = vInbox();
   else if(r.name === 'famInbox') app.innerHTML = vFamInbox();
+  else if(r.name === 'sacr') app.innerHTML = vSacr();
   else if(r.name === 'famLinks') app.innerHTML = vFamLinks();
   else if(r.name === 'people') app.innerHTML = vPeople(r.id);
   else app.innerHTML = vHome();
@@ -246,6 +248,185 @@ function attDel(nodeId, id){
     if(!ok) return;
     n.attLog = attLogOf(n).filter(function(x){ return String(x.id) !== String(id); });
     logAdd(n.id, 'حضور', 'حذف تسجيل حضور «'+(e.svcName||'')+'» يوم '+e.date);
+    saveData(); render();
+  });
+}
+/* ---------- الأسرار: زواج / معمودية / وفاة مع بحث في الاستمارات ---------- */
+function sacrVal(id){ var e = document.getElementById(id); return e ? String(e.value||'').trim() : ''; }
+function sacrFamNode(fid){
+  var f = fid ? famRegItem(fid) : null;
+  return f ? String(f.nodeId||'') : '';
+}
+function sacrParishField(){
+  var cur = String((S.sacrF && S.sacrF.parish) || '');
+  return '<label class="f"><span>الرعية</span><select id="sacrParish">' +
+    '<option value="">بدون رعية</option>' +
+    sacrParishes().map(function(n){ return '<option value="'+esc(n.id)+'"'+(cur===n.id?' selected':'')+'>'+esc(n.name)+'</option>'; }).join('') +
+  '</select></label>';
+}
+function sacrLookup(key, label, val, fid){
+  return '<label class="f"><span>'+label+'</span>' +
+    '<input id="sk_'+key+'" type="text" autocomplete="off" spellcheck="false" data-sacr-lookup="'+key+'" value="'+esc(val||'')+'" placeholder="اكتب الاسم…">' +
+    '<input type="hidden" id="sf_'+key+'" value="'+esc(fid||'')+'"></label>' +
+    '<div class="sacrres" id="sr_'+key+'"></div>';
+}
+function sacrFillLookup(key, name, fid, note){
+  var t = document.getElementById('sk_'+key), f = document.getElementById('sf_'+key), r = document.getElementById('sr_'+key);
+  if(t) t.value = name || '';
+  if(f) f.value = fid || '';
+  if(r) r.innerHTML = fid ? '<span class="sacrlink">مرتبط: '+esc(note||'')+'</span>' : '';
+}
+function sacrSearchRender(key){
+  var t = document.getElementById('sk_'+key), r = document.getElementById('sr_'+key);
+  if(!t || !r) return;
+  var q = String(t.value||'').trim();
+  if(q.length < 2){ r.innerHTML = ''; return; }
+  var hits = famPeopleSearch(q, 8);
+  if(!hits.length){
+    r.innerHTML = '<div class="muted" style="font-size:12px;margin-top:4px">مفيش حد بالاسم ده في الاستمارات — تقدر تكتبه بإيدك.</div>';
+    return;
+  }
+  r.innerHTML = hits.map(function(h){
+    var kindAr = h.kind === 'head' ? 'رب أسرة' : (h.kind === 'mother' ? 'أم' : 'طفل');
+    var ctx = [kindAr, h.head ? ('أسرة '+h.head) : '', h.village, h.phone].filter(Boolean).join(' · ');
+    return '<button type="button" data-act="sacr-pick" data-key="'+key+'" data-kind="'+esc(h.kind)+'" data-fid="'+esc(h.fid)+'" data-name="'+esc(h.name)+'" data-note="'+esc(ctx)+'"><b>'+esc(h.name)+'</b><span>'+esc(ctx)+'</span></button>';
+  }).join('');
+}
+function sacrAddMarr(){
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>زواج جديد</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="muted" style="font-size:12.5px;margin-bottom:6px">اكتب الاسم وهو بيدوّر في استمارات الأسر. لو مش موجود اكتبه بإيدك.</div>' +
+    sacrLookup('h','اسم العريس','','') +
+    sacrLookup('w','اسم العروسة','','') +
+    '<label class="f"><span>تاريخ الزواج</span><input id="smDate" type="date" value="'+attToday()+'"></label>' +
+    '<label class="f"><span>الكنيسة</span><input id="smChurch" type="text" placeholder="اختياري"></label>' +
+    '<label class="f"><span>الكاهن</span><input id="smPriest" type="text" value="'+esc((S.admin&&S.admin.signName)||'')+'"></label>' +
+    '<label class="f"><span>الشهود</span><input id="smWit" type="text" placeholder="اختياري"></label>' +
+    '<label class="f"><span>ملاحظات</span><input id="smNotes" type="text" placeholder="اختياري"></label>' +
+    sacrParishField() +
+    '<button class="btn primary block" style="margin-top:10px" type="button" data-act="sacr-save-marr">حفظ الزواج</button>' +
+    '</div>');
+}
+function sacrAddBapt(){
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>معمودية جديدة</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="muted" style="font-size:12.5px;margin-bottom:6px">اكتب اسم الطفل واسم الأب — التطبيق يدوّر عليهم في الاستمارات.</div>' +
+    sacrLookup('c','اسم الطفل','','') +
+    sacrLookup('f','اسم الأب','','') +
+    '<label class="f"><span>اسم الأم</span><input id="sbMother" type="text" placeholder="اختياري"></label>' +
+    '<label class="f"><span>تاريخ المعمودية</span><input id="sbDate" type="date" value="'+attToday()+'"></label>' +
+    '<label class="f"><span>تاريخ الميلاد</span><input id="sbBirth" type="date"></label>' +
+    '<label class="f"><span>الكنيسة</span><input id="sbChurch" type="text" placeholder="اختياري"></label>' +
+    '<label class="f"><span>الكاهن</span><input id="sbPriest" type="text" value="'+esc((S.admin&&S.admin.signName)||'')+'"></label>' +
+    '<label class="f"><span>ملاحظات</span><input id="sbNotes" type="text" placeholder="اختياري"></label>' +
+    sacrParishField() +
+    '<button class="btn primary block" style="margin-top:10px" type="button" data-act="sacr-save-bapt">حفظ المعمودية</button>' +
+    '</div>');
+}
+function sacrAddDeath(){
+  openSheet('<div class="grab"></div><div class="sheet-head"><h3>وفاة</h3><button class="xclose" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="muted" style="font-size:12.5px;margin-bottom:6px">اكتب اسم المتوفي — التطبيق بيدوّر عليه في الاستمارات، وقبل الحفظ بتشوف إيه اللي هيتغير في الأسرة.</div>' +
+    sacrLookup('d','اسم المتوفي','','') +
+    '<input type="hidden" id="sdRole" value="">' +
+    '<div id="sdPrev"></div>' +
+    '<label class="f"><span>تاريخ الوفاة</span><input id="sdDate" type="date" value="'+attToday()+'"></label>' +
+    '<label class="f"><span>ملاحظات</span><input id="sdNotes" type="text" placeholder="اختياري"></label>' +
+    sacrParishField() +
+    '<button class="btn primary block" style="margin-top:10px" type="button" data-act="sacr-save-death">تأكيد تسجيل الوفاة</button>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">الأسرة مش هتتحذف. المتوفي بيخرج من الأعداد الحية وبيفضل ظاهر في ملف الأسرة وفي «وفيات الرعية».</div>' +
+    '</div>');
+}
+function sacrDeathPreview(name, fid, role){
+  var box = document.getElementById('sdPrev');
+  if(!box) return;
+  var f = fid ? famRegItem(fid) : null;
+  if(!f){
+    box.innerHTML = '<div class="banner warn" style="margin-top:8px">مفيش أسرة مرتبطة بالاسم ده — السجل هيتحفظ في «وفيات الرعية» بس، وأعداد الأسر مش هتتغير.</div>';
+    return;
+  }
+  var n = byId(f.nodeId);
+  var dead = famDeadCount(f);
+  var members = Number(f.members) || 0;
+  var kids = famKidsList(f.children).length;
+  var lines = [];
+  lines.push('<b>الأسرة:</b> ' + esc(f.head||'—') + (n ? ' · ' + esc(n.name) : ''));
+  if(role === 'head') lines.push('رب الأسرة هيتسجل <b>متوفي</b>.');
+  else if(role === 'mother') lines.push('الأم هتتسجل <b>متوفية</b>.');
+  else if(role === 'child') lines.push('الطفل هيتسجل <b>متوفي</b>.');
+  else lines.push('الاسم هيتسجل <b>متوفي</b>.');
+  if(members) lines.push('أفراد البيت في الأعداد: ' + fmt(members) + ' → <b>' + fmt(Math.max(0, members - dead - 1)) + '</b>');
+  if(kids && role === 'child') lines.push('أطفال الأسرة في الأعداد: ' + fmt(kids) + ' → <b>' + fmt(Math.max(0, kids - 1)) + '</b>');
+  lines.push('الأسرة نفسها <b>مش هتتحذف</b> وهتفضل مفتوحة، والمتوفي هيفضل مكتوب فيها.');
+  box.innerHTML = '<div class="sacrprev">' + lines.join('<br>') + '</div>';
+}
+function sacrSaveMarr(){
+  var h = sacrVal('sk_h'), w = sacrVal('sk_w');
+  if(!h || !w){ alert('اكتب اسم العريس واسم العروسة.'); return; }
+  var hf = sacrVal('sf_h'), wf = sacrVal('sf_w');
+  var nodeId = sacrVal('sacrParish') || sacrFamNode(hf) || sacrFamNode(wf) || '';
+  var sc = sacrOf();
+  sc.marriages.unshift({ id:uid(), at:Date.now(), hName:h, hFid:hf, hFromForm:!!hf, wName:w, wFid:wf, wFromForm:!!wf,
+    date:sacrVal('smDate'), church:sacrVal('smChurch'), priest:sacrVal('smPriest'),
+    witnesses:sacrVal('smWit'), notes:sacrVal('smNotes'), nodeId:nodeId });
+  sc.marriages = sacrFixed(sc).marriages;
+  logAdd(nodeId, 'أسرار', 'سجّل زواج ' + h + ' + ' + w);
+  try{ svcAutoSync(); }catch(e){}
+  saveData(); closeSheet(); render();
+}
+function sacrSaveBapt(){
+  var c = sacrVal('sk_c'), f = sacrVal('sk_f');
+  if(!c || !f){ alert('اكتب اسم الطفل واسم الأب.'); return; }
+  var ff = sacrVal('sf_f');
+  var nodeId = sacrVal('sacrParish') || sacrFamNode(ff) || '';
+  var sc = sacrOf();
+  sc.baptisms.unshift({ id:uid(), at:Date.now(), cName:c, cFid:sacrVal('sf_c'),
+    fName:f, fFid:ff, fFromForm:!!ff, mName:sacrVal('sbMother'),
+    date:sacrVal('sbDate'), birth:sacrVal('sbBirth'), church:sacrVal('sbChurch'),
+    priest:sacrVal('sbPriest'), notes:sacrVal('sbNotes'), nodeId:nodeId });
+  sc.baptisms = sacrFixed(sc).baptisms;
+  logAdd(nodeId, 'أسرار', 'سجّل معمودية ' + c + ' (أب: ' + f + ')');
+  try{ svcAutoSync(); }catch(e){}
+  saveData(); closeSheet(); render();
+}
+function sacrSaveDeath(){
+  var name = sacrVal('sk_d'), fid = sacrVal('sf_d'), role = sacrVal('sdRole') || 'other';
+  if(!name){ alert('اكتب اسم المتوفي.'); return; }
+  var date = sacrVal('sdDate') || attToday();
+  var f = fid ? famRegItem(fid) : null;
+  var nodeId = sacrVal('sacrParish') || (f ? String(f.nodeId||'') : '');
+  var sc = sacrOf();
+  sc.deaths.unshift({ id:uid(), at:Date.now(), name:name, role:role, fid:fid||'', fromForm:!!fid,
+    date:date, notes:sacrVal('sdNotes'), nodeId:nodeId });
+  sc.deaths = sacrFixed(sc).deaths;
+  if(f){ famMarkDead(f, role, name, date); f.up = Date.now(); }
+  logAdd(nodeId, 'أسرار', 'سجّل وفاة ' + name + (f ? ' — أسرة ' + (f.head||'') : ''));
+  try{ svcAutoSync(); }catch(e){}
+  saveData(); closeSheet(); render();
+  alert('اتسجلت وفاة «' + name + '»' + (f ? ' — والأسرة فضلت موجودة.' : ' في وفيات الرعية.'));
+}
+function sacrDel(kind, id){
+  var sc = sacrOf();
+  function drop(list){ return list.filter(function(x){ return String(x.id) !== String(id); }); }
+  if(kind === 'm'){
+    sc.marriages = drop(sc.marriages);
+    logAdd('', 'أسرار', 'حذف سجل زواج');
+    saveData(); render(); return;
+  }
+  if(kind === 'b'){
+    sc.baptisms = drop(sc.baptisms);
+    logAdd('', 'أسرار', 'حذف سجل معمودية');
+    saveData(); render(); return;
+  }
+  var rec = (sc.deaths||[]).filter(function(x){ return String(x.id) === String(id); })[0];
+  uiConfirm('تحذف سجل الوفاة؟ ' + (rec && rec.fid ? 'المتوفي هيرجع للأعداد الحية في أسرته.' : 'الاسم هيتشال من وفيات الرعية.')).then(function(ok){
+    if(!ok) return;
+    if(rec && rec.fid){
+      var f = famRegItem(rec.fid);
+      if(f){ famUnmarkDead(f, rec.role, rec.name); f.up = Date.now(); }
+    }
+    sc.deaths = drop(sc.deaths);
+    logAdd(rec ? rec.nodeId : '', 'أسرار', 'حذف سجل وفاة' + (rec ? ' — ' + rec.name : ''));
     saveData(); render();
   });
 }
@@ -1533,6 +1714,26 @@ function setupVoice(){
 }
 
 /* ---------- الأحداث ---------- */
+document.addEventListener('input', function(ev){
+  var t = ev.target;
+  var key = t && t.getAttribute ? t.getAttribute('data-sacr-lookup') : '';
+  if(!key) return;
+  var hid = document.getElementById('sf_' + key);
+  if(hid) hid.value = '';
+  if(key === 'd'){
+    var rEl = document.getElementById('sdRole'); if(rEl) rEl.value = '';
+    var pv = document.getElementById('sdPrev'); if(pv) pv.innerHTML = '';
+  }
+  sacrSearchRender(key);
+});
+document.addEventListener('change', function(ev){
+  var t = ev.target;
+  if(t && t.getAttribute && t.getAttribute('data-sacr-parish')){
+    S.sacrF = S.sacrF || {};
+    S.sacrF.parish = String(t.value||'');
+    saveData(); render();
+  }
+});
 document.addEventListener('click', async function(ev){
   var el = ev.target.closest('[data-act]');
   if(!el) return;
@@ -1694,6 +1895,27 @@ document.addEventListener('click', async function(ev){
     }
     return;
   }
+  if(act === 'sacr-add-marr'){ sacrAddMarr(); return; }
+  if(act === 'sacr-add-bapt'){ sacrAddBapt(); return; }
+  if(act === 'sacr-add-death'){ sacrAddDeath(); return; }
+  if(act === 'sacr-pick'){
+    var sKey = el.getAttribute('data-key'), sName = el.getAttribute('data-name'),
+        sFid = el.getAttribute('data-fid'), sNote = el.getAttribute('data-note'), sKind = el.getAttribute('data-kind');
+    sacrFillLookup(sKey, sName, sFid, sNote);
+    var sFam = sFid ? famRegItem(sFid) : null;
+    if(sFam){ var sSel = document.getElementById('sacrParish'); if(sSel) sSel.value = String(sFam.nodeId||''); }
+    if(sKey === 'd'){
+      var rEl = document.getElementById('sdRole'); if(rEl) rEl.value = sKind || 'other';
+      sacrDeathPreview(sName, sFid, sKind);
+    }
+    return;
+  }
+  if(act === 'sacr-save-marr'){ sacrSaveMarr(); return; }
+  if(act === 'sacr-save-bapt'){ sacrSaveBapt(); return; }
+  if(act === 'sacr-save-death'){ sacrSaveDeath(); return; }
+  if(act === 'sacr-del'){ sacrDel(el.getAttribute('data-kind'), el.getAttribute('data-id')); return; }
+  if(act === 'sacr-year'){ S.sacrF = S.sacrF || {}; S.sacrF.year = el.getAttribute('data-y') || ''; saveData(); render(); return; }
+  if(act === 'sacr-print'){ try{ window.print(); }catch(e){} return; }
   if(act === 'att-add'){ attAddSheet(el.getAttribute('data-node')); return; }
   if(act === 'att-save'){ attSave(el.getAttribute('data-node')); return; }
   if(act === 'att-del'){ attDel(el.getAttribute('data-node'), el.getAttribute('data-id')); return; }

@@ -45,6 +45,166 @@ var SVC_KEYS = [
   ['visitation','الافتقاد'], ['social','الخدمات الاجتماعية']
 ];
 /* الصفوف الدراسية: قائمة اختيار واحدة — بنفس الترتيب ده بالظبط */
+/* ---------- الأسرار: زواجات، معموديات، وفيات ---------- */
+function sacrYmd(ts){
+  var d = new Date(Number(ts)||Date.now());
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function blankSacr(){ return { marriages:[], baptisms:[], deaths:[] }; }
+function sacrFixed(d){
+  d = d || {};
+  var out = { marriages:[], baptisms:[], deaths:[] };
+  (Array.isArray(d.marriages)?d.marriages:[]).forEach(function(x){
+    if(!x || typeof x !== 'object') return;
+    out.marriages.push({ id:x.id||uid(), at:Number(x.at)||Date.now(),
+      hName:String(x.hName||''), hFid:String(x.hFid||''), hFromForm:!!x.hFid,
+      wName:String(x.wName||''), wFid:String(x.wFid||''), wFromForm:!!x.wFid,
+      date:String(x.date||'') || sacrYmd(x.at), church:String(x.church||''), priest:String(x.priest||''),
+      witnesses:String(x.witnesses||''), notes:String(x.notes||''), nodeId:String(x.nodeId||'') });
+  });
+  (Array.isArray(d.baptisms)?d.baptisms:[]).forEach(function(x){
+    if(!x || typeof x !== 'object') return;
+    out.baptisms.push({ id:x.id||uid(), at:Number(x.at)||Date.now(),
+      cName:String(x.cName||''), cFid:String(x.cFid||''),
+      fName:String(x.fName||''), fFid:String(x.fFid||''), fFromForm:!!x.fFid,
+      mName:String(x.mName||''),
+      date:String(x.date||'') || sacrYmd(x.at), birth:String(x.birth||''), church:String(x.church||''),
+      priest:String(x.priest||''), notes:String(x.notes||''), nodeId:String(x.nodeId||'') });
+  });
+  (Array.isArray(d.deaths)?d.deaths:[]).forEach(function(x){
+    if(!x || typeof x !== 'object') return;
+    var role = String(x.role||'');
+    if(['head','mother','child'].indexOf(role) < 0) role = 'other';
+    out.deaths.push({ id:x.id||uid(), at:Number(x.at)||Date.now(),
+      name:String(x.name||''), role:role, fid:String(x.fid||''), fromForm:!!x.fid,
+      date:String(x.date||'') || sacrYmd(x.at), notes:String(x.notes||''), nodeId:String(x.nodeId||'') });
+  });
+  function byDate(a,b){ return (a.date===b.date) ? b.at-a.at : (a.date<b.date?1:-1); }
+  out.marriages.sort(byDate); out.baptisms.sort(byDate); out.deaths.sort(byDate);
+  return out;
+}
+function sacrOf(){ if(!S.sacr) S.sacr = blankSacr(); return S.sacr; }
+function sacrList(kind){
+  var sc = sacrOf();
+  return kind === 'm' ? sc.marriages : (kind === 'b' ? sc.baptisms : sc.deaths);
+}
+function sacrYearOf(r){ var d = String((r||{}).date||''); return /^\d{4}/.test(d) ? d.slice(0,4) : ''; }
+function sacrYears(){
+  var set = {}, y0 = annualYear();
+  set[y0] = 1;
+  var sc = sacrOf();
+  sc.marriages.concat(sc.baptisms, sc.deaths).forEach(function(r){ var y = sacrYearOf(r); if(y) set[y] = 1; });
+  return Object.keys(set).sort(function(a,b){ return String(b).localeCompare(String(a)); });
+}
+/* الرعايا = القرى والمراكز */
+function sacrParishes(){
+  return (S.nodes||[]).filter(function(n){ return n && (n.type === 'village' || n.type === 'center'); });
+}
+function sacrFiltered(kind, year, nodeId){
+  return sacrList(kind).filter(function(r){
+    if(year && sacrYearOf(r) !== String(year)) return false;
+    if(nodeId && String(r.nodeId||'') !== String(nodeId)) return false;
+    return true;
+  });
+}
+/* إجمالي سنة: الثلاثة + تفصيل لكل رعية */
+function sacrTotals(year){
+  var out = { m:0, b:0, d:0, byNode:{} };
+  ['m','b','d'].forEach(function(k){
+    sacrFiltered(k, year, '').forEach(function(r){
+      out[k]++;
+      var nid = String(r.nodeId||'');
+      var e = out.byNode[nid] || (out.byNode[nid] = { m:0, b:0, d:0 });
+      e[k]++;
+    });
+  });
+  return out;
+}
+/* ---------- المتوفين في ملف الأسرة ---------- */
+function famDeadOf(f){
+  var d = (f && f.dead) || {};
+  var out = { head:String(d.head||''), mother:String(d.mother||''), kids:[] };
+  (Array.isArray(d.kids)?d.kids:[]).forEach(function(k){
+    if(k && String(k.n||'').trim()) out.kids.push({ n:String(k.n), d:String(k.d||'') });
+  });
+  return out;
+}
+function famDeadKidSet(f){
+  var s = {};
+  famDeadOf(f).kids.forEach(function(k){ s[svcNorm(k.n)] = k.d || '1'; });
+  return s;
+}
+function famKidDead(f, name){
+  var s = famDeadKidSet(f);
+  return !!s[svcNorm(name)];
+}
+function famAliveKids(f){
+  return famKidsList((f||{}).children).filter(function(k){ return !famKidDead(f, k.n); });
+}
+function famDeadKidsList(f){
+  return famKidsList((f||{}).children).filter(function(k){ return famKidDead(f, k.n); });
+}
+function famDeadCount(f){
+  var dd = famDeadOf(f), n = 0;
+  if(dd.head) n++;
+  if(dd.mother) n++;
+  n += famDeadKidsList(f).length;
+  return n;
+}
+/* عدد أفراد البيت الأحياء = المسجل ناقص المتوفين (المخزّن نفسه ما بيتغيرش) */
+function famMembersAlive(f){
+  var m = Number((f||{}).members) || 0;
+  var n = m - famDeadCount(f);
+  return n > 0 ? n : 0;
+}
+function famMarkDead(f, role, name, date){
+  if(!f) return;
+  var d = famDeadOf(f);
+  if(role === 'head') d.head = String(date||'') || '1';
+  else if(role === 'mother') d.mother = String(date||'') || '1';
+  else {
+    var found = false;
+    d.kids.forEach(function(k){ if(svcNorm(k.n) === svcNorm(name)){ k.d = String(date||'') || '1'; found = true; } });
+    if(!found && String(name||'').trim()) d.kids.push({ n:String(name), d:String(date||'') || '1' });
+  }
+  f.dead = d;
+}
+function famUnmarkDead(f, role, name){
+  if(!f) return;
+  var d = famDeadOf(f);
+  if(role === 'head') d.head = '';
+  else if(role === 'mother') d.mother = '';
+  else d.kids = d.kids.filter(function(k){ return svcNorm(k.n) !== svcNorm(name); });
+  f.dead = d;
+}
+/* بحث في الاستمارات: أرباب الأسر + الأمهات + الأطفال */
+function famPeopleSearch(q, limit){
+  var qq = svcNorm(q), out = [];
+  if(!qq || qq.length < 2) return out;
+  (S.families||[]).forEach(function(f){
+    if(!f) return;
+    var n = byId(f.nodeId);
+    var ctx = { fid:f.id, head:f.head||'', village: n ? n.name : '', phone:(f.phones||[])[0]||'' };
+    function push(kind, name){
+      var nm = String(name||'').trim(); if(!nm) return;
+      if(svcNorm(nm).indexOf(qq) < 0) return;
+      if(kind === 'head' && famDeadOf(f).head) return;
+      if(kind === 'mother' && famDeadOf(f).mother) return;
+      if(kind === 'child' && famKidDead(f, nm)) return;
+      out.push({ kind:kind, name:nm, fid:ctx.fid, head:ctx.head, village:ctx.village, phone:ctx.phone });
+    }
+    push('head', f.head);
+    push('mother', f.mother);
+    famKidsList(f.children).forEach(function(k){ push('child', k.n); });
+  });
+  out.sort(function(a,b){
+    var ai = svcNorm(a.name).indexOf(qq) === 0 ? 0 : 1;
+    var bi = svcNorm(b.name).indexOf(qq) === 0 ? 0 : 1;
+    if(ai !== bi) return ai - bi;
+    return String(a.name).localeCompare(String(b.name), 'ar');
+  });
+  return out.slice(0, limit || 8);
+}
 var GRADE_LIST = ['كي جي 1','كي جي 2','أولى ابتدائي','ثانية ابتدائي','ثالثة ابتدائي','رابعة ابتدائي',
   'خامسة ابتدائي','سادسة ابتدائي','أولى إعدادي','ثانية إعدادي','ثالثة إعدادي',
   'أولى ثانوي فني','ثانية ثانوي فني','ثالثة ثانوي فني','أولى ثانوي عام','ثانية ثانوي عام','ثالثة ثانوي عام',
@@ -87,7 +247,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.67';
+var APP_VERSION = '1.6.68';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 /* أنواع الوحدة الرعوية: قرية / حي / مربع — الحي اللي جواه مربعات أو قرى مش بيتحسب لوحده عشان ما يحصلش عد مزدوج */
@@ -355,6 +515,7 @@ function fix(d){
   d.log = Array.isArray(d.log) ? d.log : [];
   d.snapshots = Array.isArray(d.snapshots) ? d.snapshots : [];
   d.reportNo = Number(d.reportNo)||0;
+  d.sacr = sacrFixed(d.sacr);
   return d;
 }
 /* ===== حماية من كتابة تاب قديم فوق تاب أحدث ===== */
