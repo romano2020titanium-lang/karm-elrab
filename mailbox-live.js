@@ -469,7 +469,6 @@ function famExportCsv(nodeId){
   download('شعب-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
 }
 
-function famPhoneRow(){ return '<div class="frow fam-ph" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fph-v" type="tel" dir="ltr" placeholder="01xxxxxxxxx" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
 
 
 /* ---------- إعداد ربط استمارات الرعية من لينك واحد ---------- */
@@ -637,21 +636,34 @@ if(typeof window !== 'undefined'){
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) boxAutoPull(); });
 }
 
-/* ---------- فتح استمارة أسرة وصلت من اللينك ---------- */
-/* ---------- حقول الاستمارة (مشتركة بين الوارد والأسرة المسجّلة) ---------- */
-function famFieldsHtml(d){
+/* ---------- حقول الأسرة (مشتركة بين الوارد والأسرة المسجّلة) ---------- */
+function famPhoneRow(p){
+  return '<div class="frow fam-ph" style="display:flex;gap:6px;align-items:center;margin-bottom:6px">' +
+    '<input class="fph-v" type="tel" dir="ltr" placeholder="01xxxxxxxxx" value="'+esc(p||'')+'" style="flex:1">' +
+    '<button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>';
+}
+function famPhonesCollect(sel){
+  var out = [];
+  document.querySelectorAll(sel + ' .fam-ph').forEach(function(row){
+    var e = row.querySelector('.fph-v');
+    var p = e ? String(e.value||'').replace(/[^0-9+]/g,'') : '';
+    if(p.length >= 7) out.push(p.slice(0,15));
+  });
+  return out.slice(0,6);
+}
+function famSectionsHtml(d){
   d = d || {};
-  var kidsText = (Array.isArray(d.children)?d.children:[]).map(function(c){
-    var t = String((c&&c.n)||'').trim(); var a = String((c&&c.a)||'').trim();
-    return t ? (t + (a ? ' ' + a : '')) : '';
-  }).filter(Boolean).join('\n');
-  var phonesText = (Array.isArray(d.phones)?d.phones:[]).map(String).join(' ');
-  return '<label class="f"><span>رب الأسرة</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
+  var kids = famKidsList(d.children).map(famChildRow).join('');
+  var phones = (Array.isArray(d.phones)?d.phones:[]).map(famPhoneRow).join('');
+  return '<div class="fsec">بيانات الأسرة</div>' +
+    '<label class="f"><span>رب الأسرة</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
     '<label class="f"><span>الأم</span><input id="foMother" type="text" value="'+esc(d.mother||'')+'"></label>' +
     '<label class="f"><span>عدد أفراد البيت</span><input id="foMembers" type="number" inputmode="numeric" dir="ltr" min="0" value="'+esc(d.members||'')+'"></label>' +
-    '<div class="fsec">الأطفال</div><div id="foKids">'+famKidsList(d.children).map(famChildRow).join('')+'</div>' +
+    '<div class="fsec">الأطفال</div><div id="foKids">'+kids+'</div>' +
     '<button class="btn sm" type="button" data-act="fam-kid-add">＋ ضيف طفل</button>' +
-    '<label class="f"><span>التليفونات (مسافة بين كل رقم)</span><input id="foPhones" type="text" dir="ltr" value="'+esc(phonesText)+'"></label>' +
+    '<div class="fsec">التليفونات</div><div id="foPhones">'+(phones || famPhoneRow(''))+'</div>' +
+    '<button class="btn sm" type="button" data-act="fam-ph-add">＋ ضيف رقم</button>' +
+    '<div class="fsec">العنوان والملاحظات</div>' +
     '<label class="f"><span>العنوان</span><input id="foAddress" type="text" value="'+esc(d.address||'')+'"></label>' +
     '<label class="f"><span>ملاحظات</span><textarea id="foNotes" rows="2">'+esc(d.notes||'')+'</textarea></label>';
 }
@@ -659,10 +671,40 @@ function famFieldsRead(){
   function val(id){ var e = document.getElementById(id); return e ? String(e.value||'') : ''; }
   var head = famClean(val('foHead'), 80);
   if(!head) return { err:'اكتب اسم رب الأسرة.' };
-  var phones = val('foPhones').split(/[\s,،]+/).map(function(p){ return p.replace(/[^0-9+]/g,''); }).filter(function(p){ return p.length >= 7; }).slice(0,4);
+  var phones = famPhonesCollect('#foPhones');
   var kids = famKidsCollect('#foKids');
   return { d: { head:head, mother:famClean(val('foMother'),60), members:famClean(val('foMembers'),3),
     children:kids, phones:phones, address:famClean(val('foAddress'),120), notes:famClean(val('foNotes'),240) } };
+}
+function famInfoHtml(o){
+  o = o || {};
+  var n = o.villageId ? byId(o.villageId) : null;
+  var path = n ? pathOf(n.id) : '—';
+  var rows = '';
+  rows += '<div class="kv"><span class="k">القرية</span><span class="v">'+esc(n ? n.name : '—')+'</span></div>';
+  if(n && path && path !== n.name) rows += '<div class="kv"><span class="k">المسار</span><span class="v">'+esc(path)+'</span></div>';
+  if(o.at) rows += '<div class="kv"><span class="k">وصلت</span><span class="v">'+arDateTime(Number(o.at))+'</span></div>';
+  if(o.up && Number(o.up) > Number(o.at||0)) rows += '<div class="kv"><span class="k">آخر تعديل</span><span class="v">'+arDateTime(Number(o.up))+'</span></div>';
+  rows += '<div class="kv"><span class="k">النوع</span><span class="v">'+esc(o.kind || 'أسرة')+'</span></div>';
+  if(o.request) rows += '<div class="kv"><span class="k">رقم الطلب</span><span class="v" dir="ltr" style="font-size:12px;word-break:break-all">'+esc(o.request)+'</span></div>';
+  if(o.fp) rows += '<div class="kv"><span class="k">بصمة الأسرة</span><span class="v" dir="ltr">'+esc(o.fp)+'</span></div>';
+  rows += '<div class="kv"><span class="k">في الرعية</span><span class="v">'+(o.reg ? 'مسجّلة' : 'لسه ما اتسجلتش')+'</span></div>';
+  return '<div class="fsec">عن الاستمارة</div>' + rows;
+}
+function famLogHtml(o){
+  o = o || {};
+  var head = String(o.head||'').trim();
+  var fp = String(o.fp||'');
+  var list = (S.log||[]).filter(function(e){
+    if(!e) return false;
+    if(fp && e.fid && e.fid === fp) return true;
+    if(fp && e.fid) return false;
+    return !!(head && e.nodeId === o.villageId && String(e.detail||'').indexOf(head) >= 0);
+  }).slice(0, 8);
+  if(!list.length) return '<div class="fsec">سجل التعديلات</div><div class="muted" style="font-size:12.5px">مفيش تعديلات مسجلة على الأسرة دي.</div>';
+  return '<div class="fsec">سجل التعديلات</div>' + list.map(function(e){
+    return '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span><span class="ld">'+esc(e.detail)+'</span></div>';
+  }).join('');
 }
 
 /* ---------- فتح استمارة أسرة وصلت من اللينك ---------- */
@@ -680,15 +722,14 @@ function famOpenSheet(req){
   var it = famBoxItem(req);
   if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
   var d = it.data || {};
-  var n = byId(it.village);
   var fp = famBoxFp(it);
   var reg = (S.families||[]).some(function(f){ return f && f.fp === fp; });
   var rid = esc(String(it.request||''));
   var html = '<div class="grab"></div><div class="sheet-head"><h3>استمارة أسرة</h3><button data-act="close-sheet">✕</button></div>' +
     '<div class="card" style="margin:0">' +
-    famKv('القرية', n ? n.name : '—') +
-    famKv('وصلت', arDate(Number(it.at)||Date.now())) +
-    famFieldsHtml(d) +
+    famInfoHtml({ villageId:it.village, at:it.at, kind:it.kind, request:it.request, fp:fp, reg:reg }) +
+    famSectionsHtml(d) +
+    famLogHtml({ head:d.head, fp:fp, villageId:it.village }) +
     '<button class="btn primary block" style="margin-top:10px" data-act="fam-save-edits" data-req="'+rid+'">حفظ التعديلات</button>' +
     (reg ? '<div class="loc-msg ok" style="margin-top:8px">الأسرة دي مسجلة عندك بالفعل.</div>'
          : '<button class="btn block" style="margin-top:8px" data-act="fam-register" data-req="'+rid+'">أضف الأسرة للرعية</button>') +
@@ -710,6 +751,7 @@ function famSaveEdits(req){
       f.children=it.data.children; f.phones=it.data.phones; f.address=it.data.address; f.notes=it.data.notes; f.up=Date.now();
     }
   });
+  logAdd(it.village, 'أسرة', 'عدّل استمارة أسرة ' + (r.d.head||''), fp);
   saveData();
   closeSheet();
   render();
@@ -723,12 +765,12 @@ function famRegItem(fid){
 function famOpenReg(fid){
   var f = famRegItem(fid);
   if(!f){ alert('الأسرة دي مش موجودة عندك.'); return; }
-  var n = byId(f.nodeId);
+  var fp = String(f.fp||'');
   var html = '<div class="grab"></div><div class="sheet-head"><h3>أسرة مسجّلة</h3><button data-act="close-sheet">✕</button></div>' +
     '<div class="card" style="margin:0">' +
-    famKv('القرية', n ? n.name : '—') +
-    (f.at ? famKv('وصلت', arDate(Number(f.at))) : '') +
-    famFieldsHtml(f) +
+    famInfoHtml({ villageId:f.nodeId, at:f.at, up:f.up, kind:'أسرة', request:'', fp:fp, reg:true }) +
+    famSectionsHtml(f) +
+    famLogHtml({ head:f.head, fp:fp, villageId:f.nodeId }) +
     '<div class="muted" style="margin-top:8px;font-size:12.5px">دي أسرة مسجّلة في الرعية. التعديل بيتحفظ في التطبيق بس — الاستمارة الأصلية في الشيت مش بتتغير.</div>' +
     '<button class="btn primary block" style="margin-top:10px" data-act="fam-save-reg" data-fid="'+esc(String(f.id||''))+'">حفظ التعديلات</button>' +
     '</div>';
@@ -742,14 +784,12 @@ function famSaveReg(fid){
   f.head=r.d.head; f.mother=r.d.mother; f.members=r.d.members;
   f.children=r.d.children; f.phones=r.d.phones; f.address=r.d.address; f.notes=r.d.notes;
   f.up = Date.now();
-  var n = byId(f.nodeId);
-  logAdd(f.nodeId, 'أسرة', 'عدّل أسرة ' + f.head + (n ? (' تحت ' + n.name) : ''));
+  logAdd(f.nodeId, 'أسرة', 'عدّل أسرة ' + f.head, String(f.fp||''));
   saveData();
   closeSheet();
   render();
   alert('اتحفظت التعديلات.');
 }
-
 function famRegister(req){
   var it = famBoxItem(req);
   if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
@@ -761,10 +801,9 @@ function famRegister(req){
   pushUndo('إضافة أسرة ' + (d.head||''));
   S.families = S.families || [];
   S.families.push({ id:uid(), nodeId:it.village, head:String(d.head||''), mother:String(d.mother||''), members:String(d.members||''),
-    children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
-    phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
+    children:famKidsList(d.children), phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
     at:Number(it.at)||Date.now(), up:Date.now(), fp:fp });
-  logAdd(it.village, 'أسرة', 'أضاف أسرة ' + (d.head||'') + ' من استمارة وصلت');
+  logAdd(it.village, 'أسرة', 'أضاف أسرة ' + (d.head||'') + ' من استمارة وصلت', fp);
   if(!saveWorkspace()){ S.families.pop(); return; }
   S.boxItems = (S.boxItems||[]).filter(function(x){ return String(x.request||'') !== String(req); });
   saveData();
@@ -794,7 +833,6 @@ function famDrop(req){
   });
 }
 
-/* بعد ما الفلتر يتغيّر، نرجّع الشاشة على أول قائمة الاستمارات */
 function famScrollToList(){
   setTimeout(function(){
     try{

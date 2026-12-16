@@ -73,7 +73,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.51';
+var APP_VERSION = '1.6.52';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 /* أنواع الوحدة الرعوية: قرية / حي / مربع — الحي اللي جواه مربعات أو قرى مش بيتحسب لوحده عشان ما يحصلش عد مزدوج */
@@ -374,8 +374,8 @@ function saveData(workspace){
 
 /* ===== سجل التعديلات ===== */
 function whoami(){ return (S.admin && S.admin.name) ? S.admin.name : 'المسؤول'; }
-function logAdd(nodeId, action, detail){
-  S.log.unshift({ ts:Date.now(), by:whoami(), nodeId:nodeId||'', action:action||'', detail:detail||'' });
+function logAdd(nodeId, action, detail, fid){
+  S.log.unshift({ ts:Date.now(), by:whoami(), nodeId:nodeId||'', action:action||'', detail:detail||'', fid:String(fid||'') });
   if(S.log.length > 400) S.log.length = 400;
 }
 function logFor(id){ return S.log.filter(function(e){ return e.nodeId === id; }).slice(0,12); }

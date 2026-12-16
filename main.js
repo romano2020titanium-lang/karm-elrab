@@ -1919,6 +1919,7 @@ document.addEventListener('click', async function(ev){
   if(act === 'fam-copy'){ var fc = document.getElementById('famCode'); if(fc){ fc.focus(); fc.select(); copyText(fc.value); } return; }
   if(act === 'fam-add-child'){ var cbox = document.getElementById('famChildren'); if(cbox) cbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
   if(act === 'fam-kid-add'){ var kbox = document.getElementById('foKids'); if(kbox) kbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
+  if(act === 'fam-ph-add'){ var pbox = document.getElementById('foPhones'); if(pbox) pbox.insertAdjacentHTML('beforeend', famPhoneRow('')); return; }
   if(act === 'fam-add-phone'){ var pbox = document.getElementById('famPhones'); if(pbox) pbox.insertAdjacentHTML('beforeend', famPhoneRow()); return; }
   if(act === 'fam-del-row'){ var rr = el.closest('.frow'); if(rr) rr.remove(); return; }
   if(act === 'goto-box'){ location.hash = '#/more'; setTimeout(function(){ var b = document.getElementById('boxSetup'); if(b) b.scrollIntoView({ block:'center' }); }, 200); return; }
