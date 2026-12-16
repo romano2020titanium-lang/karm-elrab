@@ -639,7 +639,20 @@ function setupFlow(tok, ui){
       ui.done();
       if(pid) setTimeout(function(){ location.hash = '#/people/' + pid; }, 900);
     }).catch(function(e){
-      ui.msg('bad', 'الربط محفوظ على الجهاز، لكن الاتصال ما تمش (' + ((e && e.message) || 'حاول تاني') + ').');
+      var w = String((e && e.message) || '');
+      if(w === 'auth'){
+        ui.msg('bad', 'المفتاح اللي على الجهاز مش مقبول من الخدمة — يمكن اتغيّر من مكان تاني. اضغط «اربط من جديد» وافتح اللينك اللي وصلك.');
+        var host = document.getElementById('setupMsg');
+        if(host && host.parentNode && !document.getElementById('setupRelinkBtn')){
+          var b = document.createElement('button');
+          b.id = 'setupRelinkBtn'; b.className = 'btn primary block'; b.type = 'button';
+          b.textContent = 'اربط من جديد';
+          b.addEventListener('click', setupRelink);
+          host.parentNode.insertBefore(b, host.nextSibling);
+        }
+      } else {
+        ui.msg('bad', 'الربط محفوظ على الجهاز، لكن الاتصال ما تمش (' + (w || 'حاول تاني') + ').');
+      }
       ui.done();
     });
     return;
@@ -682,7 +695,16 @@ function setupFlow(tok, ui){
     if(KarmBox.has()) ui.done();
   });
 }
+function setupRelink(){
+  var tok = window.__setupTok || '';
+  if(!tok){ alert('افتح لينك الربط تاني من الرسالة اللي وصلك.'); return; }
+  try{ KarmBox.unlink(); }catch(e){}
+  var msgEl = document.getElementById('setupMsg');
+  if(msgEl) msgEl.setAttribute('data-run','');
+  setTimeout(function(){ try{ setupRun(tok); }catch(e){} }, 200);
+}
 function setupRun(tok){
+  window.__setupTok = tok || window.__setupTok || '';
   var msgEl = document.getElementById('setupMsg');
   if(!msgEl) return;
   /* الراوت ممكن يتنفذ أكتر من مرة عند التحميل — منسجّلش المفتاح مرتين.
