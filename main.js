@@ -1632,7 +1632,7 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'svc-add'){
     var sbox = document.getElementById('svcRows');
-    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', leader:'', servants:0, served:0, youth:0, fixed:false }); sbox.appendChild(t2.firstChild); }
+    if(sbox){ var t2 = document.createElement('div'); t2.innerHTML = svcRowEdit({ id:uid(), name:'', leader:'', servants:0, served:0, servedSrc:'', youth:0, fixed:false }); sbox.appendChild(t2.firstChild); }
     return;
   }
   if(act === 'svc-del'){

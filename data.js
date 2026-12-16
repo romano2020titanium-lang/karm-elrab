@@ -46,7 +46,7 @@ var SVC_KEYS = [
 ];
 var SVC_DEFAULT = ['مدارس الأحد','إعدادي','ثانوي','شباب','شمامسة'];
 function blankSvcList(){
-  return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', servants:0, served:0, youth:0, fixed:true }; });
+  return SVC_DEFAULT.map(function(nm){ return { id:uid(), name:nm, leader:'', servants:0, served:0, servedSrc:'', youth:0, fixed:true }; });
 }
 function blankCommittee(){ return ['','','','','','']; }
 var FIN_INCOME = [['donations','التبرعات'],['tithes','العشور والنذور'],['halls','إيجار القاعات'],['contributions','مساهمات'],['otherIncome','أخرى']];
@@ -73,7 +73,7 @@ var BACKUP_DAYS = 7;
 function backupOverdue(){ return !S.lastBackup || daysSince(S.lastBackup) >= BACKUP_DAYS; }
 
 function fixAdmin(){ if(!S.admin) S.admin = {}; if(!S.admin.signName) S.admin.signName = 'الأب شربل سمير'; }
-var APP_VERSION = '1.6.56';
+var APP_VERSION = '1.6.57';
 /* إصدار التطبيق (APK) بيوصل للصفحة من لينك التطبيق نفسه: index.html?apk=1.6.7 */
 function apkVer(){ try{ var m=/[?&]apk=([0-9A-Za-z._-]+)/.exec(location.search||''); return m?m[1]:''; }catch(e){ return ''; } }
 /* أنواع الوحدة الرعوية: قرية / حي / مربع — الحي اللي جواه مربعات أو قرى مش بيتحسب لوحده عشان ما يحصلش عد مزدوج */
@@ -278,6 +278,7 @@ function fix(d){
     list = list.map(function(x){
       return { id:x.id||uid(), name:x.name||'', leader:x.leader||'', servants:Number(x.servants)||0,
                served:Number(x.served!=null?x.served:(x.count||0))||0,
+               servedSrc:(x.servedSrc === 'manual' ? 'manual' : (x.servedSrc === 'auto' ? 'auto' : '')),
                youth:Number(x.youth)||0, fixed:(x.fixed!==undefined?!!x.fixed:(SVC_DEFAULT.indexOf(x.name)>-1)) };
     });
     SVC_DEFAULT.forEach(function(nm){
@@ -285,7 +286,7 @@ function fix(d){
       if(!hit){
         var leader = nm==='مدارس الأحد' ? (oldTeam.sunday||'') : nm==='إعدادي' ? (oldTeam.prep||'') :
                      nm==='ثانوي' ? (oldTeam.secondary||'') : nm==='شباب' ? (oldTeam.youth||'') : '';
-        list.push({ id:uid(), name:nm, leader:leader, servants:0, served:0, youth:0, fixed:true });
+        list.push({ id:uid(), name:nm, leader:leader, servants:0, served:0, servedSrc:'', youth:0, fixed:true });
       }
     });
     list.sort(function(a,b){
