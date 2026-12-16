@@ -175,11 +175,28 @@ function boxFamList(nodeId){
     seenFp[key] = 1; return true;
   }).map(function(x){
     var d = x.data || {};
+    var fpM = String(x.fp||'') || ((d.head || (d.phones||[])[0]) ? famFp(x.village, d.head, (d.phones||[])[0]) : '');
     return { head:String(d.head||'بدون اسم'), mother:String(d.mother||''), members:String(d.members||''),
       children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
       phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
-      at:x.at, fromBox:true, req:String(x.request||''), village:String(x.village||'') };
+      at:x.at, fromBox:true, req:String(x.request||''), village:String(x.village||''), fp:fpM };
   });
+}
+/* عدد الاستمارات الواردة لقرية: المسجّلة + اللي في الوارد، من غير تكرار */
+function peopleFormsCount(nodeId){
+  var seen = {}, n = 0;
+  (S.families||[]).forEach(function(f){
+    if(!f || f.nodeId !== nodeId) return;
+    var k = String(f.fp||'') || ('f:'+String(f.id||''));
+    if(seen[k]) return; seen[k] = 1; n++;
+  });
+  if(typeof boxFamList === 'function'){
+    boxFamList(nodeId).forEach(function(f){
+      var k = String(f.fp||'') || ('r:'+String(f.req||''));
+      if(seen[k]) return; seen[k] = 1; n++;
+    });
+  }
+  return n;
 }
 function boxLink(id){
   var n = byId(id); if(!n) return;
