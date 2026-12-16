@@ -156,6 +156,7 @@ function render(){
   else if(r.name === 'people') app.innerHTML = vPeople(r.id);
   else app.innerHTML = vHome();
   document.getElementById('topbar').innerHTML = topbar(r);
+  if(typeof famFilterFix === 'function') setTimeout(famFilterFix, 0);
   var tabs = document.querySelectorAll('#tabbar a');
   for(var i=0;i<tabs.length;i++){
     var t = tabs[i].getAttribute('data-tab');
@@ -1837,6 +1838,7 @@ document.addEventListener('click', async function(ev){
     if(rw && rw.parentNode) rw.parentNode.removeChild(rw);
     return;
   }
+  if(act === 'node-more'){ nodeMoreSheet(el.getAttribute('data-id')); return; }
   if(act === 'copy-loc'){
     var ln = byId(el.getAttribute('data-id'));
     if(ln && ln.lat != null) copyText(Number(ln.lat).toFixed(5) + ', ' + Number(ln.lng).toFixed(5));
@@ -1916,6 +1918,7 @@ document.addEventListener('click', async function(ev){
   }
   if(act === 'fam-copy'){ var fc = document.getElementById('famCode'); if(fc){ fc.focus(); fc.select(); copyText(fc.value); } return; }
   if(act === 'fam-add-child'){ var cbox = document.getElementById('famChildren'); if(cbox) cbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
+  if(act === 'fam-kid-add'){ var kbox = document.getElementById('foKids'); if(kbox) kbox.insertAdjacentHTML('beforeend', famChildRow()); return; }
   if(act === 'fam-add-phone'){ var pbox = document.getElementById('famPhones'); if(pbox) pbox.insertAdjacentHTML('beforeend', famPhoneRow()); return; }
   if(act === 'fam-del-row'){ var rr = el.closest('.frow'); if(rr) rr.remove(); return; }
   if(act === 'goto-box'){ location.hash = '#/more'; setTimeout(function(){ var b = document.getElementById('boxSetup'); if(b) b.scrollIntoView({ block:'center' }); }, 200); return; }
@@ -1924,9 +1927,14 @@ document.addEventListener('click', async function(ev){
   if(act === 'fam-import'){ famImport(); return; }
   if(act === 'fam-open'){ famOpenSheet(el.getAttribute('data-req')); return; }
   if(act === 'fam-save-edits'){ famSaveEdits(el.getAttribute('data-req')); return; }
+  if(act === 'fam-open-reg'){ famOpenReg(el.getAttribute('data-fid')); return; }
+  if(act === 'fam-save-reg'){ famSaveReg(el.getAttribute('data-fid')); return; }
   if(act === 'fam-register'){ famRegister(el.getAttribute('data-req')); return; }
   if(act === 'fam-drop'){ famDrop(el.getAttribute('data-req')); return; }
   if(act === 'people-search'){ S.peopleQ = (document.getElementById('peopleQ')||{}).value || ''; render(); return; }
+  if(act === 'fam-grade'){ S.famF = S.famF || { grade:'', q:'' }; S.famF.grade = el.getAttribute('data-g') || ''; saveData(); render(); famScrollToList(); return; }
+  if(act === 'fam-fq'){ S.famF = S.famF || { grade:'', q:'' }; S.famF.q = String((document.getElementById('famFq')||{}).value || '').trim(); saveData(); render(); famScrollToList(); return; }
+  if(act === 'fam-fclear'){ S.famF = { grade:'', q:'' }; saveData(); render(); famScrollToList(); return; }
   if(act === 'fam-export'){ famExportCsv(el.getAttribute('data-id')); return; }
   if(act === 'inbox-read'){ inboxReadCode(); return; }
   if(act === 'inbox-apply'){ inboxApply(Number(el.getAttribute('data-row'))); return; }

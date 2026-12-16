@@ -177,7 +177,7 @@ function boxFamList(nodeId){
     var d = x.data || {};
     var fpM = String(x.fp||'') || ((d.head || (d.phones||[])[0]) ? famFp(x.village, d.head, (d.phones||[])[0]) : '');
     return { head:String(d.head||'بدون اسم'), mother:String(d.mother||''), members:String(d.members||''),
-      children:(Array.isArray(d.children)?d.children:[]).map(function(c){ return { n:String((c&&c.n)||''), a:String((c&&c.a)||'') }; }),
+      children:famKidsList(d.children),
       phones:(Array.isArray(d.phones)?d.phones:[]).map(String), address:String(d.address||''), notes:String(d.notes||''),
       at:x.at, fromBox:true, req:String(x.request||''), village:String(x.village||''), fp:fpM };
   });
@@ -285,10 +285,7 @@ function famClean(v, n){ return String(v==null?'':v).replace(/[<>]/g,'').trim().
 function famCollect(){
   function v(id){ var e = document.getElementById(id); return e ? String(e.value||'').trim() : ''; }
   var children = [], phones = [];
-  document.querySelectorAll('#famChildren .fam-ch').forEach(function(row){
-    var nm = famClean(row.querySelector('.fch-n').value, 60), ag = famClean(row.querySelector('.fch-a').value, 3);
-    if(nm || ag) children.push({ n:nm, a:ag });
-  });
+  children = famKidsCollect('#famChildren');
   document.querySelectorAll('#famPhones .fam-ph').forEach(function(row){
     var p = String(row.querySelector('.fph-v').value||'').replace(/[^0-9+]/g,'');
     if(p.length >= 7) phones.push(p.slice(0,15));
@@ -337,7 +334,7 @@ function famParse(code){
   var n = byId(o.id);
   if(!n) return { err:'القرية اللي في الكود مش موجودة عندك. راجع إن الكود من نفس النسخة.' };
   var d = { head:famClean(o.d.head,80), mother:famClean(o.d.mother,60), members:famClean(o.d.members,3),
-    children:(Array.isArray(o.d.children)?o.d.children:[]).slice(0,15).map(function(c){ return { n:famClean(c&&c.n,60), a:famClean(c&&c.a,3) }; }),
+    children:famKidsList(o.d.children).slice(0,15),
     phones:(Array.isArray(o.d.phones)?o.d.phones:[]).slice(0,4).map(function(p){ return String(p).replace(/[^0-9+]/g,'').slice(0,15); }).filter(function(p){ return p.length>=7; }),
     address:famClean(o.d.address,120), notes:famClean(o.d.notes,240) };
   if(!d.head) return { err:'الكود مش فيه اسم رب الأسرة.' };
@@ -385,7 +382,58 @@ function famCreateLink(id){
   var link = base + '#/fam/' + enc64(JSON.stringify(pay));
   showLinkSheet('fam', link, 'لـ«' + n.name + '» — صالح ' + FAM_DAYS + ' يوم');
 }
-function famKidsText(f){ return (f.children||[]).map(function(c){ return c.n + (c.a ? ' (' + c.a + ')' : ''); }).join('، '); }
+/* ---------- الأطفال: اسم + سن + صف دراسي + تليفون (كل طفل في سطر) ---------- */
+function famKidNorm(c){
+  if(c == null) return null;
+  if(typeof c === 'string' || typeof c === 'number'){ var t = famClean(c, 60); return t ? { n:t, a:'', g:'', p:'' } : null; }
+  var o = { n:famClean(c.n, 60), a:famClean(c.a, 3), g:famClean(c.g, 40),
+            p:String(c.p == null ? '' : c.p).replace(/[^0-9+]/g,'').slice(0,15) };
+  return (o.n || o.a || o.g || o.p) ? o : null;
+}
+function famKidsList(children){
+  return (Array.isArray(children) ? children : []).map(famKidNorm).filter(Boolean);
+}
+function famKidParts(c){
+  var out = [];
+  if(c.a) out.push('السن ' + c.a);
+  if(c.g) out.push(c.g);
+  if(c.p) out.push(c.p);
+  return out;
+}
+function famKidsText(f){
+  return famKidsList((f||{}).children).map(function(c){
+    var p = famKidParts(c);
+    return c.n ? (c.n + (p.length ? ' (' + p.join(' · ') + ')' : '')) : p.join(' · ');
+  }).filter(Boolean).join('، ');
+}
+function famKidsHtml(f){
+  return famKidsList((f||{}).children).map(function(c){
+    var p = famKidParts(c);
+    return esc(c.n || '—') + (p.length ? ' — ' + esc(p.join(' · ')) : '');
+  }).join('<br>');
+}
+function famChildRow(c){
+  c = famKidNorm(c) || { n:'', a:'', g:'', p:'' };
+  return '<div class="frow fam-ch" style="display:block;border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:8px;margin-bottom:8px">' +
+    '<div style="display:flex;gap:6px;align-items:center">' +
+      '<input class="fch-n" type="text" placeholder="اسم الطفل" value="'+esc(c.n)+'" style="flex:1">' +
+      '<button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>' +
+    '<div style="display:flex;gap:6px;margin-top:6px">' +
+      '<input class="fch-a" type="number" inputmode="numeric" dir="ltr" min="0" placeholder="السن" value="'+esc(c.a)+'" style="flex:1">' +
+      '<input class="fch-g" type="text" placeholder="الصف الدراسي" value="'+esc(c.g)+'" style="flex:2">' +
+      '<input class="fch-p" type="tel" dir="ltr" placeholder="تليفون الطفل" value="'+esc(c.p)+'" style="flex:2">' +
+    '</div></div>';
+}
+function famKidsCollect(sel){
+  var out = [];
+  document.querySelectorAll(sel + ' .fam-ch').forEach(function(row){
+    function g(cl){ var e = row.querySelector('.' + cl); return e ? String(e.value||'').trim() : ''; }
+    var k = famKidNorm({ n:g('fch-n'), a:g('fch-a'), g:g('fch-g'), p:g('fch-p') });
+    if(k) out.push(k);
+  });
+  return out.slice(0,15);
+}
+
 function famMatch(f, q){
   q = String(q||'').trim().toLowerCase();
   if(!q) return true;
@@ -401,7 +449,7 @@ function famExportCsv(nodeId){
   });
   download('شعب-' + ((n && n.name) || 'الرعية') + '-' + stamp() + '.csv', csvText(rows), 'text/csv;charset=utf-8');
 }
-function famChildRow(){ return '<div class="frow fam-ch" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fch-n" placeholder="اسم الطفل" style="flex:2"><input class="fch-a" type="number" inputmode="numeric" dir="ltr" placeholder="السن" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
+
 function famPhoneRow(){ return '<div class="frow fam-ph" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="fph-v" type="tel" dir="ltr" placeholder="01xxxxxxxxx" style="flex:1"><button class="mini danger" type="button" data-act="fam-del-row">✕</button></div>'; }
 
 
@@ -571,6 +619,34 @@ if(typeof window !== 'undefined'){
 }
 
 /* ---------- فتح استمارة أسرة وصلت من اللينك ---------- */
+/* ---------- حقول الاستمارة (مشتركة بين الوارد والأسرة المسجّلة) ---------- */
+function famFieldsHtml(d){
+  d = d || {};
+  var kidsText = (Array.isArray(d.children)?d.children:[]).map(function(c){
+    var t = String((c&&c.n)||'').trim(); var a = String((c&&c.a)||'').trim();
+    return t ? (t + (a ? ' ' + a : '')) : '';
+  }).filter(Boolean).join('\n');
+  var phonesText = (Array.isArray(d.phones)?d.phones:[]).map(String).join(' ');
+  return '<label class="f"><span>رب الأسرة</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
+    '<label class="f"><span>الأم</span><input id="foMother" type="text" value="'+esc(d.mother||'')+'"></label>' +
+    '<label class="f"><span>عدد أفراد البيت</span><input id="foMembers" type="number" inputmode="numeric" dir="ltr" min="0" value="'+esc(d.members||'')+'"></label>' +
+    '<div class="fsec">الأطفال</div><div id="foKids">'+famKidsList(d.children).map(famChildRow).join('')+'</div>' +
+    '<button class="btn sm" type="button" data-act="fam-kid-add">＋ ضيف طفل</button>' +
+    '<label class="f"><span>التليفونات (مسافة بين كل رقم)</span><input id="foPhones" type="text" dir="ltr" value="'+esc(phonesText)+'"></label>' +
+    '<label class="f"><span>العنوان</span><input id="foAddress" type="text" value="'+esc(d.address||'')+'"></label>' +
+    '<label class="f"><span>ملاحظات</span><textarea id="foNotes" rows="2">'+esc(d.notes||'')+'</textarea></label>';
+}
+function famFieldsRead(){
+  function val(id){ var e = document.getElementById(id); return e ? String(e.value||'') : ''; }
+  var head = famClean(val('foHead'), 80);
+  if(!head) return { err:'اكتب اسم رب الأسرة.' };
+  var phones = val('foPhones').split(/[\s,،]+/).map(function(p){ return p.replace(/[^0-9+]/g,''); }).filter(function(p){ return p.length >= 7; }).slice(0,4);
+  var kids = famKidsCollect('#foKids');
+  return { d: { head:head, mother:famClean(val('foMother'),60), members:famClean(val('foMembers'),3),
+    children:kids, phones:phones, address:famClean(val('foAddress'),120), notes:famClean(val('foNotes'),240) } };
+}
+
+/* ---------- فتح استمارة أسرة وصلت من اللينك ---------- */
 function famBoxItem(req){
   var r = String(req||'');
   return (S.boxItems||[]).filter(function(x){ return String(x.request||'') === r; })[0] || null;
@@ -586,22 +662,14 @@ function famOpenSheet(req){
   if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
   var d = it.data || {};
   var n = byId(it.village);
-  var kidsText = (Array.isArray(d.children)?d.children:[]).map(function(c){ var t=String((c&&c.n)||'').trim(); var a=String((c&&c.a)||'').trim(); return t ? (t + (a ? ' ' + a : '')) : ''; }).filter(Boolean).join('\n');
-  var phonesText = (Array.isArray(d.phones)?d.phones:[]).map(String).join(' ');
   var fp = famBoxFp(it);
   var reg = (S.families||[]).some(function(f){ return f && f.fp === fp; });
   var rid = esc(String(it.request||''));
   var html = '<div class="grab"></div><div class="sheet-head"><h3>استمارة أسرة</h3><button data-act="close-sheet">✕</button></div>' +
     '<div class="card" style="margin:0">' +
-    '<div class="kv"><span class="k">القرية</span><span class="v">'+esc(n ? n.name : '—')+'</span></div>' +
-    '<div class="kv"><span class="k">وصلت</span><span class="v">'+arDate(Number(it.at)||Date.now())+'</span></div>' +
-    '<label class="f"><span>رب الأسرة</span><input id="foHead" type="text" value="'+esc(d.head||'')+'"></label>' +
-    '<label class="f"><span>الأم</span><input id="foMother" type="text" value="'+esc(d.mother||'')+'"></label>' +
-    '<label class="f"><span>عدد أفراد البيت</span><input id="foMembers" type="number" inputmode="numeric" dir="ltr" min="0" value="'+esc(d.members||'')+'"></label>' +
-    '<label class="f"><span>الأطفال (اسم وسن في كل سطر)</span><textarea id="foKids" rows="3">'+esc(kidsText)+'</textarea></label>' +
-    '<label class="f"><span>التليفونات (مسافة بين كل رقم)</span><input id="foPhones" type="text" dir="ltr" value="'+esc(phonesText)+'"></label>' +
-    '<label class="f"><span>العنوان</span><input id="foAddress" type="text" value="'+esc(d.address||'')+'"></label>' +
-    '<label class="f"><span>ملاحظات</span><textarea id="foNotes" rows="2">'+esc(d.notes||'')+'</textarea></label>' +
+    famKv('القرية', n ? n.name : '—') +
+    famKv('وصلت', arDate(Number(it.at)||Date.now())) +
+    famFieldsHtml(d) +
     '<button class="btn primary block" style="margin-top:10px" data-act="fam-save-edits" data-req="'+rid+'">حفظ التعديلات</button>' +
     (reg ? '<div class="loc-msg ok" style="margin-top:8px">الأسرة دي مسجلة عندك بالفعل.</div>'
          : '<button class="btn block" style="margin-top:8px" data-act="fam-register" data-req="'+rid+'">أضف الأسرة للرعية</button>') +
@@ -612,18 +680,10 @@ function famOpenSheet(req){
 function famSaveEdits(req){
   var it = famBoxItem(req);
   if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
-  function val(id){ var e = document.getElementById(id); return e ? String(e.value||'') : ''; }
-  var head = famClean(val('foHead'), 80);
-  if(!head){ alert('اسم رب الأسرة مطلوب.'); return; }
+  var r = famFieldsRead();
+  if(r.err){ alert(r.err); return; }
   var fp = famBoxFp(it);
-  var phones = val('foPhones').split(/[\s,،]+/).map(function(p){ return p.replace(/[^0-9+]/g,''); }).filter(function(p){ return p.length >= 7; }).slice(0,4);
-  var kids = val('foKids').split('\n').map(function(line){
-    var t = String(line||'').trim(); if(!t) return null;
-    var m = t.match(/^(.*?)[\s,،\-]*(\d{1,3})$/);
-    return m ? { n: famClean(m[1], 60), a: m[2] } : { n: famClean(t, 60), a: '' };
-  }).filter(Boolean).slice(0,15);
-  it.data = { head:head, mother:famClean(val('foMother'),60), members:famClean(val('foMembers'),3),
-    children:kids, phones:phones, address:famClean(val('foAddress'),120), notes:famClean(val('foNotes'),240) };
+  it.data = r.d;
   if(!it.fp) it.fp = fp;
   (S.families||[]).forEach(function(f){
     if(f && f.fp === fp){
@@ -636,6 +696,41 @@ function famSaveEdits(req){
   render();
   alert('اتحفظت التعديلات.');
 }
+/* ---------- فتح أسرة مسجّلة في الرعية ---------- */
+function famRegItem(fid){
+  var id = String(fid||'');
+  return (S.families||[]).filter(function(f){ return String(f.id||'') === id; })[0] || null;
+}
+function famOpenReg(fid){
+  var f = famRegItem(fid);
+  if(!f){ alert('الأسرة دي مش موجودة عندك.'); return; }
+  var n = byId(f.nodeId);
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>أسرة مسجّلة</h3><button data-act="close-sheet">✕</button></div>' +
+    '<div class="card" style="margin:0">' +
+    famKv('القرية', n ? n.name : '—') +
+    (f.at ? famKv('وصلت', arDate(Number(f.at))) : '') +
+    famFieldsHtml(f) +
+    '<div class="muted" style="margin-top:8px;font-size:12.5px">دي أسرة مسجّلة في الرعية. التعديل بيتحفظ في التطبيق بس — الاستمارة الأصلية في الشيت مش بتتغير.</div>' +
+    '<button class="btn primary block" style="margin-top:10px" data-act="fam-save-reg" data-fid="'+esc(String(f.id||''))+'">حفظ التعديلات</button>' +
+    '</div>';
+  openSheet(html);
+}
+function famSaveReg(fid){
+  var f = famRegItem(fid);
+  if(!f){ alert('الأسرة دي مش موجودة عندك.'); return; }
+  var r = famFieldsRead();
+  if(r.err){ alert(r.err); return; }
+  f.head=r.d.head; f.mother=r.d.mother; f.members=r.d.members;
+  f.children=r.d.children; f.phones=r.d.phones; f.address=r.d.address; f.notes=r.d.notes;
+  f.up = Date.now();
+  var n = byId(f.nodeId);
+  logAdd(f.nodeId, 'أسرة', 'عدّل أسرة ' + f.head + (n ? (' تحت ' + n.name) : ''));
+  saveData();
+  closeSheet();
+  render();
+  alert('اتحفظت التعديلات.');
+}
+
 function famRegister(req){
   var it = famBoxItem(req);
   if(!it){ alert('الاستمارة دي مش موجودة في الوارد.'); return; }
@@ -678,4 +773,25 @@ function famDrop(req){
     closeSheet();
     render();
   });
+}
+
+/* بعد ما الفلتر يتغيّر، نرجّع الشاشة على أول قائمة الاستمارات */
+function famScrollToList(){
+  setTimeout(function(){
+    try{
+      var el = document.getElementById('famArrived');
+      if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' });
+    }catch(e){}
+  }, 80);
+}
+
+/* الفلتر بيفضل تحت الشريط العلوي وهو بينزل في القائمة */
+function famFilterFix(){
+  try{
+    var bar = document.getElementById('famFilterCard');
+    if(!bar) return;
+    var tb = document.getElementById('topbar');
+    var h = tb ? Math.round(tb.getBoundingClientRect().height) : 0;
+    bar.style.top = h + 'px';
+  }catch(e){}
 }

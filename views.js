@@ -340,7 +340,8 @@ function vNode(id){
     '<button class="btn navy sm" data-act="edit" data-id="'+n.id+'">'+ico('pencil',17)+' تعديل</button>' +
     '<button class="btn sm" data-act="rename" data-id="'+n.id+'">'+ico('pencil',15)+' تغيير الاسم</button>' +
     '<button class="btn sm" data-act="move" data-id="'+n.id+'">'+ico('move',17)+' نقل</button>' +
-    '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button></div>';
+    '<button class="btn danger sm" data-act="del" data-id="'+n.id+'">'+ico('trash',17)+' حذف</button>' +
+    '<button class="btn sm" data-act="node-more" data-id="'+n.id+'">'+ico('clock',16)+' المزيد ('+((S.log||[]).filter(function(e){ return e.nodeId === n.id; }).length)+')</button></div>';
   if(n.type !== 'region' && n.lat != null && n.lng != null && (Number(n.lat) || Number(n.lng))){
     html += '<div class="card"><div class="kv"><span class="k">الموقع</span><span class="v" dir="ltr">'+Number(n.lat).toFixed(5)+', '+Number(n.lng).toFixed(5)+'</span></div>' +
       '<button class="btn sm" style="margin-top:8px" data-act="copy-loc" data-id="'+esc(n.id)+'">انسخ الموقع</button></div>';
@@ -506,14 +507,6 @@ function vNode(id){
     if(!n.needsList || !n.needsList.length) html += '<div class="empty">مفيش احتياجات مسجلة.</div>';
     else n.needsList.forEach(function(x){ html += needRow(n, x, true); });
     html += '</div></div>';
-  }
-
-  var lg = logFor(n.id);
-  if(lg.length){
-    html += '<div class="sec"><div class="sec-head"><h2>آخر التعديلات</h2></div><div class="card">' +
-      lg.map(function(e){
-        return '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span><span class="ld">'+esc(e.detail)+'</span></div>';
-      }).join('') + '</div></div>';
   }
 
   var ck = childKindsOf(n);
@@ -807,6 +800,20 @@ function vNeeds(){
   });
   html += '</div>';
   return html;
+}
+
+/* المزيد للقرية/المركز: سجل التعديلات جوّاه */
+function nodeMoreSheet(id){
+  var n = byId(id);
+  if(!n){ alert('الصفحة دي مش موجودة.'); return; }
+  var all = (S.log||[]).filter(function(e){ return e.nodeId === n.id; }).slice(0, 50);
+  var html = '<div class="grab"></div><div class="sheet-head"><h3>المزيد — '+esc(n.name)+'</h3><button data-act="close-sheet">✕</button></div>' +
+    '<div class="card" style="margin:0"><b>آخر التعديلات ('+all.length+')</b>' +
+    (all.length ? all.map(function(e){
+      return '<div class="logrow"><span class="lt">'+arDateTime(e.ts)+'</span><span class="lb">'+esc(e.by)+'</span><span class="ld">'+esc(e.detail)+'</span></div>';
+    }).join('') : '<div class="empty">مفيش تعديلات مسجلة على '+esc(n.name)+'.</div>') +
+    '</div>';
+  openSheet(html);
 }
 
 /* ---------- سجل التعديلات ---------- */
@@ -1656,7 +1663,7 @@ function vFam(b64){
     '<label class="f"><span>اسم رب الأسرة *</span><input id="famHead" type="text"></label>' +
     '<label class="f"><span>اسم الأم</span><input id="famMother" type="text"></label>' +
     '<label class="f"><span>عدد أفراد البيت</span><input id="famMembers" type="number" inputmode="numeric" dir="ltr" min="0"></label>' +
-    '<div class="fsec">الأطفال وأعمارهم</div><div id="famChildren">' + famChildRow() + '</div>' +
+    '<div class="fsec">الأطفال (الاسم، السن، الصف الدراسي، تليفون الطفل) — كل طفل في سطر</div><div id="famChildren">' + famChildRow() + '</div>' +
     '<button class="btn sm" type="button" data-act="fam-add-child">＋ ضيف طفل</button>' +
     '<div class="fsec">أرقام التليفونات</div><div id="famPhones">' + famPhoneRow() + '</div>' +
     '<button class="btn sm" type="button" data-act="fam-add-phone">＋ ضيف رقم</button>' +
@@ -1705,13 +1712,52 @@ function vFamInbox(){
     if(seenA[kA]) return false;
     seenA[kA] = 1; return true;
   });
-  html += '<div class="sec"><div class="sec-head"><h2>استمارات وصلت من اللينك</h2><span class="count">'+arrived.length+'</span></div>' +
-    (arrived.length ? arrived.map(function(x){
+  var F = S.famF || (S.famF = { grade:'', q:'' });
+  var gradeMap = {};
+  arrived.forEach(function(x){
+    famKidsList((x.data||{}).children).forEach(function(c){
+      var g = String(c.g||'').trim();
+      if(g) gradeMap[g] = (gradeMap[g]||0) + 1;
+    });
+  });
+  var grades = Object.keys(gradeMap).sort(function(a,b){ return gradeMap[b]-gradeMap[a] || a.localeCompare(b,'ar'); });
+  var shown = arrived.filter(function(x){
+    var d0 = x.data || {};
+    if(F.q && !famMatch({ head:d0.head, mother:d0.mother, address:d0.address, notes:d0.notes, phones:d0.phones }, F.q)) return false;
+    if(F.grade){
+      var has = famKidsList(d0.children).some(function(c){ return String(c.g||'').trim() === F.grade; });
+      if(!has) return false;
+    }
+    return true;
+  });
+  var filterOn = !!(F.grade || F.q);
+  html += '<div class="sec" id="famArrived"><div class="sec-head"><h2>استمارات وصلت من اللينك</h2><span class="count">'+
+    (filterOn ? (shown.length + ' من ' + arrived.length) : arrived.length)+'</span></div>';
+
+  /* الفلتر ظاهر دايمًا فوق القائمة، وبيفضل ثابت وهو بينزل فيها */
+  html += '<div class="card" id="famFilterCard" style="position:sticky;top:0;z-index:20;padding:8px 10px;margin:0 0 10px;border-radius:14px">' +
+    '<div class="row" style="gap:6px;align-items:center">' +
+      '<input id="famFq" type="search" placeholder="أسرة: اسم رب الأسرة أو التليفون" value="'+esc(F.q||'')+'" style="flex:1;font-size:13.5px;padding:8px 10px">' +
+      '<button class="btn sm" data-act="fam-fq">دوّر</button>' +
+      (filterOn ? '<button class="btn sm danger" data-act="fam-fclear" title="مسح الفلتر">✕</button>' : '') +
+    '</div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:2px">' +
+      '<button class="btn sm'+((F.grade) ? '' : ' primary')+'" data-act="fam-grade" data-g="">كل الصفوف ('+arrived.length+')</button>' +
+      grades.map(function(g){
+        return '<button class="btn sm'+((F.grade === g) ? ' primary' : '')+'" data-act="fam-grade" data-g="'+esc(g)+'">'+esc(g)+' ('+gradeMap[g]+')</button>';
+      }).join('') +
+    '</div>' +
+    '</div>';
+
+  html += (shown.length ? shown.map(function(x){
       var d0 = x.data || {}; var n0 = byId(x.village);
+      var kidLine = famKidsList(d0.children).length ? '<div class="muted" style="font-size:12.5px;line-height:1.8">الأطفال:<br>'+famKidsHtml(d0)+'</div>' : '';
       return '<div class="card"><div class="kv"><span class="k">'+esc(d0.head||'بدون اسم')+'</span><span class="v" dir="ltr">'+esc(((d0.phones||[])[0])||'')+'</span></div>' +
         '<div class="muted" style="font-size:12.5px">'+esc(n0?n0.name:'—')+' · '+arDate(Number(x.at)||Date.now())+'</div>' +
+        kidLine +
         '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open" data-req="'+esc(String(x.request||''))+'">فتح الاستمارة</button></div></div>';
-    }).join('') : '<div class="empty">مفيش استمارات واصلة لسه. لما حد يبعت الاستمارة من اللينك هتظهر هنا.</div>') + '</div>';
+    }).join('') : '<div class="empty">'+(arrived.length ? 'مفيش استمارة مطابقة للفلتر ده.' : 'مفيش استمارات واصلة لسه. لما حد يبعت الاستمارة من اللينك هتظهر هنا.')+'</div>') + '</div>';
+
   var fams = (S.families||[]).slice().reverse().slice(0,20);
   if(fams.length){
     html += '<div class="sec"><div class="sec-head"><h2>آخر الأسر المضافة</h2><span class="count">'+(S.families||[]).length+'</span></div><div class="card">' +
@@ -1739,11 +1785,12 @@ function vPeople(id){
       '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
       (f.mother?'الأم: '+esc(f.mother)+'<br>':'') +
       (f.members?'عدد أفراد البيت: '+esc(f.members)+'<br>':'') +
-      ((f.children||[]).length?'الأطفال: '+esc(famKidsText(f))+'<br>':'') +
+      ((f.children||[]).length?'الأطفال:<br>'+famKidsHtml(f)+'<br>':'') +
       ((f.phones||[]).length?'التليفونات: <span dir="ltr">'+esc((f.phones||[]).join(' — '))+'</span><br>':'') +
       (f.address?'العنوان: '+esc(f.address)+'<br>':'') +
       (f.notes?'ملاحظات: '+esc(f.notes):'') + '</div>' +
       (f.fromBox && f.req ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open" data-req="'+esc(f.req)+'">فتح الاستمارة</button></div>' : '') +
+      ((!f.fromBox && f.id) ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="fam-open-reg" data-fid="'+esc(f.id)+'">فتح الاستمارة</button></div>' : '') +
       '</div>';
   }).join('') + '</div>';
   return html;
